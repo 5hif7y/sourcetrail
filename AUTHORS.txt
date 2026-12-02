@@ -4,7 +4,7 @@ The Coati Software Developer
 
 Maintainer
 ==========
-Peter Most (@petermost) <pmost@pera-software.com>
+@5hif7y
 
 Note: (@user) means a github user name.
 
@@ -14,3 +14,5 @@ Sourcetrail (aka Coati) 0.1 was created in the context of education at
 Salzburg University of Applied Sciences (http://www.fh-salzburg.ac.at/en/).
 Coati Software KG is member of Startup Salzburg (http://www.startup-salzburg.at/).
 The development of Sourcetrail was funded by aws (http://awsg.at).
+
+This work started from Peter Most's fork (https://github.com/petermost/Sourcetrail).
