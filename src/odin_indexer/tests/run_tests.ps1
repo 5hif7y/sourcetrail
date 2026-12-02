@@ -117,6 +117,23 @@ Run-Test "sample batch equals per-file indexing" {
 		"--unsolved", "0")
 }
 
+Run-Test "locations use inclusive end columns" {
+	# Sourcetrail stores inclusive ends, like the C++ and Java indexers: the
+	# token `main` of `main :: proc` is 6:1-6:4, not 6:1-6:5 (`main `), and
+	# a procedure's scope ends on its closing brace.
+	$db = Join-Path $WorkDir "ranges.srctrldb"
+	Invoke-Index $db $sampleFiles
+	Invoke-Check @(
+		"check", $db,
+		"--range", "main.main|token|6:1-6:4",
+		"--range", "main.main|scope|6:1-11:1",
+		"--range", "main.Color.Red|token|9:2-9:4",
+		"--range", "main.greet|scope|43:1-45:1",
+		"--range", "mathx.add|token|3:1-3:3",
+		"--tokens-match-names",
+		"--scopes-close-braces")
+}
+
 Run-Test "member chains resolve to declared symbols" {
 	$db = Join-Path $WorkDir "globals.srctrldb"
 	Invoke-Index $db @((Join-Path $fixtures "globals.odin"))
