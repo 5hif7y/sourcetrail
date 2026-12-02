@@ -375,7 +375,7 @@ herencia 576, override 152.
 ## 6. Reporte externo
 
 Está fuera del repositorio, en el workspace
-(`D:\RE-estudiar\Sourcetraileportes-externos\odin-matrix_inverse_generic.md`), porque los
+(`D:\RE-estudiar\Sourcetrail\reportes-externos\odin-matrix_inverse_generic.md`), porque los
 reportes sobre proyectos externos quedan locales. **No se envió.**
 
 - `matrix_pseudo_inverse` llama a `matrix_inverse_generic`, que no existe. Sigue así en

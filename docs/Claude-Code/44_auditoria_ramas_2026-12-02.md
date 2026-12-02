@@ -111,7 +111,7 @@ Antes de borrar se verificó rama por rama que no quedara nada sólo en ella:
   mergeó otra vez en la integración. Sin cambios de código respecto del run en verde.
 - **`docs/etapa1-pendientes`**: los 4 commits del doc 42 están (cherry-pick). Lo único que
   falta es `aac80ae9`, el reporte de Odin, que queda fuera a propósito; la copia local en
-  `D:\RE-estudiar\Sourcetraileportes-externos\` es idéntica byte a byte.
+  `D:\RE-estudiar\Sourcetrail\reportes-externos\` es idéntica byte a byte.
 
 Ejecución: `modernized` avanzó por fast-forward a la integración y se borraron las ramas
 remotas de arriba y `integration/2026-12-02`. Quedan `master` (pendiente de permiso) y
