@@ -1,7 +1,9 @@
 param(
 	[string]$Odin = "odin",
 	[string]$SourcetrailDB = "",
-	[string]$Configuration = "Release"
+	[string]$Configuration = "Release",
+	# CI runners ship Visual Studio 2022: pass "Visual Studio 17 2022" there.
+	[string]$Generator = "Visual Studio 18 2026"
 )
 
 $ErrorActionPreference = "Stop"
@@ -16,7 +18,7 @@ $odinExe = if ($odinCommand) { $odinCommand.Source } else { $Odin }
 
 $writerBuild = Join-Path $repo "build\odin_writer"
 Write-Host "Building SourcetrailDB writer shim in $writerBuild"
-cmake -S (Join-Path $repo "src\odin_writer") -B $writerBuild -G "Visual Studio 18 2026" -A x64 @sdbArgs
+cmake -S (Join-Path $repo "src\odin_writer") -B $writerBuild -G $Generator -A x64 @sdbArgs
 if ($LASTEXITCODE -ne 0) { throw "writer configure failed" }
 cmake --build $writerBuild --config $Configuration --parallel
 if ($LASTEXITCODE -ne 0) { throw "writer build failed" }

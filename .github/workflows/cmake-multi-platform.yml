@@ -91,6 +91,36 @@ jobs:
       - name: C# binding smoke test
         run: dotnet run --project src/odin_writer/bindings/csharp/smoke -- build/csharp-smoke.srctrldb
 
+  odin-indexer:
+    # The native Odin indexer links the writer's import library, so only
+    # Windows is built (src/odin_indexer/build.ps1).
+    runs-on: windows-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # The release closest to the compiler the indexer was developed with
+      # (dev-2026-10 nightly).
+      - name: Install Odin
+        shell: pwsh
+        run: |
+          $zip = Join-Path $env:RUNNER_TEMP "odin.zip"
+          $dir = Join-Path $env:RUNNER_TEMP "odin"
+          gh release download dev-2026-10 -R odin-lang/Odin -p "odin-windows-amd64-*.zip" -O $zip
+          Expand-Archive $zip -DestinationPath $dir
+          $odin = (Get-ChildItem $dir -Recurse -Filter odin.exe | Select-Object -First 1).FullName
+          "ODIN_EXE=$odin" >> $env:GITHUB_ENV
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+      - name: Build
+        shell: pwsh
+        run: ./src/odin_indexer/build.ps1 -Odin $env:ODIN_EXE -Generator "Visual Studio 17 2022"
+
+      - name: Test
+        shell: pwsh
+        run: ./src/odin_indexer/tests/run_tests.ps1
+
   language-registry:
     strategy:
       fail-fast: false
