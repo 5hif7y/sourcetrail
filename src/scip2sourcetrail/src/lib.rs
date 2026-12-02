@@ -434,16 +434,24 @@ impl<'a, 'g> Batch<'a, 'g> {
         // each reference: the innermost one that contains it.
         // When the index has no bodies at all (scip-dotnet), find them in the
         // text of brace languages; the text also gives the kinds of types.
+        let source = if doc.text.is_empty() {
+            std::fs::read_to_string(path).ok()
+        } else {
+            Some(doc.text.clone())
+        };
+        // Ranges in Sourcetrail columns (characters), whatever the units of
+        // the index.
+        let columns = text::Columns::new(
+            text::Encoding::of(doc.position_encoding.value()),
+            source.as_deref(),
+        );
+        let occurrence_range = |o: &Occurrence| occurrence_range(o).map(|r| columns.range(r));
+        let enclosing_range = |o: &Occurrence| enclosing_range(o).map(|r| columns.range(r));
         let index_has_scopes = doc
             .occurrences
             .iter()
             .any(|o| has_role(o, SymbolRole::Definition) && enclosing_range(o).is_some());
         let code = if !index_has_scopes && text::is_brace_language(&doc.language) {
-            let source = if doc.text.is_empty() {
-                std::fs::read_to_string(path).ok()
-            } else {
-                Some(doc.text.clone())
-            };
             // The lines with occurrences tell which `#if` branch was compiled.
             let active: HashSet<i32> = doc
                 .occurrences
@@ -451,7 +459,9 @@ impl<'a, 'g> Batch<'a, 'g> {
                 .filter_map(occurrence_range)
                 .map(|r| r.start_line)
                 .collect();
-            source.map(|s| text::Code::with_active_lines(&s, &active))
+            source
+                .as_deref()
+                .map(|s| text::Code::with_active_lines(s, &active))
         } else {
             None
         };

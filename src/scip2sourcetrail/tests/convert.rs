@@ -931,6 +931,118 @@ fn csharp_text_with_conditional_compilation_and_interpolation() {
     assert_eq!(scope("Demo.Box.Size()"), ["7 | 10 | 5"]);
 }
 
+/// The location of the reference to `target` and the text it covers,
+/// counting columns in characters as Sourcetrail does.
+fn reference_text(db: &Db, target: &str, text: &str) -> (String, String) {
+    let row = db.rows(&format!(
+        "SELECT l.start_line, l.start_column, l.end_line, l.end_column FROM edge e \
+         JOIN node t ON t.id = e.target_node_id JOIN occurrence o ON o.element_id = e.id \
+         JOIN source_location l ON l.id = o.source_location_id \
+         WHERE e.type <> 512 AND {} = '{target}'",
+        NAME.replace("serialized_name", "t.serialized_name")
+    ));
+    let location = row.first().cloned().unwrap_or_default();
+    let n: Vec<usize> = location
+        .split(" | ")
+        .filter_map(|v| v.parse().ok())
+        .collect();
+    let covered = match n.as_slice() {
+        [l, s, _, e] => text
+            .lines()
+            .nth(l - 1)
+            .unwrap()
+            .chars()
+            .skip(s - 1)
+            .take(e + 1 - s)
+            .collect(),
+        _ => String::new(),
+    };
+    (location, covered)
+}
+
+/// Columns in the units each indexer declares (or uses): UTF-8 bytes for
+/// rust-analyzer, UTF-16 for scip-dotnet, which leaves the field empty.
+/// Sourcetrail counts characters.
+#[test]
+fn columns_follow_the_position_encoding_of_the_index() {
+    use scip::types::PositionEncoding;
+
+    // rust-analyzer 1.99.1 on this file: `name` is at bytes 44-48.
+    let rust_text = "pub fn name() -> &'static str { \"x\" }\n\
+                     pub fn twice() -> usize { let s = \"ñ😀\"; name().len() + s.len() }\n";
+    let name = format!("{R}uni/name().");
+    let twice = format!("{R}uni/twice().");
+    let mut d = doc(
+        r"src\uni.rs",
+        "rust",
+        vec![
+            occ(&[0, 0, 2, 0], &format!("{R}uni/"), DEF, &[0, 0, 2, 0]),
+            occ(&[0, 7, 11], &name, DEF, &[0, 0, 37]),
+            occ(&[1, 7, 12], &twice, DEF, &[1, 0, 70]),
+            occ(&[1, 44, 48], &name, 0, &[]),
+        ],
+        vec![],
+    );
+    d.text = rust_text.to_string();
+    d.position_encoding = EnumOrUnknown::new(PositionEncoding::UTF8CodeUnitOffsetFromLineStart);
+    let db_path = scratch("rust-utf8.srctrldb");
+    convert(
+        &index("rust-analyzer", "file:///proj/demo", vec![d]),
+        &opts(&db_path),
+    )
+    .unwrap();
+    assert_eq!(
+        reference_text(&Db::open(&db_path), "demo::uni::name()", rust_text),
+        ("2 | 41 | 2 | 44".to_string(), "name".to_string())
+    );
+
+    // scip-dotnet 0.2.16 on this file: `Name` is at UTF-16 units 60-64,
+    // and the body of Twice() comes from the text, in characters.
+    const D: &str = "scip-dotnet nuget . . ";
+    let cs_text = "namespace Demo;\n\
+                   public static class Uni\n\
+                   {\n\
+                   \x20   public static string Name() => \"ñandú 😀\";\n\
+                   \x20   public static int Twice(int x) { var s = \"😀😀\"; return Name().Length + x * 2; }\n\
+                   }\n";
+    let name = format!("{D}Demo/Uni#Name().");
+    let twice = format!("{D}Demo/Uni#Twice().");
+    let mut d = doc(
+        "Uni.cs",
+        "C#",
+        vec![
+            occ(&[1, 20, 23], &format!("{D}Demo/Uni#"), DEF, &[]),
+            occ(&[3, 25, 29], &name, DEF, &[]),
+            occ(&[4, 22, 27], &twice, DEF, &[]),
+            occ(&[4, 60, 64], &name, 0, &[]),
+        ],
+        vec![],
+    );
+    d.text = cs_text.to_string();
+    let db_path = scratch("csharp-utf16.srctrldb");
+    convert(
+        &index("scip-dotnet", "file:///proj/app", vec![d]),
+        &opts(&db_path),
+    )
+    .unwrap();
+    let db = Db::open(&db_path);
+    assert_eq!(
+        reference_text(&db, "Demo.Uni.Name()", cs_text),
+        ("5 | 59 | 5 | 62".to_string(), "Name".to_string())
+    );
+    assert_eq!(edges(&db, 8), ["Demo.Uni.Twice() | Demo.Uni.Name()"]);
+    let line_5 = cs_text.lines().nth(4).unwrap().chars().count();
+    assert_eq!(
+        db.rows(&format!(
+            "SELECT l.end_line, l.end_column FROM node n \
+             JOIN occurrence o ON o.element_id = n.id \
+             JOIN source_location l ON l.id = o.source_location_id \
+             WHERE {NAME} = 'Demo.Uni.Twice()' AND l.type = 1"
+        )),
+        [format!("5 | {line_5}")]
+    );
+}
+
 #[test]
 fn role_constants() {
     assert_eq!(SymbolRole::Definition.value(), DEF);

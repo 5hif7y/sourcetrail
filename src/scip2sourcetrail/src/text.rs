@@ -35,6 +35,101 @@ pub fn is_brace_language(language: &str) -> bool {
     )
 }
 
+/// The unit of the columns of a SCIP document (`Document.position_encoding`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Encoding {
+    /// Bytes of UTF-8 (rust-analyzer).
+    Utf8,
+    /// UTF-16 code units, as in LSP.
+    Utf16,
+    /// Unicode scalar values: what Sourcetrail stores.
+    Utf32,
+}
+
+impl Encoding {
+    /// From the protobuf value. Unspecified is UTF-16: scip-dotnet 0.2.16
+    /// leaves the field empty and counts UTF-16 code units, as LSP does.
+    pub fn of(value: i32) -> Encoding {
+        match value {
+            1 => Encoding::Utf8,
+            3 => Encoding::Utf32,
+            _ => Encoding::Utf16,
+        }
+    }
+
+    fn units(self, c: char) -> usize {
+        match self {
+            Encoding::Utf8 => c.len_utf8(),
+            Encoding::Utf16 => c.len_utf16(),
+            Encoding::Utf32 => 1,
+        }
+    }
+}
+
+/// Converts the columns of an index into Sourcetrail's: characters (the
+/// code view turns them into UTF-16 positions itself). Without the text,
+/// or on ASCII lines, columns stay as they are.
+pub struct Columns {
+    encoding: Encoding,
+    lines: Vec<String>,
+}
+
+impl Columns {
+    pub fn new(encoding: Encoding, text: Option<&str>) -> Columns {
+        let lines = match (encoding, text) {
+            (Encoding::Utf32, _) | (_, None) => Vec::new(),
+            (_, Some(t)) => t.lines().map(str::to_string).collect(),
+        };
+        Columns { encoding, lines }
+    }
+
+    /// The number of characters of `line` (1-based) that start before the
+    /// unit offset `units`. Past the end of the line, a unit is a character.
+    fn chars_before(&self, line: i32, units: i32) -> i32 {
+        let Some(text) = usize::try_from(line - 1)
+            .ok()
+            .and_then(|l| self.lines.get(l))
+        else {
+            return units;
+        };
+        if text.is_ascii() || units <= 0 {
+            return units;
+        }
+        let target = units as usize;
+        let mut offset = 0;
+        let mut count = 0;
+        for c in text.chars() {
+            if offset >= target {
+                return count;
+            }
+            offset += self.encoding.units(c);
+            count += 1;
+        }
+        count + target.saturating_sub(offset) as i32
+    }
+
+    /// A range of `to_range` (1-based, inclusive end, in index units) in
+    /// characters.
+    pub fn range(&self, r: Range) -> Range {
+        if self.lines.is_empty() {
+            return r;
+        }
+        let start_column = self.chars_before(r.start_line, r.start_column - 1) + 1;
+        let mut end_column = self.chars_before(r.end_line, r.end_column);
+        if r.end_line == r.start_line {
+            end_column = end_column.max(start_column);
+        } else {
+            end_column = end_column.max(1);
+        }
+        Range {
+            start_line: r.start_line,
+            start_column,
+            end_line: r.end_line,
+            end_column,
+        }
+    }
+}
+
 /// A string literal being read. Interpolated strings (`$"..."`, `$@"..."`,
 /// `$$"""..."""`) contain holes of code between braces, and those holes can
 /// hold strings of their own, so open literals form a stack.
