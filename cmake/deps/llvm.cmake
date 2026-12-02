@@ -49,11 +49,22 @@ endif()
 # MultiThreaded). That normal variable leaks into this scope and would turn every
 # target created afterwards (the C++ plugin, the indexer, the CLI) into /MT, so
 # remember the build's own setting, compare and restore it.
+# The /MD vcpkg package sets it too (to MultiThreaded...DLL). When the build had not
+# set it, unset it again: an empty value would drop the runtime flag altogether,
+# and cl.exe then defaults to /MT.
+set(sourcetrailMsvcRuntimeWasDefined FALSE)
+if (DEFINED CMAKE_MSVC_RUNTIME_LIBRARY)
+	set(sourcetrailMsvcRuntimeWasDefined TRUE)
+endif()
 set(sourcetrailMsvcRuntimeBeforeLlvm "${CMAKE_MSVC_RUNTIME_LIBRARY}")
 find_package(Clang CONFIG REQUIRED) # Minimum version and/or version range xx...<yy doesn't work.
 if (WIN32 AND NOT "${CMAKE_MSVC_RUNTIME_LIBRARY}" STREQUAL "${sourcetrailMsvcRuntimeBeforeLlvm}")
 	set(sourcetrailLlvmRuntime "${CMAKE_MSVC_RUNTIME_LIBRARY}")
-	set(CMAKE_MSVC_RUNTIME_LIBRARY "${sourcetrailMsvcRuntimeBeforeLlvm}")
+	if (sourcetrailMsvcRuntimeWasDefined)
+		set(CMAKE_MSVC_RUNTIME_LIBRARY "${sourcetrailMsvcRuntimeBeforeLlvm}")
+	else()
+		unset(CMAKE_MSVC_RUNTIME_LIBRARY)
+	endif()
 	if (sourcetrailLlvmRuntime MATCHES "^MultiThreaded(Debug)?$" AND NOT SOURCETRAIL_STATIC_CRT)
 		message(FATAL_ERROR
 			"The LLVM in '${LLVM_DIR}' was built with the static CRT (CMAKE_MSVC_RUNTIME_LIBRARY=${sourcetrailLlvmRuntime}), "
