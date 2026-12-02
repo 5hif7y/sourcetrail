@@ -179,12 +179,12 @@ target_link_libraries(Sourcetrail_lib_cxx
 		External_lib_clang
 )
 
-set_target_properties(Sourcetrail_lib_cxx PROPERTIES 
+set_target_properties(Sourcetrail_lib_cxx PROPERTIES
 	OUTPUT_NAME "sourcetrail_cxx_plugin"
-	RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/Debug/app"
-	RUNTIME_OUTPUT_DIRECTORY_DEBUG "${CMAKE_BINARY_DIR}/Debug/app"
-	RUNTIME_OUTPUT_DIRECTORY_RELEASE "${CMAKE_BINARY_DIR}/Release/app"
 )
+# <build>/<config>/app with multi-config generators, <build>/app with Ninja or
+# Makefiles: next to the executables, which load it from app/plugins.
+setAppOutputDirectory(Sourcetrail_lib_cxx)
 
 if(SOURCETRAIL_STATIC_CRT)
 	target_compile_definitions(Sourcetrail_lib_cxx PUBLIC SOURCETRAIL_CXX_PLUGIN_STATIC=1)
