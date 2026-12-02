@@ -36,3 +36,5 @@ if(WIN32 AND SOURCETRAIL_SHARED_CORE)
 		$<TARGET_FILE_DIR:Sourcetrail_indexer>
 	)
 endif()
+
+sourcetrailDeployRuntimeDlls(Sourcetrail_indexer)

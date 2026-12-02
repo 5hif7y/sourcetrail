@@ -3,10 +3,32 @@ cmake_minimum_required(VERSION 3.27)
 include(CMakePrintHelpers)
 
 ###############################################################################
-# Vcpkg
+# Dependency source: vcpkg (complete build) or prebuilt (official releases)
 ###############################################################################
 
-if (CMAKE_TOOLCHAIN_FILE MATCHES "vcpkg.cmake$")
+# vcpkg:    the dependencies come from the vcpkg toolchain (built from source, the
+#           complete build) or, without the vcpkg toolchain, from the system.
+# prebuilt: the dependencies are the official releases listed in deps/prebuilt.json,
+#           downloaded and verified by scripts/deps/fetch-prebuilt.{ps1,sh}, which
+#           writes .deps/deps.cmake. See BUILD_PREBUILT.md.
+set(SOURCETRAIL_DEPS "vcpkg" CACHE STRING "Where the third-party dependencies come from: vcpkg or prebuilt")
+set_property(CACHE SOURCETRAIL_DEPS PROPERTY STRINGS vcpkg prebuilt)
+if (NOT SOURCETRAIL_DEPS MATCHES "^(vcpkg|prebuilt)$")
+	message(FATAL_ERROR "SOURCETRAIL_DEPS must be 'vcpkg' or 'prebuilt', not '${SOURCETRAIL_DEPS}'.")
+endif()
+
+if (SOURCETRAIL_DEPS STREQUAL "prebuilt")
+	if (CMAKE_TOOLCHAIN_FILE MATCHES "vcpkg.cmake$")
+		message(FATAL_ERROR "SOURCETRAIL_DEPS=prebuilt does not use vcpkg: configure without the vcpkg toolchain file.")
+	endif()
+	set(SOURCETRAIL_DEPS_FILE "${CMAKE_CURRENT_SOURCE_DIR}/.deps/deps.cmake" CACHE FILEPATH "File written by scripts/deps/fetch-prebuilt")
+	if (NOT EXISTS "${SOURCETRAIL_DEPS_FILE}")
+		message(FATAL_ERROR "'${SOURCETRAIL_DEPS_FILE}' does not exist. Run scripts/deps/fetch-prebuilt.ps1 (Windows) or scripts/deps/fetch-prebuilt.sh first.")
+	endif()
+	include("${SOURCETRAIL_DEPS_FILE}")
+	message(STATUS "Prebuilt Build (${SOURCETRAIL_DEPS_FILE})")
+	set(isVcpkgBuild FALSE)
+elseif (CMAKE_TOOLCHAIN_FILE MATCHES "vcpkg.cmake$")
 	message(STATUS "Vcpkg Build")
 	set(isVcpkgBuild TRUE)
 else()
@@ -289,180 +311,23 @@ if (BUILD_UNIT_TESTS_PACKAGE)
 endif()
 
 ###############################################################################
-# ICU
+# Third-party dependencies (cmake/deps/*.cmake)
 ###############################################################################
 
-find_package(ICU REQUIRED 
-	COMPONENTS 
-		i18n uc data
-)
-message(STATUS "Found ICU ${ICU_VERSION}: ${ICU_INCLUDE_DIRS}") # ${ICU_LIBRARIES}
+# Each file resolves one dependency to the same targets whatever SOURCETRAIL_DEPS
+# says: External_lib_icu, External_lib_boost, External_lib_qt, External_lib_sqlite3,
+# External_lib_tinyxml and nlohmann_json::nlohmann_json.
 
-add_library(External_lib_icu INTERFACE)
-
-target_compile_definitions(External_lib_icu
-	INTERFACE
-		U_CHARSET_IS_UTF8=1
-)
-
-# The documented imported targets:
-# ICU::i18n
-# ICU::uc
-# ICU::data
-# lead to a linker error: "undefined reference to `icudt74_dat'", 
-# so use the provided result variables:
-
-target_include_directories(External_lib_icu
-	INTERFACE
-		${ICU_INCLUDE_DIRS}
-)
-
-target_link_libraries(External_lib_icu
-	INTERFACE
-		${ICU_LIBRARIES}
-)
-		
-###############################################################################
-# Boost / External_lib_boost
-###############################################################################
-
-set(Boost_NO_WARN_NEW_VERSIONS ON)
-
-if (isVcpkgBuild)
-	# Associated bug entry: https://gitlab.kitware.com/cmake/cmake/-/issues/21200 has been closed.
-	set(Boost_NO_SYSTEM_PATHS ON)
-endif()
-
-set(BOOST_MIN_VERSION 1.83)
-set(BOOST_MAX_VERSION 1.93)
-
-find_package(Boost CONFIG REQUIRED 
-	COMPONENTS
-		date_time 
-		filesystem 
-		locale
-		program_options 
-)
-message(STATUS "Found Boost ${Boost_VERSION}: ${Boost_INCLUDE_DIRS}") # ${Boost_DIR} contains the path to BoostConfig.cmake|boost-config.cmake.
-checkVersionRange("Boost" ${Boost_VERSION} ${BOOST_MIN_VERSION} ${BOOST_MAX_VERSION})
-
-add_library(External_lib_boost INTERFACE)
-
-target_compile_definitions(External_lib_boost
-	INTERFACE
-		# Try to detect deprecations early:
-		#BOOST_ASIO_NO_DEPRECATED
-		#BOOST_PROCESS_NO_DEPRECATED
-		#BOOST_FILESYSTEM_NO_DEPRECATED
-		
-		# Use the same linking approach on all platforms:
-		#BOOST_ALL_NO_LIB
-		
-		# Fix "Boost-uuid should link against bcrypt on windows"
-		# (https://github.com/microsoft/vcpkg/issues/4481)
-		BOOST_UUID_FORCE_AUTO_LINK
-
-		# If boost::filesystem gets replaced with std::filesystem, then this symbol must be defined:
-		#BOOST_DLL_USE_STD_FS
-)
-
-target_link_libraries(External_lib_boost
-	INTERFACE
-		Boost::headers
-		
-		Boost::date_time
-		Boost::filesystem
-		Boost::locale
-		Boost::program_options
-		
-		# Prevent linker error in vcpkg build:
-		External_lib_icu
-)
-
-###############################################################################
-# Qt / External_lib_qt
-###############################################################################
-
-if (BUILD_GUI)
-
-set(QT_NO_PRIVATE_MODULE_WARNING ON)
-
-set(QT_MIN_VERSION 6.8.3)
-# set (QT_MAX_VERSION_HEX 0x060802)
-
-find_package(Qt6 ${QT_MIN_VERSION} CONFIG REQUIRED 
-	COMPONENTS
-		Widgets 
-		Network 
-		Svg
-)
-message(STATUS "Found Qt ${Qt6_VERSION}: ${Qt6Core_INCLUDE_DIRS}")
-
-add_library(External_lib_qt INTERFACE)
-
-# Enable warnings for deprecated APIs:
-target_compile_definitions(External_lib_qt
-	INTERFACE
-		# QT_DISABLE_DEPRECATED_UP_TO=${QT_MAX_VERSION_HEX}
-		# QT_ENABLE_STRICT_MODE_UP_TO=${QT_MAX_VERSION_HEX}
-		QT_NO_FOREACH
-		QT_NO_NARROWING_CONVERSIONS_IN_CONNECT
-		QT_NO_QASCONST
-		QT_USE_NODISCARD_FILE_OPEN
-		QT_NO_QSNPRINTF
-		
-		# Prevent creating QPixmap inadvertently with 'const char []':
-		QT_NO_IMAGEFORMAT_XPM
-)
-
-target_link_libraries(External_lib_qt
-	INTERFACE
-		Qt6::Widgets
-		Qt6::Network
-		Qt6::Svg
-)
-
-endif()
-
-###############################################################################
-# SQLite / External_lib_sqlite3 / External_lib_cppsqlite3
-###############################################################################
-
-if (isVcpkgBuild)
-	find_package(unofficial-sqlite3 CONFIG REQUIRED)
-	if (NOT DEFINED SQLite3_VERSION)
-		# Use quotes to indicate a version literal:
-		set(SQLite3_VERSION "\"3.53.1\"")
-	endif()
-	add_library(External_lib_sqlite3 ALIAS unofficial::sqlite3::sqlite3)
-else()
-	find_package(SQLite3 REQUIRED)
-	add_library(External_lib_sqlite3 ALIAS SQLite::SQLite3)
-endif()
-message(STATUS "Found SQLite3 ${SQLite3_VERSION}")
+include(cmake/deps/icu.cmake)
+include(cmake/deps/boost.cmake)
+include(cmake/deps/qt.cmake)
+include(cmake/deps/sqlite.cmake)
 
 add_subdirectory(src/external)
 # message(STATUS "Using CppSQLite3 ${CppSQLite3_VERSION}")
 
-###############################################################################
-# TinyXML / External_lib_tinyxml
-###############################################################################
-
-if (isVcpkgBuild)
-	find_package(tinyxml CONFIG REQUIRED)
-	if (NOT DEFINED tinyxml_VERSION)
-		# Use quotes to indicate a version literal:
-		set(tinyxml_VERSION "\"2.6.2\"")
-	endif()
-	add_library(External_lib_tinyxml ALIAS unofficial-tinyxml::unofficial-tinyxml)
-else()
-	if (UNIX)
-		find_package(PkgConfig REQUIRED)
-	endif()
-	pkg_check_modules(tinyxml tinyxml IMPORTED_TARGET REQUIRED)
-	add_library(External_lib_tinyxml ALIAS PkgConfig::tinyxml)
-endif()
-message(STATUS "Found tinyxml ${tinyxml_VERSION}: ${tinyxml_INCLUDE_DIRS}")
+include(cmake/deps/tinyxml.cmake)
+include(cmake/deps/json.cmake)
 
 ###############################################################################
 # AidKit / AidKit_lib / AidKit_test
@@ -498,106 +363,13 @@ endif()
 add_subdirectory(src/lib)
 add_subdirectory(src/lib_api)
 
-#
-
 ###############################################################################
-# Clang / External_lib_clang
+# Clang / External_lib_clang / Sourcetrail_lib_cxx
 ###############################################################################
 
 if (BUILD_CXX_LANGUAGE_PACKAGE)
+	include(cmake/deps/llvm.cmake)
 
-	# Map non-standard build configurations to Release for LLVM/Clang imported targets.
-	# With the LLVM-overlay-port in place, we can use the exact same LLVM version 
-	# for system- and vcpkg-build, so we don't accept a range anymore, but only a
-	# single version.
-	
-	set(CLANG_MIN_VERSION 21)
-	set(CLANG_MAX_VERSION 22)
-
-	# An explicit -DClang_DIR (e.g. a system LLVM installed outside vcpkg) wins over the vcpkg path.
-	# A Clang_DIR this block set itself is recomputed, so a new triplet or installed tree in an
-	# existing build directory still takes effect; so is the Clang_DIR-NOTFOUND that a failed
-	# find_package leaves, so installing LLVM and reconfiguring works.
-	if (isVcpkgBuild AND (NOT DEFINED Clang_DIR OR Clang_DIR STREQUAL SOURCETRAIL_VCPKG_CLANG_DIR
-			OR Clang_DIR MATCHES "-NOTFOUND$"))
-		# Force Clang_DIR to the Release configuration directory to prevent CMake
-		# from picking up debug/lib/cmake/clang (which imports Debug LLVM libraries).
-		# Use VCPKG_INSTALLED_DIR instead of assuming <binary-dir>/vcpkg_installed:
-		# the installed tree may be shared between build directories.
-		set(Clang_DIR "${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/lib/cmake/clang" CACHE PATH "Path to ClangConfig.cmake" FORCE)
-		# Remember the value as CMake stored it (PATH entries are normalized).
-		set(SOURCETRAIL_VCPKG_CLANG_DIR "${Clang_DIR}" CACHE INTERNAL "Clang_DIR as set from the vcpkg tree")
-	endif()
-
-	find_package(Clang CONFIG REQUIRED) # Minimum version and/or version range xx...<yy doesn't work.
-	message(STATUS "Found LLVM: ${LLVM_VERSION}") # ${LLVM_INSTALL_PREFIX} ${CLANG_INSTALL_PREFIX}")
-	checkVersionRange("Clang" ${LLVM_VERSION} ${CLANG_MIN_VERSION} ${CLANG_MAX_VERSION})
-
-	add_library(External_lib_clang INTERFACE)
-
-	# Integrate LLVM/LibTooling. 
-	# For further details see https://llvm.org/docs/CMake.html#embedding-llvm-in-your-project
-	
-	separate_arguments(llvmDefinitions NATIVE_COMMAND ${LLVM_DEFINITIONS})
-	target_compile_definitions(External_lib_clang
-		INTERFACE
-			${llvmDefinitions}
-	)
-	target_include_directories(External_lib_clang SYSTEM
-		INTERFACE
-			${LLVM_INCLUDE_DIRS}
-	)
-	
-	# 'LLVM_LINK_LLVM_DYLIB' is set when LLVM has been build into a single shared library i.e. 'libLLVM'
-	# 'CLANG_LINK_CLANG_DYLIB' is set when Clang has been build into a single shared library i.e. 'libclang-cpp'
-	
-	if (LLVM_LINK_LLVM_DYLIB AND CLANG_LINK_CLANG_DYLIB)
-		target_link_libraries(External_lib_clang
-			INTERFACE
-				LLVM
-				clang-cpp
-		)
-	else()
-		llvm_map_components_to_libnames(llvmLibraries 
-			${LLVM_TARGETS_TO_BUILD} 
-			support 
-			core 
-			libdriver 
-			passes 
-			option
-		)
-		target_link_libraries(External_lib_clang
-			INTERFACE
-				${llvmLibraries}
-				
-				# LibTooling libraries:
-				
-				clangASTMatchers
-				clangFrontend
-				clangSerialization
-				clangDriver
-				clangTooling
-				clangParse
-				clangSema
-				clangStaticAnalyzerFrontend
-				clangStaticAnalyzerCheckers
-				clangStaticAnalyzerCore
-				clangAnalysis
-				clangRewriteFrontend
-				clangEdit
-				clangAST
-				clangLex
-				clangBasic
-			)
-	endif()
-	
-	# Copy required header:
-	# Regular vcpkg (non-overlay-port) path was: "${CLANG_INSTALL_PREFIX}/tools/llvm/lib/clang/${LLVM_VERSION_MAJOR}/include/"
-	function(copyClangHeader configDir)
-		copyDirectory("${LLVM_INSTALL_PREFIX}/lib/clang/${Clang_VERSION_MAJOR}/include/" "${configDir}/app/data/cxx/include/")
-	endfunction()
-	forEachBuildConfiguration(copyClangHeader)
-	
 	add_subdirectory(src/lib_cxx)
 endif()
 

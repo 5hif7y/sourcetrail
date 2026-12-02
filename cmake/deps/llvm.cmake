@@ -1,0 +1,110 @@
+# LLVM/Clang / External_lib_clang
+#
+# vcpkg:    the LLVM overlay port (vcpkg-overlay-ports/llvm, /MD on Windows).
+# system:   a system LLVM, or any tree passed with -DClang_DIR/-DLLVM_DIR.
+# prebuilt: the official LLVM release unpacked by scripts/deps/fetch-prebuilt
+#           (Clang_DIR/LLVM_DIR and SOURCETRAIL_LLVM_CRT come from .deps/deps.cmake).
+#
+# The official Windows release is built with the static CRT (/MT). Mixing it into
+# the /MD build links, but crashes at run time (BUILD_WINDOWS.md), so a prebuilt
+# /MT LLVM requires SOURCETRAIL_STATIC_CRT=ON, which builds the CLI and the
+# indexer as /MT executables with the C++ plugin linked in (see doc 43).
+
+if (WIN32 AND SOURCETRAIL_DEPS STREQUAL "prebuilt" AND SOURCETRAIL_LLVM_CRT STREQUAL "MT" AND NOT SOURCETRAIL_STATIC_CRT)
+	message(FATAL_ERROR
+		"The LLVM in '${Clang_DIR}' uses the static CRT (/MT), the rest of this build uses /MD.\n"
+		"Either configure with -DSOURCETRAIL_STATIC_CRT=ON (CLI and indexer only, no GUI), "
+		"or point Clang_DIR/LLVM_DIR at an /MD LLVM (the vcpkg overlay port, or the fork's llvm-md release).")
+endif()
+
+# Map non-standard build configurations to Release for LLVM/Clang imported targets.
+# With the LLVM-overlay-port in place, we can use the exact same LLVM version 
+# for system- and vcpkg-build, so we don't accept a range anymore, but only a
+# single version.
+
+set(CLANG_MIN_VERSION 21)
+set(CLANG_MAX_VERSION 22)
+
+# An explicit -DClang_DIR (e.g. a system LLVM installed outside vcpkg) wins over the vcpkg path.
+# A Clang_DIR this block set itself is recomputed, so a new triplet or installed tree in an
+# existing build directory still takes effect; so is the Clang_DIR-NOTFOUND that a failed
+# find_package leaves, so installing LLVM and reconfiguring works.
+if (isVcpkgBuild AND (NOT DEFINED Clang_DIR OR Clang_DIR STREQUAL SOURCETRAIL_VCPKG_CLANG_DIR
+		OR Clang_DIR MATCHES "-NOTFOUND$"))
+	# Force Clang_DIR to the Release configuration directory to prevent CMake
+	# from picking up debug/lib/cmake/clang (which imports Debug LLVM libraries).
+	# Use VCPKG_INSTALLED_DIR instead of assuming <binary-dir>/vcpkg_installed:
+	# the installed tree may be shared between build directories.
+	set(Clang_DIR "${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/lib/cmake/clang" CACHE PATH "Path to ClangConfig.cmake" FORCE)
+	# Remember the value as CMake stored it (PATH entries are normalized).
+	set(SOURCETRAIL_VCPKG_CLANG_DIR "${Clang_DIR}" CACHE INTERNAL "Clang_DIR as set from the vcpkg tree")
+endif()
+
+find_package(Clang CONFIG REQUIRED) # Minimum version and/or version range xx...<yy doesn't work.
+message(STATUS "Found LLVM: ${LLVM_VERSION}") # ${LLVM_INSTALL_PREFIX} ${CLANG_INSTALL_PREFIX}")
+checkVersionRange("Clang" ${LLVM_VERSION} ${CLANG_MIN_VERSION} ${CLANG_MAX_VERSION})
+
+add_library(External_lib_clang INTERFACE)
+
+# Integrate LLVM/LibTooling. 
+# For further details see https://llvm.org/docs/CMake.html#embedding-llvm-in-your-project
+
+separate_arguments(llvmDefinitions NATIVE_COMMAND ${LLVM_DEFINITIONS})
+target_compile_definitions(External_lib_clang
+	INTERFACE
+		${llvmDefinitions}
+)
+target_include_directories(External_lib_clang SYSTEM
+	INTERFACE
+		${LLVM_INCLUDE_DIRS}
+)
+
+# 'LLVM_LINK_LLVM_DYLIB' is set when LLVM has been build into a single shared library i.e. 'libLLVM'
+# 'CLANG_LINK_CLANG_DYLIB' is set when Clang has been build into a single shared library i.e. 'libclang-cpp'
+
+if (LLVM_LINK_LLVM_DYLIB AND CLANG_LINK_CLANG_DYLIB)
+	target_link_libraries(External_lib_clang
+		INTERFACE
+			LLVM
+			clang-cpp
+	)
+else()
+	llvm_map_components_to_libnames(llvmLibraries 
+		${LLVM_TARGETS_TO_BUILD} 
+		support 
+		core 
+		libdriver 
+		passes 
+		option
+	)
+	target_link_libraries(External_lib_clang
+		INTERFACE
+			${llvmLibraries}
+			
+			# LibTooling libraries:
+			
+			clangASTMatchers
+			clangFrontend
+			clangSerialization
+			clangDriver
+			clangTooling
+			clangParse
+			clangSema
+			clangStaticAnalyzerFrontend
+			clangStaticAnalyzerCheckers
+			clangStaticAnalyzerCore
+			clangAnalysis
+			clangRewriteFrontend
+			clangEdit
+			clangAST
+			clangLex
+			clangBasic
+		)
+endif()
+
+# Copy required header:
+# Regular vcpkg (non-overlay-port) path was: "${CLANG_INSTALL_PREFIX}/tools/llvm/lib/clang/${LLVM_VERSION_MAJOR}/include/"
+function(copyClangHeader configDir)
+	copyDirectory("${LLVM_INSTALL_PREFIX}/lib/clang/${Clang_VERSION_MAJOR}/include/" "${configDir}/app/data/cxx/include/")
+endfunction()
+forEachBuildConfiguration(copyClangHeader)
