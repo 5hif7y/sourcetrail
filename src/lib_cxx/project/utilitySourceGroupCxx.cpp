@@ -82,8 +82,7 @@ std::shared_ptr<Task> createBuildPchTask(const SourceGroupSettingsWithCxxPchOpti
 		clang::tooling::ClangTool tool(compilationDatabase, {pchInputFilePath.str()});
 		std::unique_ptr<GeneratePCHAction> action = std::make_unique<GeneratePCHAction>(client, canonicalFilePathCache);
 		
-		clang::DiagnosticOptions options;
-		CxxDiagnosticConsumer diagnostics(llvm::errs(), options, client, canonicalFilePathCache, pchInputFilePath, true);
+		CxxDiagnosticConsumer diagnostics(llvm::errs(), client, canonicalFilePathCache, pchInputFilePath, true);
 		SingleFrontendActionFactory singleFrontendActionFactory(std::move(action));
 
 		tool.setDiagnosticConsumer(&diagnostics);

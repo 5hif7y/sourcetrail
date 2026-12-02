@@ -211,7 +211,6 @@ std::shared_ptr<CxxDiagnosticConsumer> CxxParser::getDiagnostics(
 	std::shared_ptr<CanonicalFilePathCache> canonicalFilePathCache,
 	bool logErrors) const
 {
-	clang::DiagnosticOptions options;
 	return std::make_shared<CxxDiagnosticConsumer>(
-		llvm::errs(), options, m_client, canonicalFilePathCache, sourceFilePath, logErrors);
+		llvm::errs(), m_client, canonicalFilePathCache, sourceFilePath, logErrors);
 }
