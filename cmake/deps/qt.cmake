@@ -29,6 +29,9 @@ target_compile_definitions(External_lib_qt
 		# QT_DISABLE_DEPRECATED_UP_TO=${QT_MAX_VERSION_HEX}
 		# QT_ENABLE_STRICT_MODE_UP_TO=${QT_MAX_VERSION_HEX}
 		QT_NO_FOREACH
+		# Only the Q_SIGNALS/Q_SLOTS/Q_EMIT macros, not the bare keywords, which clash
+		# with other libraries (TBB, newer Clang headers):
+		QT_NO_KEYWORDS
 		QT_NO_NARROWING_CONVERSIONS_IN_CONNECT
 		QT_NO_QASCONST
 		QT_USE_NODISCARD_FILE_OPEN
