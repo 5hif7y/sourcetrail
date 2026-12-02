@@ -323,7 +323,7 @@
 		},
 		{
 			"name": "prebuilt-desktop",
-			"displayName": "Desktop profile on official prebuilt releases (fetch-prebuilt -Profile desktop); on Windows the C++ indexer needs an /MD LLVM, see BUILD_PREBUILT.md",
+			"displayName": "Desktop profile on prebuilt releases (fetch-prebuilt -Profile desktop: official Qt; on Windows the /MD LLVM from conda-forge)",
 			"inherits": [
 				"default-presets",
 				"ninja-single-config-presets",
@@ -338,7 +338,7 @@
 		},
 		{
 			"name": "prebuilt-cxx-mt",
-			"displayName": "Windows: CLI and C++ indexer as /MT executables on the official LLVM release",
+			"displayName": "Windows: CLI and C++ indexer as /MT executables on the official LLVM release (fetch-prebuilt -Profile cxx-mt)",
 			"inherits": [
 				"default-presets",
 				"windows-presets",

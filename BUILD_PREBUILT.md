@@ -5,7 +5,7 @@ There are two ways to get Sourcetrail's third-party libraries:
 | | Complete build (`vcpkg`, default) | Modular build (`prebuilt`) |
 |---|---|---|
 | What is compiled | Sourcetrail **and** every dependency, from source, by vcpkg | Sourcetrail only, on the **official releases** of its libraries |
-| Dependency versions | the vcpkg ports (`vcpkg.json`, overlay port for LLVM) | pinned in `deps/prebuilt.json` with URL and SHA-256 |
+| Dependency versions | the vcpkg ports (`vcpkg.json`, overlay port for LLVM) | pinned in `deps/prebuilt.json` with URL and SHA-256 (the `/MD` LLVM for Windows comes from conda-forge, see §3) |
 | Presets | `vcpkg-*` | `prebuilt-embedded`, `prebuilt-desktop`, `prebuilt-cxx-mt` (Windows) |
 | First build | hours when LLVM and Qt are built (minutes with a warm binary cache) | minutes: download, unpack, compile Sourcetrail |
 
@@ -17,7 +17,8 @@ does not know which one was used. Measured times are in `BUILD_WINDOWS.md` and
 
 ```powershell
 .\scripts\deps\fetch-prebuilt.ps1                   # embedded: Boost, ICU, SQLite, tinyxml, nlohmann-json
-.\scripts\deps\fetch-prebuilt.ps1 -Profile desktop  # adds Qt and LLVM
+.\scripts\deps\fetch-prebuilt.ps1 -Profile desktop  # adds Qt and the /MD LLVM (conda-forge)
+.\scripts\deps\fetch-prebuilt.ps1 -Profile cxx-mt   # embedded + the official /MT LLVM (prebuilt-cxx-mt)
 ```
 
 ```bash
@@ -45,7 +46,8 @@ Linux), and on Windows Visual Studio 2022 or 2026 with the C++ workload.
 | tinyxml 2.6.2 | official sources, compiled in the tree with `TIXML_USE_STL` | same |
 | nlohmann-json 3.12.0 | official single header | same |
 | Qt 6.10.3 | official Qt repository through aqtinstall 3.3.0 (`qtbase`, `qtsvg`, `qtimageformats`) | same, `linux_gcc_64` |
-| LLVM 22.1.8 (default) | official `clang+llvm-22.1.8-x86_64-pc-windows-msvc.tar.xz` (**/MT**) | official `LLVM-22.1.8-Linux-X64.tar.xz` |
+| LLVM 22.1.8, profile `desktop` | `llvm-md`: the **conda-forge** build of the same release (**/MD**), 13 `.conda` packages (`clangdev`, `llvmdev`, `clang-22`, ...), see §3 | official `LLVM-22.1.8-Linux-X64.tar.xz` |
+| LLVM 22.1.8, profile `cxx-mt` | official `clang+llvm-22.1.8-x86_64-pc-windows-msvc.tar.xz` (**/MT**) | - |
 
 Notes:
 
@@ -89,7 +91,7 @@ process links, but crashes at run time. Worse, the official `LLVMConfig.cmake` s
 every later target into `/MT`. `cmake/deps/llvm.cmake` now restores the build's own setting,
 and stops with an error when an `/MT` LLVM meets an `/MD` build.
 
-There are two ways to get the C++ indexer:
+There are two ways to get the C++ indexer on Windows:
 
 1. **`prebuilt-cxx-mt`: CLI and indexer, `/MT`, on the official LLVM.**
    `SOURCETRAIL_STATIC_CRT=ON` builds `sourcetrail_cli` and `sourcetrail_indexer` as
@@ -99,7 +101,7 @@ There are two ways to get the C++ indexer:
    this mode refuses `BUILD_GUI`, `BUILD_JAVA_LANGUAGE_PACKAGE` and the unit tests.
 
    ```powershell
-   .\scripts\deps\fetch-prebuilt.ps1 -Profile desktop -Only icu,boost,sqlite,tinyxml,nlohmann-json,llvm
+   .\scripts\deps\fetch-prebuilt.ps1 -Profile cxx-mt
    cmake --preset prebuilt-cxx-mt
    cmake --build --preset prebuilt-cxx-mt
    ```
@@ -107,25 +109,39 @@ There are two ways to get the C++ indexer:
    This gives the same index as the `/MD` vcpkg build: for `tictactoe_cpp` the two
    databases are identical in nodes, edges and locations (see doc 43).
 
-2. **GUI with the C++ indexer: an `/MD` LLVM.** The GUI process needs the C++ plugin in
-   process, so it needs an LLVM built with `/MD`. That is what the vcpkg overlay port
-   builds. Pass such a tree to the fetch script, and it replaces the official LLVM in
-   `deps.cmake`:
+2. **`prebuilt-desktop`: GUI with the C++ indexer, on an `/MD` LLVM from conda-forge.**
+   The GUI process loads the C++ plugin, so it needs an LLVM built with `/MD`. The LLVM
+   project does not publish one, but [conda-forge](https://conda-forge.org) builds the same
+   22.1.8 sources with MSVC and `/MD` (its `llvmdev`/`clangdev` feedstocks). The desktop
+   profile downloads those packages (`llvm-md` in the manifest), checks each against its
+   SHA-256 and unpacks them into one prefix, as conda would; no conda installation is
+   needed.
 
    ```powershell
-   .\scripts\deps\fetch-prebuilt.ps1 -Profile desktop -LlvmDir D:\path\to\llvm-md
+   .\scripts\deps\fetch-prebuilt.ps1 -Profile desktop
    cmake --preset prebuilt-desktop
    cmake --build --preset prebuilt-desktop
    ```
 
-   This was verified with the overlay port's LLVM 22.1.2 (`x64-windows-release`): the GUI
-   builds with the C++ indexer and the destructor fixture passes. vcpkg compiles release
-   with `/Z7`, so that installed tree is about 12 GB, most of it debug info in the `.lib`
-   files.
+   - The libraries are static, so the plugin links LLVM in. Only `zlib.dll` and `zstd.dll`
+     come along; `deps.cmake` lists them (`SOURCETRAIL_LLVM_RUNTIME_DLLS`) and the build
+     copies them next to the executables, like the ICU DLLs.
+   - About 1.15 GB of downloads and 5.8 GB unpacked. Most of it is executables (`clang`,
+     `clang-tools`, `llvm-tools`) that Sourcetrail never runs: LLVM's and Clang's CMake
+     packages refuse to load when the files of their exported targets are missing.
+   - Verified: the destructor fixture passes, `tictactoe_cpp` gives the same index as the
+     official `/MT` LLVM, and the GUI starts (doc 43 §10).
 
-   An `/MD` LLVM is not published by the LLVM project. The fork can publish its vcpkg
-   package (`vcpkg export llvm`) as a release asset. That would be a release *of the fork*,
-   not an official one, and it has not been published yet.
+   Another `/MD` LLVM can replace it with `-LlvmDir`, for example the package of the vcpkg
+   overlay port (`vcpkg_installed\x64-windows-release`, about 12 GB because vcpkg compiles
+   release with `/Z7`):
+
+   ```powershell
+   .\scripts\deps\fetch-prebuilt.ps1 -Profile desktop -LlvmDir D:\path\to\x64-windows-release
+   ```
+
+   Both LLVMs can stay unpacked side by side: `deps.cmake` points at the one of the profile
+   of the last run (`desktop`: `llvm-md`, `cxx-mt`: `llvm`).
 
 LLVM also exports the absolute path of `diaguids.lib` on its own build machine
 (`LLVMDebugInfoPDB`). `llvm.cmake` replaces it with the DIA SDK of the local Visual Studio.
@@ -145,7 +161,9 @@ to them. For the GUI, `windeployqt` (from the official Qt) copies the Qt DLLs an
 | `'bootstrap.bat' is not recognized` while rebuilding Boost.Locale | `NoDefaultCurrentDirectoryInExePath` is set. The script clears it for b2; if you run b2 yourself, clear it first. |
 | b2 says `icu : no` | ICU 75+ headers need C++17 (`cxxstd=17`). The script passes it. |
 | `diaguids.lib ... missing` | The DIA SDK is not installed with Visual Studio. |
-| `The LLVM in ... uses the static CRT (/MT)` | You configured the GUI or Java with the official Windows LLVM. Use `prebuilt-cxx-mt`, or `-LlvmDir` with an `/MD` LLVM. |
+| `The LLVM in ... uses the static CRT (/MT)` | `deps.cmake` points at the official `/MT` LLVM (last run with `-Profile cxx-mt`) and you configured the GUI or Java. Rerun `fetch-prebuilt.ps1 -Profile desktop`. |
+| `SOURCETRAIL_STATIC_CRT=ON builds /MT executables, but the LLVM ... uses /MD` | The reverse: rerun `fetch-prebuilt.ps1 -Profile cxx-mt` before `prebuilt-cxx-mt`. |
+| `sourcetrail_cxx_plugin.dll` fails to load, or the indexer exits at once | `zlib.dll`/`zstd.dll` are missing next to the executable. They are copied by the build from `SOURCETRAIL_LLVM_RUNTIME_DLLS`; reconfigure after fetching. |
 
 ## 6. vcpkg baseline and LTO
 
