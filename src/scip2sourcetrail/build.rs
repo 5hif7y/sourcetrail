@@ -63,9 +63,21 @@ fn main() {
         let dll = dir.join("bin").join(format!("{LIB}.dll"));
         println!("cargo:rerun-if-changed={}", dll.display());
         if dll.exists() {
-            // OUT_DIR is target/<profile>/build/<crate>-<hash>/out.
+            // `cargo test` and `cargo run` put the link search paths that lie
+            // inside the target directory on PATH, wherever the binaries end
+            // up: newer Cargo builds tests under build/<crate>/<hash>/, where
+            // a copy next to target/<profile>/deps is not found.
             let out = PathBuf::from(env::var("OUT_DIR").unwrap());
-            if let Some(profile) = out.ancestors().nth(3) {
+            copy(&dll, &out.join(format!("{LIB}.dll")));
+            println!("cargo:rustc-link-search=native={}", out.display());
+            // For running target/<profile>/scip2sourcetrail.exe directly.
+            // OUT_DIR is target/<profile>/build/<crate>-<hash>/out, or
+            // target/<profile>/build/<crate>/<hash>/out.
+            if let Some(profile) = out
+                .ancestors()
+                .find(|a| a.file_name().is_some_and(|n| n == "build"))
+                .and_then(Path::parent)
+            {
                 copy(&dll, &profile.join(format!("{LIB}.dll")));
                 copy(&dll, &profile.join("deps").join(format!("{LIB}.dll")));
             }

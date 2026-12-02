@@ -192,6 +192,19 @@ struct Global<'a> {
     traits: HashMap<String, Vec<&'a str>>,
     delimiter: String,
     scheme_language: String,
+    /// rust-analyzer: the Cargo crate (`tests/a`, see
+    /// [`names::cargo_target`]) of each document that is not part of the
+    /// package's library or binary.
+    doc_targets: HashMap<&'a str, String>,
+    /// rust-analyzer: symbols defined in those crates, with the crates that
+    /// define them and whether the library or binary defines them too.
+    target_symbols: HashMap<&'a str, TargetSymbol>,
+}
+
+#[derive(Default)]
+struct TargetSymbol {
+    in_package: bool,
+    targets: std::collections::BTreeSet<String>,
 }
 
 impl<'a> Global<'a> {
@@ -246,13 +259,99 @@ impl<'a> Global<'a> {
         for v in traits.values_mut() {
             v.sort();
         }
+
+        let mut doc_targets = HashMap::new();
+        let mut target_symbols: HashMap<&str, TargetSymbol> = HashMap::new();
+        if tool == "rust-analyzer" {
+            let mains =
+                names::cargo_main_dirs(index.documents.iter().map(|d| d.relative_path.as_str()));
+            for d in &index.documents {
+                let target = names::cargo_target(&d.relative_path, &mains);
+                let definitions = d
+                    .occurrences
+                    .iter()
+                    .filter(|o| has_role(o, SymbolRole::Definition))
+                    .map(|o| o.symbol.as_str())
+                    .chain(d.symbols.iter().map(|s| s.symbol.as_str()))
+                    .filter(|s| !s.is_empty() && !scip::symbol::is_local_symbol(s));
+                for symbol in definitions {
+                    let entry = target_symbols.entry(symbol).or_default();
+                    match &target {
+                        Some(t) => {
+                            entry.targets.insert(t.clone());
+                        }
+                        None => entry.in_package = true,
+                    }
+                }
+                if let Some(t) = target {
+                    doc_targets.insert(d.relative_path.as_str(), t);
+                }
+            }
+            target_symbols.retain(|_, s| !s.targets.is_empty());
+        }
         Global {
             info,
             defined,
             traits,
             delimiter,
             scheme_language,
+            doc_targets,
+            target_symbols,
         }
+    }
+
+    /// The Cargo crate a symbol belongs to when it is seen from `document`:
+    /// the document's own crate if that crate defines it; otherwise the
+    /// library (None) if the library defines it; otherwise the one crate,
+    /// e.g. a module shared by several tests.
+    fn cargo_target(&self, symbol: &str, document: &str) -> Option<&str> {
+        let entry = self.target_symbols.get(symbol)?;
+        if let Some(t) = self.doc_targets.get(document) {
+            if entry.targets.contains(t) {
+                return Some(t);
+            }
+        }
+        if entry.in_package {
+            return None;
+        }
+        entry.targets.iter().next().map(|t| t.as_str())
+    }
+
+    /// The Sourcetrail name of a symbol seen from `document`, and the key it
+    /// is cached under: the symbol, or `crate|symbol` when it belongs to a
+    /// separate Cargo crate, whose name gets the crate after the package
+    /// (`demo::tests/a::check`).
+    fn target(&self, symbol: &str, document: &str) -> (Option<Target>, String) {
+        let parsed = names::parse(symbol, document);
+        let Some(crate_name) = self.cargo_target(symbol, document) else {
+            return (parsed, symbol.to_string());
+        };
+        let key = format!("{crate_name}|{symbol}");
+        let parsed = parsed.map(|t| match t {
+            Target::Global {
+                mut name,
+                kind,
+                alias,
+                trait_impl,
+            } => {
+                let at = name.len().min(1);
+                name.insert(
+                    at,
+                    writer::NameElement {
+                        name: crate_name.to_string(),
+                        ..Default::default()
+                    },
+                );
+                Target::Global {
+                    name,
+                    kind,
+                    alias,
+                    trait_impl,
+                }
+            }
+            local => local,
+        });
+        (parsed, key)
     }
 }
 
@@ -275,12 +374,13 @@ enum Resolved {
 
 impl<'a, 'g> Batch<'a, 'g> {
     fn resolve(&mut self, symbol: &str, document: &str) -> Result<Option<Resolved>, String> {
-        if let Some(cached) = self.globals.get(symbol) {
+        let (target, key) = self.global.target(symbol, document);
+        if let Some(cached) = self.globals.get(&key) {
             return Ok(cached.map(|(id, k)| Resolved::Global(id, k)));
         }
-        match names::parse(symbol, document) {
+        match target {
             None => {
-                self.globals.insert(symbol.to_string(), None);
+                self.globals.insert(key, None);
                 Ok(None)
             }
             Some(Target::Local(name)) => {
@@ -303,8 +403,7 @@ impl<'a, 'g> Batch<'a, 'g> {
                     None => kind,
                 };
                 if let Some(t) = trait_impl {
-                    self.trait_members
-                        .insert(symbol.to_string(), (t, name.clone()));
+                    self.trait_members.insert(key.clone(), (t, name.clone()));
                 }
                 let definition = if self.global.defined.contains(symbol) {
                     DefinitionKind::Explicit
@@ -317,7 +416,7 @@ impl<'a, 'g> Batch<'a, 'g> {
                 // An alias records no kind, but a reference to it is still a
                 // type use.
                 let kind = if alias { Some(SymbolKind::Type) } else { kind };
-                self.globals.insert(symbol.to_string(), Some((id, kind)));
+                self.globals.insert(key, Some((id, kind)));
                 Ok(Some(Resolved::Global(id, kind)))
             }
         }
@@ -335,17 +434,34 @@ impl<'a, 'g> Batch<'a, 'g> {
         // each reference: the innermost one that contains it.
         // When the index has no bodies at all (scip-dotnet), find them in the
         // text of brace languages; the text also gives the kinds of types.
+        let source = if doc.text.is_empty() {
+            std::fs::read_to_string(path).ok()
+        } else {
+            Some(doc.text.clone())
+        };
+        // Ranges in Sourcetrail columns (characters), whatever the units of
+        // the index.
+        let columns = text::Columns::new(
+            text::Encoding::of(doc.position_encoding.value()),
+            source.as_deref(),
+        );
+        let occurrence_range = |o: &Occurrence| occurrence_range(o).map(|r| columns.range(r));
+        let enclosing_range = |o: &Occurrence| enclosing_range(o).map(|r| columns.range(r));
         let index_has_scopes = doc
             .occurrences
             .iter()
             .any(|o| has_role(o, SymbolRole::Definition) && enclosing_range(o).is_some());
         let code = if !index_has_scopes && text::is_brace_language(&doc.language) {
-            let source = if doc.text.is_empty() {
-                std::fs::read_to_string(path).ok()
-            } else {
-                Some(doc.text.clone())
-            };
-            source.map(|s| text::Code::new(&s))
+            // The lines with occurrences tell which `#if` branch was compiled.
+            let active: HashSet<i32> = doc
+                .occurrences
+                .iter()
+                .filter_map(occurrence_range)
+                .map(|r| r.start_line)
+                .collect();
+            source
+                .as_deref()
+                .map(|s| text::Code::with_active_lines(s, &active))
         } else {
             None
         };
@@ -509,10 +625,35 @@ impl<'a, 'g> Batch<'a, 'g> {
         }
 
         // rust-analyzer gives no relationships for `impl Trait for T`; they
-        // follow from the names of the impl members.
+        // follow from the names of the impl members, and the trait from the
+        // `impl` line: the reference to a type outside any body that comes
+        // last before the member. `impl a::Area` and `impl b::Area` give
+        // their members the same symbol, `impl#[T][Area]m()`, but not the
+        // same header.
+        let mut headers: Vec<(Range, String, &str)> = Vec::new();
+        for o in &doc.occurrences {
+            if has_role(o, SymbolRole::Definition) || scip::symbol::is_local_symbol(&o.symbol) {
+                continue;
+            }
+            let Some(range) = occurrence_range(o) else {
+                continue;
+            };
+            if innermost(&scopes, &range).is_some_and(|c| !module_scopes.contains(&c)) {
+                continue;
+            }
+            let Ok(parsed) = scip::symbol::parse_symbol(&o.symbol) else {
+                continue;
+            };
+            if let Some(last) = parsed.descriptors.last() {
+                if last.suffix.value() == scip::types::descriptor::Suffix::Type.value() {
+                    headers.push((range, last.name.clone(), o.symbol.as_str()));
+                }
+            }
+        }
+        headers.sort_by_key(|(r, _, _)| (r.start_line, r.start_column));
         for o in &doc.occurrences {
             if has_role(o, SymbolRole::Definition) {
-                self.trait_impl(&o.symbol, rel, file, &definition_token)?;
+                self.trait_impl(&o.symbol, rel, file, occurrence_range(o), &headers)?;
             }
         }
         Ok(())
@@ -522,7 +663,7 @@ impl<'a, 'g> Batch<'a, 'g> {
     /// node keeps the highest kind any batch gives it, so batches without
     /// this file (and its text) do not undo it.
     fn refine_kind(&mut self, symbol: &str, rel: &str, kind: SymbolKind) -> Result<(), String> {
-        let Some(Target::Global { name, .. }) = names::parse(symbol, rel) else {
+        let (Some(Target::Global { name, .. }), key) = self.global.target(symbol, rel) else {
             return Ok(());
         };
         let definition = if self.global.defined.contains(symbol) {
@@ -533,32 +674,46 @@ impl<'a, 'g> Batch<'a, 'g> {
         let id = self
             .writer
             .symbol(&self.global.delimiter, &name, Some(kind), definition)?;
-        self.globals
-            .insert(symbol.to_string(), Some((id, Some(kind))));
+        self.globals.insert(key, Some((id, Some(kind))));
         Ok(())
     }
 
     /// For a member of `impl Trait for T`: T inherits from Trait, and the
-    /// member overrides Trait's member of the same name, when the index
-    /// has exactly one trait with that name.
+    /// member overrides Trait's member of the same name. The trait is the
+    /// one the `impl` line names (the last header reference with the
+    /// trait's name before the member, see `headers`); without one, the
+    /// trait with that name when the index has exactly one.
     fn trait_impl(
         &mut self,
         symbol: &str,
         rel: &str,
         file: i32,
-        tokens: &HashMap<&str, Range>,
+        token: Option<Range>,
+        headers: &[(Range, String, &str)],
     ) -> Result<(), String> {
         let Some(Resolved::Global(member, kind)) = self.resolve(symbol, rel)? else {
             return Ok(());
         };
-        let Some((trait_name, name)) = self.trait_members.get(symbol).cloned() else {
+        let (_, key) = self.global.target(symbol, rel);
+        let Some((trait_name, name)) = self.trait_members.get(&key).cloned() else {
             return Ok(());
         };
-        let Some([trait_symbol]) = self.global.traits.get(&trait_name).map(|v| v.as_slice()) else {
-            return Ok(());
+        let from_header = token.and_then(|t| {
+            let at = (t.start_line, t.start_column);
+            headers
+                .iter()
+                .rev()
+                .skip_while(|(r, _, _)| (r.start_line, r.start_column) >= at)
+                .find(|(_, n, _)| *n == trait_name)
+                .map(|(_, _, s)| s.to_string())
+        });
+        let trait_symbol = match from_header {
+            Some(s) => s,
+            None => match self.global.traits.get(&trait_name).map(|v| v.as_slice()) {
+                Some([only]) => only.to_string(),
+                _ => return Ok(()),
+            },
         };
-        let trait_symbol = trait_symbol.to_string();
-        let token = tokens.get(symbol).copied();
         if let Some(Resolved::Global(trait_id, _)) = self.resolve(&trait_symbol, rel)? {
             let self_type = self.writer.symbol(
                 &self.global.delimiter,

@@ -263,6 +263,70 @@ pub fn kind_from_info(info: &SymbolInformation, guess: Option<SymbolKind>) -> Op
     Some(mapped)
 }
 
+/// The Cargo directories whose files are crates of their own, not modules
+/// of the package's library or binary.
+const CARGO_TARGET_DIRS: [&str; 3] = ["tests", "examples", "benches"];
+
+/// The separate Cargo crate a document belongs to, when it is an integration
+/// test, an example or a bench: `tests/a.rs` and `tests/a/main.rs` are the
+/// crate `tests/a`. Other files in those directories (`tests/common/mod.rs`)
+/// are modules that several of those crates include: they get the directory
+/// alone (`tests`). `main_dirs` holds the `tests/<dir>` prefixes (with the
+/// package path in front) that have a `main.rs`, i.e. crates in a directory.
+///
+/// rust-analyzer gives every one of those crates the package's name and a
+/// `crate/` root, so without this two tests that both define `check()`
+/// become one node, and they share it with the library's own `check()`.
+/// A `tests` directory under `src/` is an ordinary module and is left alone.
+pub fn cargo_target(
+    relative_path: &str,
+    main_dirs: &std::collections::HashSet<String>,
+) -> Option<String> {
+    let path = relative_path.replace('\\', "/");
+    let segments: Vec<&str> = path.split('/').collect();
+    let i = segments
+        .iter()
+        .position(|s| CARGO_TARGET_DIRS.contains(s) || *s == "src")?;
+    if segments[i] == "src" || i + 1 >= segments.len() {
+        return None;
+    }
+    let dir = segments[i];
+    let rest = &segments[i + 1..];
+    // `examples/foo/src/main.rs` is a workspace package of its own, with its
+    // own name in the symbols.
+    if rest.contains(&"src") {
+        return None;
+    }
+    if rest.len() == 1 {
+        let stem = rest[0].strip_suffix(".rs")?;
+        return Some(format!("{dir}/{stem}"));
+    }
+    let crate_dir = segments[..i + 2].join("/");
+    if main_dirs.contains(&crate_dir) {
+        Some(format!("{dir}/{}", rest[0]))
+    } else {
+        Some(dir.to_string())
+    }
+}
+
+/// The `tests/<dir>` prefixes (see [`cargo_target`]) that hold a `main.rs`.
+pub fn cargo_main_dirs<'a>(
+    relative_paths: impl Iterator<Item = &'a str>,
+) -> std::collections::HashSet<String> {
+    let mut dirs = std::collections::HashSet::new();
+    for p in relative_paths {
+        let path = p.replace('\\', "/");
+        let Some(prefix) = path.strip_suffix("/main.rs") else {
+            continue;
+        };
+        let segments: Vec<&str> = prefix.split('/').collect();
+        if segments.len() >= 2 && CARGO_TARGET_DIRS.contains(&segments[segments.len() - 2]) {
+            dirs.insert(prefix.to_string());
+        }
+    }
+    dirs
+}
+
 /// The name delimiter for a language: `::` for Rust and C/C++, `.` otherwise.
 pub fn delimiter_for(language: &str, scheme: &str) -> &'static str {
     let l = language.to_ascii_lowercase();
@@ -420,6 +484,37 @@ mod tests {
             names(&parse(cctor, "a.cs").unwrap()),
             ["Demo", "Square", "static Square()"]
         );
+    }
+
+    #[test]
+    fn cargo_targets() {
+        let docs = [
+            "src/lib.rs",
+            r"tests\a.rs",
+            "tests/common/mod.rs",
+            "tests/big/main.rs",
+            "tests/big/util.rs",
+            "crates/eps/tests/x.rs",
+            "crates/eps/src/import/ai/tests.rs",
+            "src/tests/mod.rs",
+            "examples/demo.rs",
+            "benches/speed.rs",
+        ];
+        let mains = cargo_main_dirs(docs.iter().copied());
+        let t = |p: &str| cargo_target(p, &mains);
+        assert_eq!(t("src/lib.rs"), None);
+        assert_eq!(t(r"tests\a.rs").as_deref(), Some("tests/a"));
+        assert_eq!(t("tests/common/mod.rs").as_deref(), Some("tests"));
+        assert_eq!(t("tests/big/main.rs").as_deref(), Some("tests/big"));
+        assert_eq!(t("tests/big/util.rs").as_deref(), Some("tests/big"));
+        assert_eq!(t("crates/eps/tests/x.rs").as_deref(), Some("tests/x"));
+        // A `tests` module of the library is not a crate.
+        assert_eq!(t("crates/eps/src/import/ai/tests.rs"), None);
+        assert_eq!(t("src/tests/mod.rs"), None);
+        assert_eq!(t("examples/demo.rs").as_deref(), Some("examples/demo"));
+        assert_eq!(t("benches/speed.rs").as_deref(), Some("benches/speed"));
+        // A workspace member that lives in `examples/` is a package.
+        assert_eq!(t("examples/app/src/main.rs"), None);
     }
 
     #[test]
