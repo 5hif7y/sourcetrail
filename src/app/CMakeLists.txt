@@ -30,13 +30,31 @@ if(WIN32 AND TARGET sourcetrail_api)
 	)
 endif()
 
-# Copy Qt platforms plugin directory for Windows (vcpkg builds only)
-if(WIN32 AND isVcpkgBuild)
-	add_custom_command(TARGET Sourcetrail POST_BUILD
-		COMMAND ${CMAKE_COMMAND} -E copy_directory
-		"${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/$<IF:$<CONFIG:Debug>,debug/,>Qt6/plugins/platforms"
-		"$<TARGET_FILE_DIR:Sourcetrail>/platforms"
-	)
+# Deploy the Qt platform plugin on Windows. The location comes from the imported
+# Qt target, not from the vcpkg tree, so it works for every dependency source.
+if(WIN32)
+	if(SOURCETRAIL_DEPS STREQUAL "prebuilt" AND TARGET Qt6::windeployqt)
+		# The official Qt is a set of DLLs: windeployqt copies them together with
+		# the plugins they need (platforms, styles, imageformats, ...).
+		add_custom_command(TARGET Sourcetrail POST_BUILD
+			COMMAND Qt6::windeployqt
+				--no-translations --no-compiler-runtime --no-system-d3d-compiler --no-opengl-sw
+				$<IF:$<CONFIG:Debug>,--debug,--release>
+				$<TARGET_FILE:Sourcetrail>
+		)
+	elseif(TARGET Qt6::QWindowsIntegrationPlugin)
+		get_target_property(qwindowsPluginType Qt6::QWindowsIntegrationPlugin TYPE)
+		# A static Qt links the plugin into the executable: nothing to copy.
+		if(qwindowsPluginType MATCHES "^(MODULE|SHARED)_LIBRARY$")
+			add_custom_command(TARGET Sourcetrail POST_BUILD
+				COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:Sourcetrail>/platforms"
+				COMMAND ${CMAKE_COMMAND} -E copy_if_different
+					$<TARGET_FILE:Qt6::QWindowsIntegrationPlugin>
+					"$<TARGET_FILE_DIR:Sourcetrail>/platforms"
+			)
+		endif()
+	endif()
 endif()
 
 deploySourcetrailCore(Sourcetrail)
+sourcetrailDeployRuntimeDlls(Sourcetrail)

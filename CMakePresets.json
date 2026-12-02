@@ -81,6 +81,22 @@
 		},
 		{
 			"hidden": true,
+			"name": "prebuilt-deps-presets",
+			"cacheVariables": {
+				"SOURCETRAIL_DEPS": "prebuilt"
+			}
+		},
+		{
+			"hidden": true,
+			"name": "windows-presets",
+			"condition": {
+				"type": "equals",
+				"lhs": "${hostSystemName}",
+				"rhs": "Windows"
+			}
+		},
+		{
+			"hidden": true,
 			"name": "clang-presets",
 			"cacheVariables": {
 				"CMAKE_C_COMPILER"  : "clang-21",
@@ -277,6 +293,68 @@
 				"release-presets",
 				"sourcetrail-presets"
 			]
+		},
+		{
+			"name": "vcpkg-external-release-desktop",
+			"inherits": [
+				"default-presets",
+				"vcpkg-presets",
+				"vcpkg-external-presets",
+				"ninja-single-config-presets",
+				"release-presets",
+				"desktop-presets",
+				"sourcetrail-presets"
+			]
+		},
+
+
+
+		{
+			"name": "prebuilt-embedded",
+			"displayName": "Embedded profile on official prebuilt releases (run scripts/deps/fetch-prebuilt first)",
+			"inherits": [
+				"default-presets",
+				"ninja-single-config-presets",
+				"release-presets",
+				"sourcetrail-presets",
+				"prebuilt-deps-presets"
+			]
+		},
+		{
+			"name": "prebuilt-desktop",
+			"displayName": "Desktop profile on official prebuilt releases (fetch-prebuilt -Profile desktop); on Windows the C++ indexer needs an /MD LLVM, see BUILD_PREBUILT.md",
+			"inherits": [
+				"default-presets",
+				"ninja-single-config-presets",
+				"release-presets",
+				"desktop-presets",
+				"sourcetrail-presets",
+				"prebuilt-deps-presets"
+			],
+			"cacheVariables": {
+				"BUILD_UNIT_TESTS_PACKAGE": "OFF"
+			}
+		},
+		{
+			"name": "prebuilt-cxx-mt",
+			"displayName": "Windows: CLI and C++ indexer as /MT executables on the official LLVM release",
+			"inherits": [
+				"default-presets",
+				"windows-presets",
+				"ninja-single-config-presets",
+				"release-presets",
+				"sourcetrail-presets",
+				"prebuilt-deps-presets"
+			],
+			"cacheVariables": {
+				"BUILD_CXX_LANGUAGE_PACKAGE": "ON",
+				"SOURCETRAIL_STATIC_CRT": "ON"
+			}
 		}
+	],
+	"buildPresets": [
+		{ "name": "prebuilt-embedded", "configurePreset": "prebuilt-embedded" },
+		{ "name": "prebuilt-desktop", "configurePreset": "prebuilt-desktop" },
+		{ "name": "prebuilt-cxx-mt", "configurePreset": "prebuilt-cxx-mt" }
 	]
 }
