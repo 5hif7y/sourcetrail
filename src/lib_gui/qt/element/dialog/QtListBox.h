@@ -1,17 +1,18 @@
 #ifndef QT_LIST_BOX_H
 #define QT_LIST_BOX_H
 
+#include "FilePath.h"
+#include "QtListBoxItem.h"
+
 #include <QFrame>
 #include <QListWidget>
 
-#include "FilePath.h"
 
 class QHBoxLayout;
 class QListWidgetItem;
 class QPushButton;
 
 class QtTextEditDialog;
-class QtListBoxItem;
 
 class QtListWidget: public QListWidget
 {
@@ -44,7 +45,7 @@ protected:
 
 	QtListWidget* m_list;
 
-protected slots:
+protected Q_SLOTS:
 	QtListBoxItem* addListBoxItem();
 	void removeListBoxItem();
 
@@ -52,7 +53,7 @@ protected slots:
 	void canceledEditDialog();
 	void savedEditDialog();
 
-private slots:
+private Q_SLOTS:
 	void doubleClicked(const QModelIndex& index);
 
 private:

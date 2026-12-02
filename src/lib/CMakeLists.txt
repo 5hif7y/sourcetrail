@@ -1361,6 +1361,9 @@ else()
 		utility/utilityXml.cpp
 		utility/utilityXml.h
 	)
+	# The static core is also linked into the shared sourcetrail_api library
+	# (src/lib_api), which needs position-independent code on Linux.
+	set_target_properties(Sourcetrail_lib PROPERTIES POSITION_INDEPENDENT_CODE ON)
 endif()
 
 

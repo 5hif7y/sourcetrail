@@ -50,13 +50,13 @@ target_link_libraries(Sourcetrail_lib_java
 		JNI::JNI
 )
 
-set_target_properties(Sourcetrail_lib_java PROPERTIES 
+set_target_properties(Sourcetrail_lib_java PROPERTIES
 	OUTPUT_NAME "sourcetrail_java_plugin"
-	RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/Debug/app"
-	RUNTIME_OUTPUT_DIRECTORY_DEBUG "${CMAKE_BINARY_DIR}/Debug/app"
-	RUNTIME_OUTPUT_DIRECTORY_RELEASE "${CMAKE_BINARY_DIR}/Release/app"
 	WINDOWS_EXPORT_ALL_SYMBOLS ON
 )
+# <build>/<config>/app with multi-config generators, <build>/app with Ninja or
+# Makefiles: next to the executables, which load it from app/plugins.
+setAppOutputDirectory(Sourcetrail_lib_java)
 
 add_custom_command(TARGET Sourcetrail_lib_java POST_BUILD
 	COMMAND ${CMAKE_COMMAND} -E copy_if_different

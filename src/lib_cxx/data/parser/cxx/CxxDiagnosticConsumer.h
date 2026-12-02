@@ -7,12 +7,20 @@
 class CanonicalFilePathCache;
 class ParserClient;
 
-class CxxDiagnosticConsumer: public clang::TextDiagnosticPrinter
+// TextDiagnosticPrinter keeps a reference to its DiagnosticOptions (Clang 21+), so the
+// consumer owns them. A base, listed first, is constructed before the printer.
+struct CxxDiagnosticOptionsHolder
+{
+	clang::DiagnosticOptions m_diagnosticOptions;
+};
+
+class CxxDiagnosticConsumer
+	: private CxxDiagnosticOptionsHolder
+	, public clang::TextDiagnosticPrinter
 {
 public:
 	CxxDiagnosticConsumer(
 		clang::raw_ostream& os,
-		clang::DiagnosticOptions &diags,
 		std::shared_ptr<ParserClient> client,
 		std::shared_ptr<CanonicalFilePathCache> canonicalFilePathCache,
 		const FilePath& sourceFilePath,

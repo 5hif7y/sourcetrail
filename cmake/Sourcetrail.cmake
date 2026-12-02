@@ -85,6 +85,21 @@ function(deploySourcetrailCore targetName)
 	endif()
 endfunction()
 
+# Copy the runtime DLLs that a dependency source registered in the global
+# SOURCETRAIL_RUNTIME_DLLS property (e.g. ICU from the official release in a
+# SOURCETRAIL_DEPS=prebuilt build) next to an executable. vcpkg builds deploy
+# their DLLs through vcpkg's applocal step instead and register nothing here.
+function(sourcetrailDeployRuntimeDlls targetName)
+	get_property(runtimeDlls GLOBAL PROPERTY SOURCETRAIL_RUNTIME_DLLS)
+	if (WIN32 AND runtimeDlls)
+		add_custom_command(TARGET ${targetName} POST_BUILD
+			COMMAND ${CMAKE_COMMAND} -E copy_if_different
+				${runtimeDlls}
+				$<TARGET_FILE_DIR:${targetName}>
+		)
+	endif()
+endfunction()
+
 function(setTestOutputDirectory targetName)
 	setTargetOutputDirectory(${targetName} "/test/")
 endfunction()
@@ -130,7 +145,7 @@ endfunction()
 
 function(checkVersionRange libraryName version versionMin versionMax)
 	# Version range in find_package has quite often not the desired effect, so check version ranges manually:
-	if (NOT (${version} VERSION_GREATER_EQUAL ${versionMin} AND ${version} VERSION_LESS ${versionMax}))
+	if (NOT (version VERSION_GREATER_EQUAL versionMin AND version VERSION_LESS versionMax))
 		message(FATAL_ERROR "${libraryName} version ${version} is not supported! Must be in range >= ${versionMin} and < ${versionMax}")
 	endif()
 endfunction()

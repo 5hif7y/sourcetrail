@@ -36,3 +36,6 @@ build_log.txt
 src/scip2sourcetrail/target/
 src/odin_writer/bindings/csharp/smoke/bin/
 src/odin_writer/bindings/csharp/smoke/obj/
+
+# Prebuilt dependencies (scripts/deps/fetch-prebuilt)
+/.deps/

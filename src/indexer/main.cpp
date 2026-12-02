@@ -10,6 +10,9 @@
 #include "logging.h"
 #include "utilityString.h"
 #include "PluginManager.h"
+#if SOURCETRAIL_CXX_PLUGIN_STATIC
+#	include "CxxPluginStatic.h"
+#endif
 #include <boost/dll.hpp>
 
 #if BUILD_CXX_LANGUAGE_PACKAGE
@@ -102,6 +105,10 @@ int main(int argc, char* argv[])
 	LOG_INFO("userDataPath: " + UserPaths::getUserDataDirectoryPath().str());
 
 	PluginManager::getInstance()->loadPlugins(FilePath(boost::dll::program_location().parent_path().string()).concatenate("plugins").str());
+
+#if SOURCETRAIL_CXX_PLUGIN_STATIC
+	registerCxxPluginStatic();
+#endif
 
 	InterprocessIndexer indexer(instanceUuid, processId);
 	indexer.work();

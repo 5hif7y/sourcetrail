@@ -22,3 +22,4 @@ target_link_libraries(sourcetrail_cli
 )
 
 deploySourcetrailCore(sourcetrail_cli)
+sourcetrailDeployRuntimeDlls(sourcetrail_cli)

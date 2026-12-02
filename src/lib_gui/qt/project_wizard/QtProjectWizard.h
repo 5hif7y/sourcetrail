@@ -28,7 +28,7 @@ public:
 		QtProjectWizardContentGroup* group,
 		std::shared_ptr<SourceGroupSettings> settings);
 
-public slots:
+public Q_SLOTS:
 	void newProject();
 
 	void newProjectFromCDB(const FilePath& filePath);
@@ -64,7 +64,7 @@ private:
 	QListWidget* m_sourceGroupList;
 	QWidget* m_contentWidget = nullptr;
 
-private slots:
+private Q_SLOTS:
 	void generalButtonClicked();
 	void selectedSourceGroupChanged(int index);
 	void selectedSourceGroupNameChanged(const QString& name);

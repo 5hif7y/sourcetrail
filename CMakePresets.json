@@ -68,6 +68,7 @@
 			"cacheVariables": {
 				"CMAKE_TOOLCHAIN_FILE": "${sourceDir}/vcpkg/scripts/buildsystems/vcpkg.cmake",
 				"VCPKG_TARGET_TRIPLET": "x64-arm64-linux-windows-osx-static-md",
+				"VCPKG_INSTALL_OPTIONS": "--x-abi-tools-use-exact-versions;--no-print-usage",
 				"VCPKG_OVERLAY_TRIPLETS": "${sourceDir}/vcpkg-triplets",
 				"VCPKG_OVERLAY_PORTS": "${sourceDir}/vcpkg-overlay-ports"
 			}
@@ -77,6 +78,22 @@
 			"name": "vcpkg-external-presets",
 			"cacheVariables": {
 				"CMAKE_TOOLCHAIN_FILE": "$env{VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake"
+			}
+		},
+		{
+			"hidden": true,
+			"name": "prebuilt-deps-presets",
+			"cacheVariables": {
+				"SOURCETRAIL_DEPS": "prebuilt"
+			}
+		},
+		{
+			"hidden": true,
+			"name": "windows-presets",
+			"condition": {
+				"type": "equals",
+				"lhs": "${hostSystemName}",
+				"rhs": "Windows"
 			}
 		},
 		{
@@ -241,8 +258,8 @@
 				"linux-presets",
 				"ninja-single-config-presets",
 				"release-presets",
-				"sourcetrail-presets",
-				"desktop-presets"
+				"desktop-presets",
+				"sourcetrail-presets"
 			]
 		},
 		{
@@ -252,8 +269,8 @@
 				"vcpkg-presets",
 				"ninja-single-config-presets",
 				"release-presets",
-				"sourcetrail-presets",
-				"desktop-presets"
+				"desktop-presets",
+				"sourcetrail-presets"
 			]
 		},
 		{
@@ -263,20 +280,82 @@
 				"vcpkg-presets",
 				"ninja-single-config-presets",
 				"debug-presets",
-				"sourcetrail-presets",
-				"desktop-presets"
+				"desktop-presets",
+				"sourcetrail-presets"
 			]
 		},
 		{
 			"name": "vcpkg-external-release",
 			"inherits": [
 				"default-presets",
-				"vcpkg-presets",
 				"vcpkg-external-presets",
+				"vcpkg-presets",
 				"ninja-single-config-presets",
 				"release-presets",
 				"sourcetrail-presets"
 			]
+		},
+		{
+			"name": "vcpkg-external-release-desktop",
+			"inherits": [
+				"default-presets",
+				"vcpkg-external-presets",
+				"vcpkg-presets",
+				"ninja-single-config-presets",
+				"release-presets",
+				"desktop-presets",
+				"sourcetrail-presets"
+			]
+		},
+
+
+
+		{
+			"name": "prebuilt-embedded",
+			"displayName": "Embedded profile on official prebuilt releases (run scripts/deps/fetch-prebuilt first)",
+			"inherits": [
+				"default-presets",
+				"ninja-single-config-presets",
+				"release-presets",
+				"sourcetrail-presets",
+				"prebuilt-deps-presets"
+			]
+		},
+		{
+			"name": "prebuilt-desktop",
+			"displayName": "Desktop profile on official prebuilt releases (fetch-prebuilt -Profile desktop); on Windows the C++ indexer needs an /MD LLVM, see BUILD_PREBUILT.md",
+			"inherits": [
+				"default-presets",
+				"ninja-single-config-presets",
+				"release-presets",
+				"desktop-presets",
+				"sourcetrail-presets",
+				"prebuilt-deps-presets"
+			],
+			"cacheVariables": {
+				"BUILD_UNIT_TESTS_PACKAGE": "OFF"
+			}
+		},
+		{
+			"name": "prebuilt-cxx-mt",
+			"displayName": "Windows: CLI and C++ indexer as /MT executables on the official LLVM release",
+			"inherits": [
+				"default-presets",
+				"windows-presets",
+				"ninja-single-config-presets",
+				"release-presets",
+				"sourcetrail-presets",
+				"prebuilt-deps-presets"
+			],
+			"cacheVariables": {
+				"BUILD_CXX_LANGUAGE_PACKAGE": "ON",
+				"SOURCETRAIL_STATIC_CRT": "ON"
+			}
 		}
+	],
+	"buildPresets": [
+		{ "name": "prebuilt-embedded", "configurePreset": "prebuilt-embedded" },
+		{ "name": "prebuilt-desktop", "configurePreset": "prebuilt-desktop" },
+		{ "name": "prebuilt-cxx-mt", "configurePreset": "prebuilt-cxx-mt" }
 	]
 }

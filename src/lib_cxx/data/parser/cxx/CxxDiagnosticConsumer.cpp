@@ -13,12 +13,11 @@ using namespace clang;
 
 CxxDiagnosticConsumer::CxxDiagnosticConsumer(
 	clang::raw_ostream& os,
-	clang::DiagnosticOptions &diags,
 	std::shared_ptr<ParserClient> client,
 	std::shared_ptr<CanonicalFilePathCache> canonicalFilePathCache,
 	const FilePath& sourceFilePath,
 	bool useLogging)
-	: clang::TextDiagnosticPrinter(os, diags)
+	: clang::TextDiagnosticPrinter(os, m_diagnosticOptions)
 	, m_client(client)
 	, m_canonicalFilePathCache(canonicalFilePathCache)
 	, m_sourceFilePath(sourceFilePath)

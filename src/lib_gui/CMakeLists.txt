@@ -389,6 +389,20 @@ if (BUILD_CXX_LANGUAGE_PACKAGE)
 			${CMAKE_CURRENT_SOURCE_DIR}/../lib_cxx
 			${CMAKE_CURRENT_SOURCE_DIR}/../lib_cxx/utility/codeblocks
 	)
+
+	# The C++ wizard pages include lib_cxx headers that include Clang headers
+	# (utilitySourceGroupCxx.h). With vcpkg those happened to be on the global
+	# include path; take them from External_lib_clang (created later, in
+	# cmake/deps/llvm.cmake, hence the generator expressions). No LLVM library
+	# is linked here: the GUI gets those through Sourcetrail_lib_cxx.
+	target_include_directories(Sourcetrail_lib_gui SYSTEM
+		PRIVATE
+			$<TARGET_PROPERTY:External_lib_clang,INTERFACE_INCLUDE_DIRECTORIES>
+	)
+	target_compile_definitions(Sourcetrail_lib_gui
+		PRIVATE
+			$<TARGET_PROPERTY:External_lib_clang,INTERFACE_COMPILE_DEFINITIONS>
+	)
 endif()
 
 if (BUILD_JAVA_LANGUAGE_PACKAGE)

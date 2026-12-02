@@ -1,4 +1,5 @@
 #include "project/SourceGroupFactoryModuleCxx.h"
+#include "CxxPluginStatic.h"
 #include "LanguagePackageCxx.h"
 
 #include "LanguagePackageManager.h"
@@ -31,4 +32,16 @@ extern "C" ST_PLUGIN_EXPORT void sourcetrail_plugin_init()
 {
 	SourceGroupFactory::getInstance()->addModule(std::make_shared<SourceGroupFactoryModuleCxx>());
 	LanguagePackageManager::getInstance()->addPackage(std::make_shared<LanguagePackageCxx>());
+}
+
+// Registration for executables that link the plugin statically
+// (SOURCETRAIL_STATIC_CRT builds, see CxxPluginStatic.h).
+void registerCxxPluginStatic()
+{
+	static const bool registered = []() {
+		SourceGroupFactory::getInstance()->addModule(std::make_shared<SourceGroupFactoryModuleCxx>());
+		LanguagePackageManager::getInstance()->addPackage(std::make_shared<LanguagePackageCxx>());
+		return true;
+	}();
+	(void)registered;
 }

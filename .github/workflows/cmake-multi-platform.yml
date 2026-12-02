@@ -197,7 +197,7 @@ jobs:
         uses: lukka/run-vcpkg@v11
         with:
           vcpkgJsonGlob: 'vcpkg.json'
-          vcpkgGitCommitId: '2475cc332a47b3a63bb3de58293bdab7726613ca'
+          vcpkgGitCommitId: '469a0504e4a6ebf6173d1c0f51a7fa34c382fd43'
 
       - name: Configure
         shell: bash
@@ -231,3 +231,55 @@ jobs:
 
       - name: Test
         run: ctest --test-dir build/root-ctest -C Release --output-on-failure
+
+  # SOURCETRAIL_DEPS=prebuilt: the embedded profile on the official releases of
+  # deps/prebuilt.json, fetched by scripts/deps/fetch-prebuilt (no vcpkg).
+  prebuilt-embedded:
+    name: prebuilt-embedded (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # The unpacked dependencies, not the downloaded archives. The key changes
+      # with the manifest and the scripts, so a new version refetches.
+      - name: Cache .deps
+        uses: actions/cache@v4
+        with:
+          path: |
+            .deps
+            !.deps/_downloads
+          key: prebuilt-${{ runner.os }}-${{ hashFiles('deps/prebuilt.json', 'scripts/deps/*') }}
+
+      - name: Fetch the official releases (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./scripts/deps/fetch-prebuilt.ps1 -Profile embedded
+
+      - name: Fetch the official releases (Linux)
+        if: runner.os == 'Linux'
+        run: ./scripts/deps/fetch-prebuilt.sh --profile embedded
+
+      - name: Configure
+        run: >
+          cmake -S . -B build/prebuilt-embedded
+          -DCMAKE_BUILD_TYPE=Release
+          -DSOURCETRAIL_DEPS=prebuilt
+          -DBUILD_PLUGIN_CONTEXT_TESTS=ON
+
+      - name: Build
+        run: cmake --build build/prebuilt-embedded --config Release --parallel
+
+      - name: Test
+        run: ctest --test-dir build/prebuilt-embedded -C Release --output-on-failure
+
+      - name: CLI smoke test
+        shell: bash
+        run: |
+          cli=$(find build/prebuilt-embedded -name 'sourcetrail_cli' -o -name 'sourcetrail_cli.exe' | head -n1)
+          "$cli" --help
