@@ -28,8 +28,8 @@ endif()
 # single version.
 
 # Use a minimum version to prevent picking up newer LLVM/Clang versions:
-set(CLANG_MIN_VERSION 21.1)
-set(CLANG_MAX_VERSION 22)
+set(CLANG_MIN_VERSION 22.1)
+set(CLANG_MAX_VERSION 23)
 
 # An explicit -DClang_DIR (e.g. a system LLVM installed outside vcpkg) wins over the vcpkg path.
 # A Clang_DIR this block set itself is recomputed, so a new triplet or installed tree in an
@@ -155,6 +155,7 @@ else()
 			clangAST
 			clangLex
 			clangBasic
+			clangOptions
 		)
 endif()
 
