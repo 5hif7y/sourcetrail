@@ -170,6 +170,32 @@ symlinks de Windows con privilegios, y no se habría podido compilar ni correr.
 
 Quedan igual como regresión.
 
+### 2.4 Choque con `50ae8027` de petermost (LLVM/Clang 22)
+
+La etapa 2 va a portar `50ae8027` encima de esta rama, y estos fixtures son su gate. En
+`CxxAstVisitorComponentIndexer.cpp`, los dos commits tocan zonas distintas:
+
+| Zona del archivo | `50ae8027` (Clang 22) | `68a38eca` |
+|---|---|---|
+| `beginTraverseNestedNameSpecifierLoc` (l.40-95) | reescrita: `NestedNameSpecifier` por valor, `Kind::`, `getAsNamespaceAndPrefix()`, `utility::getTypeNameLoc` | — |
+| `visitVarDecl` y `visitFunctionDecl` (`auto` con concepto, l.391 y l.592) | `ConceptDecl` → `TemplateDecl` | — (la llamada a `recordNonTrivialDestructorCalls` en l.614 queda igual) |
+| `visitTypeLoc` (l.883) | `DependentNameTypeLoc` → `utility::getTypeNameLoc` | — |
+| `recordConceptReference` (l.1219) | `ConceptDecl` → `TemplateDecl` | — |
+| `hasDefinedBasesAndMembers` y el inicio de `recordNonTrivialDestructorCalls` (l.1249-1300) | — | agregado |
+
+No hay hunks superpuestos, así que el rebase debería ser limpio. Puntos a revisar al compilar
+con Clang 22, sin comprobar acá:
+
+- La guarda usa `getBaseElementTypeUnsafe`, `getAsCXXRecordDecl`, `hasDefinition`,
+  `bases`, `vbases` y `fields`.
+- El código **previo** a `68a38eca` que sigue al CFG usa
+  `dyn_cast<RecordType>(…getDesugaredType…)` y `recordType->getDecl()` para
+  `CFGBaseDtor`. Clang 22 cambió el modelo de `TagType`/`RecordType`, y `50ae8027` no toca
+  esas líneas. Si compila, el gate es que `check.py` siga en PASS, con
+  `Holder::~Holder -> Item::~Item` presente.
+- **Referencia para comparar el C++:** tictactoe 384/822/0 en `_build-md` (LLVM 21; es
+  383/819 más un header de MSVC 14.51).
+
 **No verificado:**
 
 - Linux y macOS: no hay build C++ de esos sistemas acá.
