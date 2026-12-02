@@ -287,8 +287,8 @@
 			"name": "vcpkg-external-release",
 			"inherits": [
 				"default-presets",
-				"vcpkg-presets",
 				"vcpkg-external-presets",
+				"vcpkg-presets",
 				"ninja-single-config-presets",
 				"release-presets",
 				"sourcetrail-presets"
@@ -298,8 +298,8 @@
 			"name": "vcpkg-external-release-desktop",
 			"inherits": [
 				"default-presets",
-				"vcpkg-presets",
 				"vcpkg-external-presets",
+				"vcpkg-presets",
 				"ninja-single-config-presets",
 				"release-presets",
 				"desktop-presets",
