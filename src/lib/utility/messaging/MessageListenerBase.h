@@ -15,9 +15,11 @@ public:
 	// call this at the start of their destructor, before their vtable changes.
 	void unregister();
 
-	virtual std::string getType() const = 0;
+	// Not pure: a task queued while a derived listener is being destroyed may
+	// still reach these through the base vtable; they must not be a purecall.
+	virtual std::string getType() const;
 
-	virtual void handleMessageBase(MessageBase* message) = 0;
+	virtual void handleMessageBase(MessageBase* message);
 
 	virtual TabId getSchedulerId() const;
 
