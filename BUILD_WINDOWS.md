@@ -91,8 +91,10 @@ cmake -B build -S . -DCMAKE_TOOLCHAIN_FILE="[path_to_vcpkg]/scripts/buildsystems
 
 That LLVM must use the dynamic CRT (`/MD`), like the rest of the build; the overlay port in
 `vcpkg-overlay-ports/llvm` enforces this with `ONLY_DYNAMIC_CRT`. The official LLVM release
-archives for Windows are built with the static CRT (`/MT`): they link, but the CLI crashes while
-indexing. A package built earlier by the overlay port can be reused from the vcpkg binary cache
+archives for Windows are built with the static CRT (`/MT`). Mixed into this `/MD` build they used
+to link and then crash while indexing; `cmake/deps/llvm.cmake` now refuses the combination. They
+can still be used for a CLI-only build where everything is `/MT` (`SOURCETRAIL_STATIC_CRT=ON`, see
+[BUILD_PREBUILT.md](BUILD_PREBUILT.md)). A package built earlier by the overlay port can be reused from the vcpkg binary cache
 (`%LOCALAPPDATA%\vcpkg\archives`) by extracting it; changing the triplet changes the package ABI
 and makes vcpkg rebuild LLVM from source.
 
@@ -142,6 +144,43 @@ python -m pip install -r bin\app\data\python\SourcetrailPythonIndexer\requiremen
 The indexer is deployed to `app/data/python/SourcetrailPythonIndexer` and is found
 automatically. You can override its location with the `SourcetrailPythonIndexer`
 environment variable pointing to the `SourcetrailPythonIndexer` directory.
+
+## Complete build (vcpkg) or modular build (official releases)
+
+Everything above is the **complete** build: vcpkg compiles Sourcetrail's dependencies from source.
+The **modular** build compiles only Sourcetrail, on the official releases of its libraries
+(`SOURCETRAIL_DEPS=prebuilt`, `scripts/deps/fetch-prebuilt.ps1`, presets `prebuilt-*`); see
+[BUILD_PREBUILT.md](BUILD_PREBUILT.md).
+
+Measured on 2026-12-02 on one machine (16 threads, VS 2026 / MSVC 14.51, Ninja, Release), each
+from an empty build directory:
+
+**Embedded profile** (CLI only):
+
+| | vcpkg, cold binary cache | vcpkg, warm binary cache | prebuilt, first fetch | prebuilt, deps already fetched |
+|---|---:|---:|---:|---:|
+| Dependencies | 77 ports from source, inside configure | restored from the binary cache, inside configure | Boost installer 1068 s, Boost.Locale rebuild with ICU 411 s, ICU/SQLite/tinyxml/json < 5 s (plus downloads: 244 MB from SourceForge, slow mirror) | `fetch-prebuilt.ps1`: all "up to date", ~2 s |
+| Configure | 3098 s | 58.5 s | 36.9 s | 9.4 s |
+| Build | 125.0 s | 117.1 s | 119.8 s | 119.8 s |
+| Disk, dependencies | `vcpkg_installed` 0.94 GB + vcpkg `buildtrees` 7.0 GB | `vcpkg_installed` 0.94 GB | `.deps` 3.0 GB (Boost 2.9 GB: every library and variant of the official binaries) + 0.27 GB of archives | same |
+| Disk, build directory | 1.3 GB (with `vcpkg_installed`) | 1.3 GB | 0.26 GB | 0.26 GB |
+| `app/` | 38 MB (ICU linked statically into the 38.9 MB CLI) | 38 MB | 42 MB (3.0 MB CLI + ICU DLLs) | 42 MB |
+
+**Desktop profile** (GUI, C++ and Java plugins, no unit tests):
+
+| | vcpkg | prebuilt-desktop (official Qt 6.10.3, `/MD` LLVM 21.1.2 via `-LlvmDir`) | prebuilt-cxx-mt (official LLVM 21.1.8, CLI + indexer `/MT`, no GUI) |
+|---|---:|---:|---:|
+| Dependencies | not measured in this session: Qt and LLVM from source take hours cold; earlier measurement with a warm cache: 26.7 min for the whole desktop build | Qt via aqtinstall 73 s; the `/MD` LLVM is a local vcpkg package (12 GB unpacked) | LLVM download ~1 min (943 MB) + unpacking 444 s |
+| Configure | | 16.0 s | 12.7 s |
+| Build | | 481.1 s | 189.3 s |
+| Disk, dependencies | | `.deps` + Qt 0.31 GB + LLVM 12 GB | `.deps` + LLVM 3.9 GB |
+| Disk, build directory | | 1.4 GB | 1.0 GB |
+| `app/` | | 226 MB | 210 MB (82 MB CLI and 81 MB indexer, each with LLVM linked in) |
+
+The indexes are the same: `tictactoe_cpp` gives 384 nodes / 822 edges / 0 errors with the vcpkg
+`/MD` build, `prebuilt-desktop` and `prebuilt-cxx-mt`, with identical nodes, edges and locations;
+`sqlite` gives 22,808 / 103,944 with both `/MT` and `/MD`; `tutorial-py` gives 103 / 394 / 0 with
+vcpkg and `prebuilt-embedded`.
 
 ## Coding Standards
 

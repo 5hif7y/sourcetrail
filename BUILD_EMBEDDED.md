@@ -30,6 +30,33 @@ cmake -B build-embedded -S . -DBUILD_CXX_LANGUAGE_PACKAGE=ON ...
 
 Both force `SOURCETRAIL_SHARED_CORE=ON`, because the plugins are DLLs.
 
+### Without vcpkg: official prebuilt releases
+
+The same profile builds on the official releases of Boost, ICU, SQLite, tinyxml and
+nlohmann-json instead of compiling them with vcpkg (details in
+[BUILD_PREBUILT.md](BUILD_PREBUILT.md)):
+
+```powershell
+.\scripts\deps\fetch-prebuilt.ps1        # Linux: scripts/deps/fetch-prebuilt.sh
+cmake --preset prebuilt-embedded
+cmake --build --preset prebuilt-embedded
+```
+
+Measured on 2026-12-02, from an empty build directory:
+
+| | vcpkg, cold cache | vcpkg, warm cache | prebuilt, first fetch | prebuilt, fetched |
+|---|---:|---:|---:|---:|
+| Windows, dependencies | in configure (77 ports) | in configure | ~25 min (Boost installer 1068 s + Boost.Locale with ICU 411 s) | ~2 s |
+| Windows, configure | 3098 s | 58.5 s | 36.9 s | 9.4 s |
+| Windows, build | 125.0 s | 117.1 s | 119.8 s | 119.8 s |
+| Windows, disk for dependencies | 0.94 GB installed + 7.0 GB `buildtrees` | 0.94 GB | 3.0 GB `.deps` + 0.27 GB archives | same |
+| Windows CI (`windows-latest`), fetch / configure / build | | | 1186 s / 11 s / 129 s | |
+| Linux CI (`ubuntu-latest`), fetch / configure / build | | | 121 s / 2 s / 79 s | |
+
+Windows: 16 threads, VS 2026, Ninja. The CI rows are the `prebuilt-embedded` job with an empty
+`.deps` cache. On Linux Boost is built from its official source release, and that takes about
+2 minutes on the runner. The CLI indexes `tutorial-py` to 103 / 394 / 0 with both paths.
+
 ## Resource controls
 
 | Environment variable | Default | Meaning |
