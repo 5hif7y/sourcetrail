@@ -9,37 +9,40 @@
 	SHA-256 of the manifest and unpacked into .deps/windows-x64/<name>. A package
 	that is already unpacked from the same URL and hash is skipped. Qt comes from
 	the official Qt repository through aqtinstall, which checks the hash of every
-	archive itself.
+	archive itself. The LLVM project publishes only an /MT LLVM for Windows, so the
+	/MD LLVM of the desktop profile (llvm-md) is the conda-forge build of the same
+	release: a list of .conda packages, each checked against its SHA-256.
 
 	Then configure with the prebuilt presets, for example:
 		cmake --preset prebuilt-embedded
 		cmake --build --preset prebuilt-embedded
 
 .PARAMETER BuildProfile
-	embedded (Boost, ICU, SQLite, tinyxml, nlohmann-json) or desktop (adds Qt and LLVM).
+	embedded (Boost, ICU, SQLite, tinyxml, nlohmann-json), desktop (adds Qt and the
+	/MD LLVM from conda-forge) or cxx-mt (embedded plus the official /MT LLVM, for the
+	prebuilt-cxx-mt preset). deps.cmake points at the LLVM of the requested profile.
 
 .PARAMETER Only
-	Restrict the run to these package names (e.g. -Only qt,llvm).
+	Restrict the run to these package names (e.g. -Only qt,llvm-md).
 
 .PARAMETER DepsDir
 	Where to put everything. Defaults to <repo>/.deps.
 
 .PARAMETER LlvmVersion
 	Take the LLVM entry of deps/prebuilt.json with this version instead of the
-	one marked "default" (e.g. -LlvmVersion 21.1.8).
+	one marked "default", when the manifest lists several (e.g. -LlvmVersion 22.1.8).
 
 .PARAMETER LlvmDir
-	Use this LLVM/Clang tree instead of the official release: its lib/cmake/llvm
-	and lib/cmake/clang go into deps.cmake. Meant for an /MD LLVM (the vcpkg
-	overlay port exported with "vcpkg export", e.g. the fork's llvm-md release),
-	which the GUI needs on Windows because the official release is /MT.
+	Use this LLVM/Clang tree instead of the manifest's: its lib/cmake/llvm (or
+	share/llvm) and lib/cmake/clang go into deps.cmake. For example the /MD package
+	that the vcpkg overlay port builds (vcpkg-overlay-ports/llvm).
 
 .PARAMETER LlvmCrt
 	The CRT of -LlvmDir: MD (default) or MT.
 #>
 [CmdletBinding()]
 param(
-	[ValidateSet('embedded', 'desktop')]
+	[ValidateSet('embedded', 'desktop', 'cxx-mt')]
 	[Alias('Profile')]
 	[string]$BuildProfile = 'embedded',
 	[string[]]$Only = @(),
@@ -114,6 +117,44 @@ function Test-Stamp([string]$destination, [string]$stamp) {
 
 function Set-Stamp([string]$destination, [string]$stamp) {
 	Set-Content -Encoding ascii -LiteralPath (Join-Path $destination '.sourcetrail-prebuilt') -Value $stamp
+}
+
+# What identifies an unpacked package: its version, URL and hash (every hash of a
+# conda package list).
+function Get-PackageStamp($package) {
+	$hash = $package.sha256
+	if ($package.kind -eq 'conda') { $hash = (@($package.conda_packages) | ForEach-Object { $_.sha256 }) -join ',' }
+	return "$($package.version) $($package.url) $hash"
+}
+
+# A conda package (.conda) is a zip holding pkg-*.tar.zst (the files) and
+# info-*.tar.zst (metadata). Unpack the files of every package of the list into one
+# prefix, as conda would, and keep its "root" (Library on Windows).
+function Expand-CondaPackages($package, [string]$destination) {
+	$staging = "$destination.staging"
+	if (Test-Path $staging) { Remove-Item -Recurse -Force $staging }
+	$prefix = Join-Path $staging 'prefix'
+	New-Item -ItemType Directory -Force $prefix | Out-Null
+	foreach ($conda in @($package.conda_packages)) {
+		$archive = Get-Download ([pscustomobject]@{ name = $package.name; url = "$($package.url)/$($conda.file)"; sha256 = $conda.sha256 })
+		$outer = Join-Path $staging ([IO.Path]::GetFileNameWithoutExtension($conda.file))
+		New-Item -ItemType Directory -Force $outer | Out-Null
+		Push-Location $outer
+		try { & cmake -E tar xf $archive } finally { Pop-Location }
+		if ($LASTEXITCODE -ne 0) { throw "Extraction failed: $archive" }
+		$payload = @(Get-ChildItem -Path $outer -Filter 'pkg-*.tar.zst')
+		if ($payload.Count -ne 1) { throw "No pkg-*.tar.zst in $($conda.file)" }
+		Push-Location $prefix
+		try { & cmake -E tar xf $payload[0].FullName } finally { Pop-Location }
+		if ($LASTEXITCODE -ne 0) { throw "Extraction failed: $($payload[0].FullName)" }
+		Remove-Item -Recurse -Force $outer
+	}
+	$root = $prefix
+	if ($package.root) { $root = Join-Path $prefix $package.root }
+	if (-not (Test-Path $root)) { throw "'$($package.root)' not found in the conda packages of $($package.name)" }
+	if (Test-Path $destination) { Remove-Item -Recurse -Force $destination }
+	Move-Item $root $destination
+	Remove-Item -Recurse -Force $staging
 }
 
 function Get-Aqt {
@@ -208,7 +249,7 @@ $selected = @($matching | Where-Object { $_.name -eq 'icu' }) + @($matching | Wh
 $installed = @{}
 foreach ($package in $selected) {
 	$destination = Join-Path $platformDir $package.name
-	$stamp = "$($package.version) $($package.url) $($package.sha256)"
+	$stamp = Get-PackageStamp $package
 	$started = Get-Date
 	if (Test-Stamp $destination $stamp) {
 		Write-Step "$($package.name) $($package.version): up to date"
@@ -252,6 +293,10 @@ foreach ($package in $selected) {
 			try { & $aqt @aqtArgs } finally { Pop-Location }
 			if ($LASTEXITCODE -ne 0) { throw 'aqt install-qt failed' }
 		}
+		'conda' {
+			Write-Step "$($package.name): unpacking $(@($package.conda_packages).Count) conda-forge packages into $destination"
+			Expand-CondaPackages $package $destination
+		}
 		default { throw "Unknown package kind '$($package.kind)' for $($package.name)" }
 	}
 	Set-Stamp $destination $stamp
@@ -269,7 +314,7 @@ $lines = @(
 )
 foreach ($package in $manifestPackages) {
 	$dir = Join-Path $platformDir $package.name
-	$stamp = "$($package.version) $($package.url) $($package.sha256)"
+	$stamp = Get-PackageStamp $package
 	if (-not (Test-Stamp $dir $stamp)) { continue }
 	$p = ConvertTo-CMakePath $dir
 	switch ($package.name) {
@@ -294,11 +339,21 @@ foreach ($package in $manifestPackages) {
 			$qtPrefix = Get-ChildItem -Directory -Path (Join-Path $dir $package.version) | Select-Object -First 1
 			$lines += "list(APPEND CMAKE_PREFIX_PATH `"$(ConvertTo-CMakePath $qtPrefix.FullName)`")"
 		}
-		'llvm' {
+		{ $_ -in 'llvm', 'llvm-md' } {
+			# Both LLVMs may be unpacked (desktop: /MD, cxx-mt: /MT); use the one of
+			# the requested profile.
+			if ($package.profiles -notcontains $BuildProfile) { continue }
 			$lines += "set(LLVM_DIR `"$p/lib/cmake/llvm`")"
 			$lines += "set(Clang_DIR `"$p/lib/cmake/clang`")"
 			# "MT ..." or "MD ..." in the manifest: llvm.cmake refuses to mix CRTs.
 			$lines += "set(SOURCETRAIL_LLVM_CRT `"$(($package.crt -split ' ')[0])`")"
+			if ($package.runtime_dlls) {
+				# zlib and zstd, which the conda-forge LLVM links as DLLs, and where
+				# its CMake package finds their import libraries.
+				$dlls = @($package.runtime_dlls | ForEach-Object { "$p/$_" }) -join ';'
+				$lines += "set(SOURCETRAIL_LLVM_RUNTIME_DLLS `"$dlls`")"
+				$lines += "list(APPEND CMAKE_PREFIX_PATH `"$p`")"
+			}
 		}
 	}
 }
@@ -313,6 +368,7 @@ if ($LlvmDir) {
 	$lines += "set(LLVM_DIR `"$llvmConfigDir`")"
 	$lines += "set(Clang_DIR `"$llvm/lib/cmake/clang`")"
 	$lines += "set(SOURCETRAIL_LLVM_CRT `"$LlvmCrt`")"
+	$lines += "unset(SOURCETRAIL_LLVM_RUNTIME_DLLS)"
 }
 $depsFile = Join-Path $DepsDir 'deps.cmake'
 Set-Content -Encoding ascii -LiteralPath $depsFile -Value $lines

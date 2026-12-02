@@ -1,5 +1,5 @@
 {
-	"$comment": "Official releases used by SOURCETRAIL_DEPS=prebuilt. scripts/deps/fetch-prebuilt.{ps1,sh} download each entry of the requested platform and profile into .deps/<platform>/, check the SHA-256 and write .deps/deps.cmake. Versions follow the ports pinned by the vcpkg checkout used for the complete build (Boost 1.92.0, ICU 78.3, SQLite 3.53.4, nlohmann-json 3.12.0, LLVM 21.x). Qt is 6.10.3 instead of the 6.11.2 of the vcpkg port: aqtinstall 3.3.0, the newest release, cannot read the repository layout of Qt 6.11 yet. Several entries of one package and platform are allowed: the scripts take the one with \"default\": true unless -LlvmVersion / --llvm-version (LLVM) names another version.",
+	"$comment": "Official releases used by SOURCETRAIL_DEPS=prebuilt, plus one exception: the /MD LLVM for Windows (llvm-md) comes from conda-forge, because the LLVM project only publishes an /MT build. scripts/deps/fetch-prebuilt.{ps1,sh} download each entry of the requested platform and profile into .deps/<platform>/, check the SHA-256 and write .deps/deps.cmake. Versions follow the ports pinned by the vcpkg checkout used for the complete build (Boost 1.92.0, ICU 78.3, SQLite 3.53.4, nlohmann-json 3.12.0, LLVM 22.x). Qt is 6.10.3 instead of the 6.11.2 of the vcpkg port: aqtinstall 3.3.0, the newest release, cannot read the repository layout of Qt 6.11 yet. Profiles: embedded, desktop (adds Qt and an /MD LLVM) and, on Windows, cxx-mt (the official /MT LLVM for SOURCETRAIL_STATIC_CRT). Several entries of one package and platform are allowed: the scripts take the one with \"default\": true unless -LlvmVersion / --llvm-version (LLVM) names another version.",
 	"schema": 1,
 	"packages": [
 		{
@@ -8,7 +8,8 @@
 			"platform": "windows-x64",
 			"profiles": [
 				"embedded",
-				"desktop"
+				"desktop",
+				"cxx-mt"
 			],
 			"crt": "MD and MT (static and shared libraries for both)",
 			"compiler": "msvc-14.3 (VS 2022; links with VS 2026 / 14.5)",
@@ -39,7 +40,8 @@
 			"platform": "windows-x64",
 			"profiles": [
 				"embedded",
-				"desktop"
+				"desktop",
+				"cxx-mt"
 			],
 			"crt": "MD (DLLs with a C API; usable from /MT executables)",
 			"kind": "zip",
@@ -70,7 +72,8 @@
 			"platform": "any",
 			"profiles": [
 				"embedded",
-				"desktop"
+				"desktop",
+				"cxx-mt"
 			],
 			"crt": "compiled in the tree (follows the build)",
 			"kind": "zip",
@@ -86,7 +89,8 @@
 			"platform": "any",
 			"profiles": [
 				"embedded",
-				"desktop"
+				"desktop",
+				"cxx-mt"
 			],
 			"crt": "compiled in the tree (follows the build)",
 			"kind": "zip",
@@ -102,7 +106,8 @@
 			"platform": "any",
 			"profiles": [
 				"embedded",
-				"desktop"
+				"desktop",
+				"cxx-mt"
 			],
 			"crt": "header-only",
 			"kind": "file",
@@ -172,9 +177,9 @@
 			"version": "22.1.8",
 			"platform": "windows-x64",
 			"profiles": [
-				"desktop"
+				"cxx-mt"
 			],
-			"crt": "MT (static CRT): needs SOURCETRAIL_STATIC_CRT=ON, see BUILD_PREBUILT.md",
+			"crt": "MT (static CRT): for SOURCETRAIL_STATIC_CRT=ON (profile cxx-mt), see BUILD_PREBUILT.md",
 			"kind": "tar.xz",
 			"strip": "clang+llvm-22.1.8-x86_64-pc-windows-msvc",
 			"url": "https://github.com/llvm/llvm-project/releases/download/llvmorg-22.1.8/clang+llvm-22.1.8-x86_64-pc-windows-msvc.tar.xz",
@@ -182,6 +187,78 @@
 			"license": "Apache-2.0 WITH LLVM-exception",
 			"source": "Official LLVM release (GitHub llvm/llvm-project).",
 			"default": true
+		},
+		{
+			"name": "llvm-md",
+			"version": "22.1.8",
+			"platform": "windows-x64",
+			"profiles": [
+				"desktop"
+			],
+			"crt": "MD (dynamic CRT): the GUI and the in-process C++ plugin",
+			"kind": "conda",
+			"url": "https://conda.anaconda.org/conda-forge/win-64",
+			"root": "Library",
+			"conda_packages": [
+				{
+					"file": "clangdev-22.1.8-default_hc8269d4_13.conda",
+					"sha256": "ddbc9d0b9850197617dc09d075191ef823da0acc71231b21703a5228f7af5cce"
+				},
+				{
+					"file": "llvmdev-22.1.8-default_hc42216f_5.conda",
+					"sha256": "685d09f14261fc01ec773a5403ac94d4a52424b378a538db3c4b688e1e70e696"
+				},
+				{
+					"file": "clang-22-22.1.8-default_h552c0b6_13.conda",
+					"sha256": "62492bc79859884ecfe4ceda9b2fd7f8474178b30e0248c7bfdcabdbaff25ccd"
+				},
+				{
+					"file": "libllvm-c22-22.1.8-default_hc42216f_5.conda",
+					"sha256": "a5a279027039c130d766721f0f4e60a0c7a2f06f3bc0942930db48c82b43955a"
+				},
+				{
+					"file": "libclang-22.1.8-default_h997905d_13.conda",
+					"sha256": "d44bded6478a6f6c77c23782fdf1ee0f8c92c513d1e22930b6fb3b60e12a8ea6"
+				},
+				{
+					"file": "libclang13-22.1.8-default_h552c0b6_13.conda",
+					"sha256": "adc6dc94308ceab958d529c53e34f71f26b6d19db67dff8f14a7e9507550752c"
+				},
+				{
+					"file": "llvm-tools-22.1.8-default_hbde6197_5.conda",
+					"sha256": "88b2d92334ee52c4ec6cccff16240a5eb6a3910054aa994e3c75d91869f11cc0"
+				},
+				{
+					"file": "clang-22.1.8-default_nocfg_h7df9d81_13.conda",
+					"sha256": "41dd71483011f234517a61e0d16ba3b60039d54ad8d9f1bdc85e5c2d004cfd20"
+				},
+				{
+					"file": "clang-format-22.1.8-default_h552c0b6_13.conda",
+					"sha256": "de18b4df7882d285530cbc111265eea04ad92ecd3bd8b5b94c9f15b45aea5c7c"
+				},
+				{
+					"file": "clang-tools-22.1.8-default_h583658a_13.conda",
+					"sha256": "963f139eb3bdf88faab65843357e4c2f706a12a39df13c9344a5ddea5542f812"
+				},
+				{
+					"file": "zlib-1.3.2-hfd05255_3.conda",
+					"sha256": "5a0b55df66ff07b4342e04967cef69f8bf348f6a0fb1cc1eca741c7b015dfe77"
+				},
+				{
+					"file": "libzlib-1.3.2-hfd05255_3.conda",
+					"sha256": "0629c2cc0404d3bb29d6baa7b4ba62da80797015e86de050db81ea5a07050527"
+				},
+				{
+					"file": "zstd-1.6.0-h49982e4_0.conda",
+					"sha256": "695ba7625e42c1daf7d8bc1182ffa323c3792c56bda054bf29a2a4536b40b039"
+				}
+			],
+			"runtime_dlls": [
+				"bin/zlib.dll",
+				"bin/zstd.dll"
+			],
+			"license": "Apache-2.0 WITH LLVM-exception (LLVM, Clang); Zlib (zlib); BSD-3-Clause (zstd)",
+			"source": "conda-forge builds of the official LLVM 22.1.8 sources (clangdev/llvmdev feedstocks). The LLVM project publishes no /MD build for Windows. Only clangdev, llvmdev and clang-22 hold what Sourcetrail uses; the tool packages are listed because LLVM's and Clang's CMake exports require their executables to exist."
 		},
 		{
 			"name": "llvm",
