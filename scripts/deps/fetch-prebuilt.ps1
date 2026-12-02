@@ -104,7 +104,7 @@ function Expand-Package([string]$archive, [string]$destination, [string]$strip) 
 
 function Test-Stamp([string]$destination, [string]$stamp) {
 	$stampFile = Join-Path $destination '.sourcetrail-prebuilt'
-	(Test-Path $stampFile) -and ((Get-Content -Raw $stampFile).Trim() -eq $stamp)
+	(Test-Path $stampFile) -and ((Get-Content -Raw $stampFile).Trim() -eq $stamp.Trim())
 }
 
 function Set-Stamp([string]$destination, [string]$stamp) {
