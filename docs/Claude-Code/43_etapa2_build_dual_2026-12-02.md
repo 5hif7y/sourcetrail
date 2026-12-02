@@ -1,6 +1,6 @@
 # 43 · Etapa 2: build dual (completo con vcpkg, modular con releases oficiales)
 
-Fecha: 02/12/2026. Rama `feat/build-prebuilt`, que sale de `modernized` en `8f9c0bbb`. Worktree `D:\RE-estudiar\Sourcetrail\_wt\etapa2`.
+Fecha: 02/12/2026. Rama `feat/build-prebuilt`, que salió de `modernized` en `8f9c0bbb`; rebasada sobre `8e551dd3` y pusheada como `feat/build-prebuilt-rebased` (§9). Worktree `D:\RE-estudiar\Sourcetrail\_wt\etapa2`.
 
 ## Resumen
 
@@ -187,3 +187,47 @@ Queda para vos el recorrido manual de 11 pasos del doc 37 §1.3.
 - **Debug:** Boost.Locale con ICU sólo se recompila en release. Un build Debug de `prebuilt` usaría el Boost.Locale oficial, sin ICU.
 - **El CI de `modernized`:** `root-ctest (macos)` y `scip2sourcetrail (windows)` ya fallaban antes de esta rama (por ejemplo en `8f9c0bbb`) y siguen fallando. No los toqué.
 - **La base de la rama:** `modernized` avanzó a `8e551dd3` (merge de `feat/petermost-sync`) y esta rama sigue sobre `8f9c0bbb`. No se rebaseó.
+
+## 9. Segunda tanda: rebase, Clang 22, commits de petermost y baseline
+
+Pedidos de la sesión de informe, por decisión del usuario: subir a LLVM/Clang 22, adaptar los commits de build de petermost, fijar el `builtin-baseline` y rebasar.
+
+**Rebase.** La rama se rebasó sobre `modernized` `8e551dd3` sin conflictos: 20 commits. `fb4d39cd` ya está incluido. El force-push sobre `feat/build-prebuilt` fue denegado por los permisos de esta sesión, así que la versión rebasada está en **`feat/build-prebuilt-rebased`**. `feat/build-prebuilt` quedó con la versión vieja (base `8f9c0bbb`).
+
+**Commits de petermost adaptados.** Cada uno tiene autor Peter Most y la línea "Adapted from petermost/Sourcetrail …".
+
+| petermost | Commit acá | Qué quedó |
+|---|---|---|
+| `361d9f83` | `602d05c0` | `checkVersionRange` sin expansión dentro de `if`, chequeo in-source antes del include, PkgConfig incondicional en el modo sistema. |
+| `5dab2613` | `bbcc8899` | `VCPKG_INSTALL_OPTIONS` pasa a los presets vcpkg; rango de Catch2 < 3.17. |
+| `d23da3b7` | `de783570` | `QT_CREATOR_SKIP_PACKAGE_MANAGER_SETUP`, versión mínima de Clang en `find_package` e include de `QtListBox.h`. |
+| `0d474c27` | `8622af75` | SQLite por `FindSQLite3` también con vcpkg. Verificado: encuentra 3.53.4. |
+| `a250b9c6` (sólo el port) | `9c97fd81` | `CLANG_BUILD_TOOLS/TESTS/DOCS=OFF`. Medido sobre la configuración de LLVM 22.1.2 con las opciones del port: **3765 pasos de Ninja contra 3830 sin los flags (−65, −1,7 %)**. El ahorro es chico: son los ejecutables de las herramientas de Clang. |
+| `5d632a1d` | `b6992a85` | Overlay port a 22.1.2, rango 22.1 ≤ LLVM < 23 y `clangOptions`. |
+| `50ae8027` | `cadc51c1` | Código de `lib_cxx` para Clang 22. Aplicó limpio sobre `audit/cxx-dtor-cfg` (`e1845d63`, mergeada en `8b867338`). |
+| `fd51e620` | `11a83df8` | `Q_SIGNALS`/`Q_SLOTS`/`Q_EMIT` y `QT_NO_KEYWORDS`. El parche ya no aplicaba (`QtProjectWizard.h`, `QtMainWindow.h`), así que se rehízo con un reemplazo mecánico en 98 archivos. Nuestros `UiPlugin` y registros no usan las palabras clave. La GUI compila con el Qt oficial. |
+| `4b58233d` (LTO) | **no adoptado** | Con MSVC, `CMAKE_INTERPROCEDURAL_OPTIMIZATION_RELEASE=TRUE` rompe el core compartido: `cmake -E __create_def` (`WINDOWS_EXPORT_ALL_SYMBOLS`) falla con "unrecognized file format in cmake_pch.cxx.obj" sobre los objetos `/GL`. Es lo mismo que pasó en agosto. |
+
+**Clang 22 en el modo prebuilt.** `deps/prebuilt.json` admite varias entradas de LLVM por plataforma y elige la marcada `"default"`, o la que pida `-LlvmVersion`/`--llvm-version`. Si se pide una versión que no existe, falla. La default es el oficial **22.1.8** (Windows `/MT` y Linux); las 21.1.8 quedan sólo para comparar. Desempaquetar el de Windows llevó 116 s.
+
+**Gates con Clang 22** (`prebuilt-cxx-mt`, LLVM oficial 22.1.8, `/MT`):
+
+| Gate | Resultado |
+|---|---|
+| Fixture de destructores (`src/lib_cxx/tests/dtor_cfg/run.ps1`) | **PASS**: 6/6 archivos, 5 errores, sin crash, con la arista `Holder::~Holder -> Item::~Item`. |
+| tictactoe | **381 / 819 / 0**. Comparado con el build LLVM 21 `/MD`, el contenido *del proyecto* es idéntico: 236 nodos, 599 aristas y 1435 ubicaciones. La diferencia de totales son sólo headers builtin de Clang (`app/data/cxx/include`): la 22 saca 6 headers AMX-transpose y suma 3 `__float_*`. El 383/819 del plan tenía otro juego de headers. |
+| sqlite | 22.802 / 103.938 en 86 s (4 hilos). Fuera de los builtin, la cantidad de nodos, aristas y ubicaciones es idéntica. Cambian de nombre 16 nodos (y las 1624 aristas que los tocan), porque Clang 22 imprime `size_t` como `__size_t` y "unnamed at" en lugar de "unnamed struct at". |
+
+Compilar `prebuilt-cxx-mt` con Clang 22 llevó 12,4 s de configure y 170,8 s de build, con un build de LLVM corriendo en paralelo; no es una medida limpia.
+
+**`builtin-baseline`.** Quedó fijado a `469a0504` (19/10/2026), el commit del vcpkg local con el que se probó todo: Boost 1.92.0, ICU 78.3, SQLite 3.53.4, Qt 6.11.2. El CI pasa de `2475cc33` (Boost 1.91, Qt 6.11.1) al mismo commit. El vcpkg local es un clon shallow, pero alcanza, porque el baseline es su HEAD.
+
+La prueba del build completo se hizo en una segunda raíz (`D:\RE-estudiarcpkg-b`, un worktree en `469a0504`), porque la primera estaba tomada por el build de LLVM:
+
+- los 77 paquetes se restauran de la caché binaria con el mismo ABI que sin baseline;
+- configure en 869 s, en su mayoría bajando las herramientas de vcpkg en la raíz nueva;
+- build en 88,8 s;
+- tutorial-py da 103/394/0 con `--threads=1`.
+
+**LLVM 22.1.2 `/MD` por el overlay port.** Se está compilando con vcpkg (`x64-windows-release`, raíz de instalación `D:\RE-estudiar\llvm22-md-root`): es lo que necesita la GUI con C++ en el modo prebuilt, y también el candidato al release del fork. Al escribir esta sección seguía compilando (paso 973 de 3765). El resultado, el `prebuilt-desktop` con Clang 22 y su medida van en un commit posterior.
+

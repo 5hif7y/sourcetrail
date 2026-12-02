@@ -45,7 +45,7 @@ Linux), and on Windows Visual Studio 2022 or 2026 with the C++ workload.
 | tinyxml 2.6.2 | official sources, compiled in the tree with `TIXML_USE_STL` | same |
 | nlohmann-json 3.12.0 | official single header | same |
 | Qt 6.10.3 | official Qt repository through aqtinstall 3.3.0 (`qtbase`, `qtsvg`, `qtimageformats`) | same, `linux_gcc_64` |
-| LLVM 21.1.8 | official `clang+llvm-21.1.8-x86_64-pc-windows-msvc.tar.xz` (**/MT**) | official `LLVM-21.1.8-Linux-X64.tar.xz` |
+| LLVM 22.1.8 (default) | official `clang+llvm-22.1.8-x86_64-pc-windows-msvc.tar.xz` (**/MT**) | official `LLVM-22.1.8-Linux-X64.tar.xz` |
 
 Notes:
 
@@ -56,6 +56,10 @@ Notes:
 - **Qt version.** The vcpkg port is at 6.11.2, but aqtinstall 3.3.0 (the newest release)
   cannot read the repository layout of Qt 6.11 yet, so the manifest pins 6.10.3, which
   satisfies the `>= 6.8.3` requirement.
+- **LLVM version.** The manifest may list several LLVM versions per platform; the one
+  marked `"default": true` is used unless `-LlvmVersion` (`--llvm-version`) names another.
+  The C++ indexer targets Clang 22 (`cmake/deps/llvm.cmake` accepts 22.1 <= LLVM < 23); the
+  21.1.8 entries are kept for comparison only.
 - **Qt checksums.** aqtinstall verifies every archive against the SHA-256 published by the
   Qt repository; the manifest has no hash of its own for Qt.
 
@@ -137,3 +141,13 @@ to them. For the GUI, `windeployqt` (from the official Qt) copies the Qt DLLs an
 | b2 says `icu : no` | ICU 75+ headers need C++17 (`cxxstd=17`). The script passes it. |
 | `diaguids.lib ... missing` | The DIA SDK is not installed with Visual Studio. |
 | `The LLVM in ... uses the static CRT (/MT)` | You configured the GUI or Java with the official Windows LLVM. Use `prebuilt-cxx-mt`, or `-LlvmDir` with an `/MD` LLVM. |
+
+## 6. vcpkg baseline and LTO
+
+The complete build is pinned with `builtin-baseline` in `vcpkg.json` (vcpkg `469a0504`, the
+commit the CI also checks out), so vcpkg and prebuilt resolve the same library versions.
+
+Link-time optimization (`CMAKE_INTERPROCEDURAL_OPTIMIZATION`) is not enabled. With MSVC it
+breaks the shared core: `WINDOWS_EXPORT_ALL_SYMBOLS` generates the export list from the
+object files (`cmake -E __create_def`), which cannot read `/GL` objects ("unrecognized file
+format").
