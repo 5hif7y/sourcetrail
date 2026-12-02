@@ -15,6 +15,8 @@
 # Needs: curl, python3 (manifest parsing, aqtinstall), cmake (unpacking), a C++
 # compiler (Boost).
 set -euo pipefail
+# Let failures inside $(...) stop the script too (download runs in one).
+shopt -s inherit_errexit
 
 profile=embedded
 only=""
@@ -77,7 +79,10 @@ download() { # url sha256 -> path
 		echo "$file"; return
 	fi
 	step "downloading $url" >&2
-	curl -fsSL --retry 3 -o "$file.part" "$url"
+	if ! curl -fsSL --retry 5 --retry-all-errors -o "$file.part" "$url"; then
+		rm -f "$file.part"
+		echo "download failed: $url" >&2; exit 1
+	fi
 	local actual; actual="$(sha256_of "$file.part")"
 	if [[ "$actual" != "$sha" ]]; then
 		rm -f "$file.part"
