@@ -443,6 +443,148 @@ fn batches_write_only_their_files() {
     );
 }
 
+/// Shaped like rust-analyzer 1.99.1 on a package with integration tests:
+/// every file in `tests/` is a crate of its own, yet its symbols carry the
+/// package's name and a `crate/` root, so `check()` in tests/a.rs, in
+/// tests/b.rs and in the library are the same SCIP symbol.
+///
+/// ```text
+/// src/lib.rs            pub fn helper() -> i32 { 1 }  pub fn check() {}
+/// tests/a.rs            mod common; fn check() -> i32 { demo::helper() + common::shared() }
+///                       #[test] fn it() { check(); }
+/// tests/b.rs            mod common; fn check() -> i32 { common::shared() }
+///                       #[test] fn it() { check(); }
+/// tests/common/mod.rs   pub fn shared() -> i32 { 1 }
+/// ```
+fn rust_tests_index() -> Index {
+    let krate = format!("{R}crate/");
+    let helper = format!("{R}helper().");
+    let check = format!("{R}check().");
+    let it = format!("{R}it().");
+    let common = format!("{R}common/");
+    let shared = format!("{R}common/shared().");
+    let lib = doc(
+        r"src\lib.rs",
+        "rust",
+        vec![
+            occ(&[0, 0, 1, 0], &krate, DEF, &[0, 0, 1, 0]),
+            occ(&[0, 7, 13], &helper, DEF, &[0, 0, 28]),
+            occ(&[0, 37, 42], &check, DEF, &[0, 30, 47]),
+        ],
+        vec![
+            info(&krate, Kind::Module, &[]),
+            info(&helper, Kind::Function, &[]),
+            info(&check, Kind::Function, &[]),
+        ],
+    );
+    let test_a = doc(
+        r"tests\a.rs",
+        "rust",
+        vec![
+            occ(&[0, 0, 4, 0], &krate, DEF, &[0, 0, 4, 0]),
+            occ(&[0, 4, 10], &common, 0, &[]),
+            occ(&[1, 3, 8], &check, DEF, &[1, 0, 70]),
+            occ(&[1, 26, 32], &helper, 0, &[]),
+            occ(&[1, 45, 51], &common, 0, &[]),
+            occ(&[1, 53, 59], &shared, 0, &[]),
+            occ(&[3, 3, 5], &it, DEF, &[3, 0, 20]),
+            occ(&[3, 10, 15], &check, 0, &[]),
+        ],
+        vec![
+            info(&krate, Kind::Module, &[]),
+            info(&check, Kind::Function, &[]),
+            info(&it, Kind::Function, &[]),
+        ],
+    );
+    let test_b = doc(
+        r"tests\b.rs",
+        "rust",
+        vec![
+            occ(&[0, 0, 4, 0], &krate, DEF, &[0, 0, 4, 0]),
+            occ(&[0, 4, 10], &common, 0, &[]),
+            occ(&[1, 3, 8], &check, DEF, &[1, 0, 40]),
+            occ(&[1, 20, 26], &common, 0, &[]),
+            occ(&[1, 28, 34], &shared, 0, &[]),
+            occ(&[3, 3, 5], &it, DEF, &[3, 0, 20]),
+            occ(&[3, 10, 15], &check, 0, &[]),
+        ],
+        vec![
+            info(&krate, Kind::Module, &[]),
+            info(&check, Kind::Function, &[]),
+            info(&it, Kind::Function, &[]),
+        ],
+    );
+    let common_mod = doc(
+        r"tests\common\mod.rs",
+        "rust",
+        vec![
+            occ(&[0, 0, 1, 0], &common, DEF, &[0, 0, 1, 0]),
+            occ(&[0, 7, 13], &shared, DEF, &[0, 0, 28]),
+        ],
+        vec![
+            info(&common, Kind::Module, &[]),
+            info(&shared, Kind::Function, &[]),
+        ],
+    );
+    index(
+        "rust-analyzer",
+        "file:///proj/demo",
+        vec![lib, test_a, test_b, common_mod],
+    )
+}
+
+#[test]
+fn rust_integration_tests_are_crates_of_their_own() {
+    let index = rust_tests_index();
+    let db_path = scratch("rust-tests.srctrldb");
+    convert(&index, &opts(&db_path)).unwrap();
+    let db = Db::open(&db_path);
+
+    // Each test file is a crate after the package, `tests/a`; the module it
+    // shares with the other tests hangs from `tests`.
+    let names = db.rows(&format!(
+        "SELECT {NAME} FROM node WHERE type <> 262144 ORDER BY 1"
+    ));
+    for n in [
+        "demo::check()",
+        "demo::helper()",
+        "demo::tests/a",
+        "demo::tests/a::check()",
+        "demo::tests/a::it()",
+        "demo::tests/b::check()",
+        "demo::tests/b::it()",
+        "demo::tests::common::shared()",
+    ] {
+        assert!(names.contains(&n.to_string()), "{n} missing from {names:?}");
+    }
+
+    // Each test calls its own check(); the library's check() is not called,
+    // and helper() is still the library's.
+    assert_eq!(
+        edges(&db, 8),
+        [
+            "demo::tests/a::check() | demo::helper()",
+            "demo::tests/a::check() | demo::tests::common::shared()",
+            "demo::tests/a::it() | demo::tests/a::check()",
+            "demo::tests/b::check() | demo::tests::common::shared()",
+            "demo::tests/b::it() | demo::tests/b::check()",
+        ]
+    );
+
+    // A batch with only tests/b.rs names the symbols the same way.
+    let db_path = scratch("rust-tests-batch.srctrldb");
+    let mut o = opts(&db_path);
+    o.sources = vec!["/proj/demo/tests/b.rs".to_string()];
+    convert(&index, &o).unwrap();
+    assert_eq!(
+        edges(&Db::open(&db_path), 8),
+        [
+            "demo::tests/b::check() | demo::tests::common::shared()",
+            "demo::tests/b::it() | demo::tests/b::check()",
+        ]
+    );
+}
+
 #[test]
 fn csharp_overloads_and_relationships() {
     let shape = "scip-dotnet nuget . . App/IShape#";

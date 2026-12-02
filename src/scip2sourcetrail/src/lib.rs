@@ -192,6 +192,19 @@ struct Global<'a> {
     traits: HashMap<String, Vec<&'a str>>,
     delimiter: String,
     scheme_language: String,
+    /// rust-analyzer: the Cargo crate (`tests/a`, see
+    /// [`names::cargo_target`]) of each document that is not part of the
+    /// package's library or binary.
+    doc_targets: HashMap<&'a str, String>,
+    /// rust-analyzer: symbols defined in those crates, with the crates that
+    /// define them and whether the library or binary defines them too.
+    target_symbols: HashMap<&'a str, TargetSymbol>,
+}
+
+#[derive(Default)]
+struct TargetSymbol {
+    in_package: bool,
+    targets: std::collections::BTreeSet<String>,
 }
 
 impl<'a> Global<'a> {
@@ -246,13 +259,99 @@ impl<'a> Global<'a> {
         for v in traits.values_mut() {
             v.sort();
         }
+
+        let mut doc_targets = HashMap::new();
+        let mut target_symbols: HashMap<&str, TargetSymbol> = HashMap::new();
+        if tool == "rust-analyzer" {
+            let mains =
+                names::cargo_main_dirs(index.documents.iter().map(|d| d.relative_path.as_str()));
+            for d in &index.documents {
+                let target = names::cargo_target(&d.relative_path, &mains);
+                let definitions = d
+                    .occurrences
+                    .iter()
+                    .filter(|o| has_role(o, SymbolRole::Definition))
+                    .map(|o| o.symbol.as_str())
+                    .chain(d.symbols.iter().map(|s| s.symbol.as_str()))
+                    .filter(|s| !s.is_empty() && !scip::symbol::is_local_symbol(s));
+                for symbol in definitions {
+                    let entry = target_symbols.entry(symbol).or_default();
+                    match &target {
+                        Some(t) => {
+                            entry.targets.insert(t.clone());
+                        }
+                        None => entry.in_package = true,
+                    }
+                }
+                if let Some(t) = target {
+                    doc_targets.insert(d.relative_path.as_str(), t);
+                }
+            }
+            target_symbols.retain(|_, s| !s.targets.is_empty());
+        }
         Global {
             info,
             defined,
             traits,
             delimiter,
             scheme_language,
+            doc_targets,
+            target_symbols,
         }
+    }
+
+    /// The Cargo crate a symbol belongs to when it is seen from `document`:
+    /// the document's own crate if that crate defines it; otherwise the
+    /// library (None) if the library defines it; otherwise the one crate,
+    /// e.g. a module shared by several tests.
+    fn cargo_target(&self, symbol: &str, document: &str) -> Option<&str> {
+        let entry = self.target_symbols.get(symbol)?;
+        if let Some(t) = self.doc_targets.get(document) {
+            if entry.targets.contains(t) {
+                return Some(t);
+            }
+        }
+        if entry.in_package {
+            return None;
+        }
+        entry.targets.iter().next().map(|t| t.as_str())
+    }
+
+    /// The Sourcetrail name of a symbol seen from `document`, and the key it
+    /// is cached under: the symbol, or `crate|symbol` when it belongs to a
+    /// separate Cargo crate, whose name gets the crate after the package
+    /// (`demo::tests/a::check`).
+    fn target(&self, symbol: &str, document: &str) -> (Option<Target>, String) {
+        let parsed = names::parse(symbol, document);
+        let Some(crate_name) = self.cargo_target(symbol, document) else {
+            return (parsed, symbol.to_string());
+        };
+        let key = format!("{crate_name}|{symbol}");
+        let parsed = parsed.map(|t| match t {
+            Target::Global {
+                mut name,
+                kind,
+                alias,
+                trait_impl,
+            } => {
+                let at = name.len().min(1);
+                name.insert(
+                    at,
+                    writer::NameElement {
+                        name: crate_name.to_string(),
+                        ..Default::default()
+                    },
+                );
+                Target::Global {
+                    name,
+                    kind,
+                    alias,
+                    trait_impl,
+                }
+            }
+            local => local,
+        });
+        (parsed, key)
     }
 }
 
@@ -275,12 +374,13 @@ enum Resolved {
 
 impl<'a, 'g> Batch<'a, 'g> {
     fn resolve(&mut self, symbol: &str, document: &str) -> Result<Option<Resolved>, String> {
-        if let Some(cached) = self.globals.get(symbol) {
+        let (target, key) = self.global.target(symbol, document);
+        if let Some(cached) = self.globals.get(&key) {
             return Ok(cached.map(|(id, k)| Resolved::Global(id, k)));
         }
-        match names::parse(symbol, document) {
+        match target {
             None => {
-                self.globals.insert(symbol.to_string(), None);
+                self.globals.insert(key, None);
                 Ok(None)
             }
             Some(Target::Local(name)) => {
@@ -303,8 +403,7 @@ impl<'a, 'g> Batch<'a, 'g> {
                     None => kind,
                 };
                 if let Some(t) = trait_impl {
-                    self.trait_members
-                        .insert(symbol.to_string(), (t, name.clone()));
+                    self.trait_members.insert(key.clone(), (t, name.clone()));
                 }
                 let definition = if self.global.defined.contains(symbol) {
                     DefinitionKind::Explicit
@@ -317,7 +416,7 @@ impl<'a, 'g> Batch<'a, 'g> {
                 // An alias records no kind, but a reference to it is still a
                 // type use.
                 let kind = if alias { Some(SymbolKind::Type) } else { kind };
-                self.globals.insert(symbol.to_string(), Some((id, kind)));
+                self.globals.insert(key, Some((id, kind)));
                 Ok(Some(Resolved::Global(id, kind)))
             }
         }
@@ -522,7 +621,7 @@ impl<'a, 'g> Batch<'a, 'g> {
     /// node keeps the highest kind any batch gives it, so batches without
     /// this file (and its text) do not undo it.
     fn refine_kind(&mut self, symbol: &str, rel: &str, kind: SymbolKind) -> Result<(), String> {
-        let Some(Target::Global { name, .. }) = names::parse(symbol, rel) else {
+        let (Some(Target::Global { name, .. }), key) = self.global.target(symbol, rel) else {
             return Ok(());
         };
         let definition = if self.global.defined.contains(symbol) {
@@ -533,8 +632,7 @@ impl<'a, 'g> Batch<'a, 'g> {
         let id = self
             .writer
             .symbol(&self.global.delimiter, &name, Some(kind), definition)?;
-        self.globals
-            .insert(symbol.to_string(), Some((id, Some(kind))));
+        self.globals.insert(key, Some((id, Some(kind))));
         Ok(())
     }
 
@@ -551,7 +649,8 @@ impl<'a, 'g> Batch<'a, 'g> {
         let Some(Resolved::Global(member, kind)) = self.resolve(symbol, rel)? else {
             return Ok(());
         };
-        let Some((trait_name, name)) = self.trait_members.get(symbol).cloned() else {
+        let (_, key) = self.global.target(symbol, rel);
+        let Some((trait_name, name)) = self.trait_members.get(&key).cloned() else {
             return Ok(());
         };
         let Some([trait_symbol]) = self.global.traits.get(&trait_name).map(|v| v.as_slice()) else {
