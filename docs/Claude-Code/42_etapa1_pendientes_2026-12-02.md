@@ -4,9 +4,9 @@
 **Plan:** etapa 1 del plan "Sourcetrail como CLI para agentes, todo como plugin, build dual
 y pendientes de noviembre".
 **Ramas:** una por tema, todas pusheadas a `origin` y **sin mergear** (mergear a `master`
-requiere permiso). Salen de `modernized` del 02/12 (`8f9c0bbb`/`1a55100c`); `modernized`
-siguió avanzando con la etapa 0 y el sync de petermost (`8e551dd3`), así que hay que
-rebasarlas o mergearlas encima.
+requiere permiso). Están rebasadas sobre `modernized` `8e551dd3` (con el merge de
+`feat/petermost-sync`) sin conflictos. Después del rebase se repitieron `cargo test` y
+`clippy`.
 
 | Rama | Commits | Qué |
 |---|---|---|
