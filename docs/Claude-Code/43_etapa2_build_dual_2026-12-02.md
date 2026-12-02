@@ -222,12 +222,30 @@ Compilar `prebuilt-cxx-mt` con Clang 22 llevó 12,4 s de configure y 170,8 s de 
 
 **`builtin-baseline`.** Quedó fijado a `469a0504` (19/10/2026), el commit del vcpkg local con el que se probó todo: Boost 1.92.0, ICU 78.3, SQLite 3.53.4, Qt 6.11.2. El CI pasa de `2475cc33` (Boost 1.91, Qt 6.11.1) al mismo commit. El vcpkg local es un clon shallow, pero alcanza, porque el baseline es su HEAD.
 
-La prueba del build completo se hizo en una segunda raíz (`D:\RE-estudiarcpkg-b`, un worktree en `469a0504`), porque la primera estaba tomada por el build de LLVM:
+La prueba del build completo se hizo en una segunda raíz (`D:\RE-estudiar\vcpkg-b`, un worktree en `469a0504`), porque la primera estaba tomada por el build de LLVM:
 
 - los 77 paquetes se restauran de la caché binaria con el mismo ABI que sin baseline;
 - configure en 869 s, en su mayoría bajando las herramientas de vcpkg en la raíz nueva;
 - build en 88,8 s;
 - tutorial-py da 103/394/0 con `--threads=1`.
 
-**LLVM 22.1.2 `/MD` por el overlay port.** Se está compilando con vcpkg (`x64-windows-release`, raíz de instalación `D:\RE-estudiar\llvm22-md-root`): es lo que necesita la GUI con C++ en el modo prebuilt, y también el candidato al release del fork. Al escribir esta sección seguía compilando (paso 973 de 3765). El resultado, el `prebuilt-desktop` con Clang 22 y su medida van en un commit posterior.
+**LLVM 22.1.2 `/MD` por el overlay port.** Compilado con vcpkg (`x64-windows-release`, raíz de instalación `D:\RE-estudiar\llvm22-md-root`) en **10.625 s (2 h 57 min)**, compartiendo la máquina con los otros builds de esta tanda. Es lo que necesita la GUI con C++ en el modo prebuilt, y el candidato al release del fork. El árbol instalado pesa **11,8 GB**, casi todo en `lib` (`clangStaticAnalyzerCheckers.lib` 1,3 GB, `clangCodeGen.lib` 1,2 GB): el toolchain de vcpkg compila release con `/Z7`, así que cada `.lib` lleva la información de depuración. Para publicarlo como release habría que recompilar sin `/Z7` o sacar el debug info de las bibliotecas.
+
+**`prebuilt-desktop` con Clang 22 `/MD`** (`fetch-prebuilt.ps1 -Profile desktop -LlvmDir D:\RE-estudiar\llvm22-md-rootd-windows-release`, Qt 6.10.3 oficial, C++ y Java activados, directorio nuevo):
+
+- configure 24,6 s, build 475,0 s, directorio de build 1,42 GB;
+- compila con `QT_NO_KEYWORDS` y los includes de Clang en `lib_gui`, es decir, los archivos del asistente de C++ que no se habían podido probar con LLVM 21;
+- la GUI arranca: ventana "Sourcetrail", responde, 79 MB.
+
+**El fixture de destructores falló con este build, y el fallo era nuestro.** El indexador terminaba con `0xC0000094` (división entera por cero) en `template_instantiated_missing.cpp`: 5/6 archivos. Con `cdb` y el plugin relinkeado con `/DEBUG` el stack termina en `clang::TextDiagnostic` (`TextDiagnostic.cpp:144`, `col % TabStop`), con `TabStop` en 0. La causa es `CxxParser::getDiagnostics()`: crea un `clang::DiagnosticOptions` local y se lo pasa a `CxxDiagnosticConsumer`, y desde Clang 21 `TextDiagnosticPrinter` guarda una *referencia* a las opciones. El consumer devuelto leía memoria de pila liberada. Con el `/MT` 22.1.8 la basura no era cero y el fixture pasaba de casualidad. El error viene de `ef54801a` (contexto de plugins F1) y también está en `modernized` `8e551dd3`.
+
+Arreglo (`cada5be9`): el consumer es dueño de sus opciones, en una base privada declarada antes de `TextDiagnosticPrinter`, así se construyen primero y viven lo mismo que el printer. Las dos llamadas dejan de crear opciones locales. Después del arreglo:
+
+| Build | Fixture de destructores | tictactoe |
+|---|---|---|
+| `prebuilt-desktop`, LLVM 22.1.2 `/MD` | **PASS** (6/6, 5 errores, `Holder::~Holder -> Item::~Item`) | 381 / 819 / 0, proyecto idéntico al de 22.1.8 (236 / 599 / 1435) |
+| `prebuilt-cxx-mt`, LLVM 22.1.8 `/MT` | **PASS** | 381 / 819 / 0 |
+
+**Hallazgo aparte, sin tocar:** `Sourcetrail.exe` linkea `Sourcetrail_lib_cxx` y `Sourcetrail_lib_java` (`src/app/CMakeLists.txt:17` y `:21`, igual en `modernized`). Por eso la GUI carga dos copias de cada plugin: la de `app\`, por las importaciones, y la de `app\plugins\`, por `loadPlugins`. Cada copia tiene sus propios estáticos. Hoy no rompe nada visible, pero conviene revisarlo.
+
 

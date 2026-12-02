@@ -118,6 +118,11 @@ There are two ways to get the C++ indexer:
    cmake --build --preset prebuilt-desktop
    ```
 
+   This was verified with the overlay port's LLVM 22.1.2 (`x64-windows-release`): the GUI
+   builds with the C++ indexer and the destructor fixture passes. vcpkg compiles release
+   with `/Z7`, so that installed tree is about 12 GB, most of it debug info in the `.lib`
+   files.
+
    An `/MD` LLVM is not published by the LLVM project. The fork can publish its vcpkg
    package (`vcpkg export llvm`) as a release asset. That would be a release *of the fork*,
    not an official one, and it has not been published yet.
