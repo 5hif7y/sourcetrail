@@ -444,7 +444,14 @@ impl<'a, 'g> Batch<'a, 'g> {
             } else {
                 Some(doc.text.clone())
             };
-            source.map(|s| text::Code::new(&s))
+            // The lines with occurrences tell which `#if` branch was compiled.
+            let active: HashSet<i32> = doc
+                .occurrences
+                .iter()
+                .filter_map(occurrence_range)
+                .map(|r| r.start_line)
+                .collect();
+            source.map(|s| text::Code::with_active_lines(&s, &active))
         } else {
             None
         };

@@ -854,6 +854,83 @@ fn csharp_without_scopes_or_kinds_uses_the_text() {
     );
 }
 
+/// scip-dotnet gives no bodies, so they come from the text, which has an
+/// `#if` with two headers for one method and quotes and braces inside the
+/// hole of an interpolated string. Only the `#else` branch has occurrences:
+/// it is the one that was compiled.
+#[test]
+fn csharp_text_with_conditional_compilation_and_interpolation() {
+    const D: &str = "scip-dotnet nuget . . ";
+    let text = "namespace Demo;\n\
+                public class Box\n\
+                {\n\
+                #if LEGACY\n\
+                \x20   public int Size(int[] s) {\n\
+                #else\n\
+                \x20   public int Size(System.Span<int> s) {\n\
+                #endif\n\
+                \x20       return Count;\n\
+                \x20   }\n\
+                \x20   public int Count => 3;\n\
+                \x20   public string Show() => $\"{(Count > 0 ? \"}\" : \"{\")}\";\n\
+                \x20   public string Again() => Show();\n\
+                }\n";
+    let class = format!("{D}Demo/Box#");
+    let size = format!("{D}Demo/Box#Size().");
+    let count = format!("{D}Demo/Box#Count.");
+    let show = format!("{D}Demo/Box#Show().");
+    let again = format!("{D}Demo/Box#Again().");
+    let mut d = doc(
+        "Box.cs",
+        "C#",
+        vec![
+            occ(&[1, 13, 16], &class, DEF, &[]),
+            occ(&[6, 15, 19], &size, DEF, &[]),
+            occ(&[8, 15, 20], &count, 0, &[]),
+            occ(&[10, 15, 20], &count, DEF, &[]),
+            occ(&[11, 18, 22], &show, DEF, &[]),
+            occ(&[11, 32, 37], &count, 0, &[]),
+            occ(&[12, 18, 23], &again, DEF, &[]),
+            occ(&[12, 29, 33], &show, 0, &[]),
+        ],
+        [&class, &size, &count, &show, &again]
+            .iter()
+            .map(|s| info(s, Kind::UnspecifiedKind, &[]))
+            .collect(),
+    );
+    d.text = text.to_string();
+    let db_path = scratch("csharp-if-interpolation.srctrldb");
+    let stats = convert(
+        &index("scip-dotnet", "file:///proj/app", vec![d]),
+        &opts(&db_path),
+    )
+    .unwrap();
+    let db = Db::open(&db_path);
+    // Every definition has a body, and every reference a context.
+    assert_eq!(stats.scopes_from_text, 5);
+    assert_eq!(stats.references_without_context, 0);
+    // The quotes in `"}"` do not end the interpolated string of Show().
+    assert_eq!(
+        edges(&db, 4),
+        [
+            "Demo.Box.Show() | Demo.Box.Count",
+            "Demo.Box.Size() | Demo.Box.Count",
+        ]
+    );
+    assert_eq!(edges(&db, 8), ["Demo.Box.Again() | Demo.Box.Show()"]);
+    // The class ends on its own brace although the #if has two `{`.
+    let scope = |n: &str| {
+        db.rows(&format!(
+            "SELECT l.start_line, l.end_line, l.end_column FROM node n \
+             JOIN occurrence o ON o.element_id = n.id \
+             JOIN source_location l ON l.id = o.source_location_id \
+             WHERE {NAME} = '{n}' AND l.type = 1"
+        ))
+    };
+    assert_eq!(scope("Demo.Box"), ["2 | 14 | 1"]);
+    assert_eq!(scope("Demo.Box.Size()"), ["7 | 10 | 5"]);
+}
+
 #[test]
 fn role_constants() {
     assert_eq!(SymbolRole::Definition.value(), DEF);
