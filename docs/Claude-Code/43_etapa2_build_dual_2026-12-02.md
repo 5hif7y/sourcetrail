@@ -251,3 +251,47 @@ Arreglo (`cada5be9`): el consumer es dueño de sus opciones, en una base privada
 **CI y CMake 4.5.** Con el baseline `469a0504`, `root-ctest` fallaba en Ubuntu y en Windows compilando `boost-locale` 1.92. Los runners ahora traen CMake 4.5 (4.5.1 y 4.5.0), y esa versión rechaza el `source_group(TREE …)` del port, porque `include/boost/locale.hpp` queda fuera del prefijo. En local había CMake 4.3.2, por eso no se vio. vcpkg ya lo arregló en `5ad42ec00d` (`boost-locale` 1.92.0#1), pero mover el baseline ahí también traía ICU 79.1, SQLite 3.54.1 y Qt 6.11.3, y se perdía la paridad con `deps/prebuilt.json`. Por eso el port arreglado se copió sin cambios como overlay (`d34b34b6`). Hay que borrarlo cuando el baseline pase de `5ad42ec00d`.
 
 Run 46931435968 sobre `d34b34b6`, lanzado a mano con `workflow_dispatch`: **22 de 23 jobs verdes**. `root-ctest` pasa en Ubuntu, Windows y macOS; el de macOS falla en `modernized`. El único rojo es `scip2sourcetrail (windows-latest)`, el problema conocido del writer que arregla `fix/scip-writer-dll`. Corrección posterior: los pushes sí habían disparado el workflow (runs 46930946357 y 46931309247), pero el grupo de `concurrency` con `cancel-in-progress` canceló cada uno al llegar el siguiente, y `gh run list` todavía no los mostraba cuando lo consulté.
+
+## 10. El LLVM `/MD` sale de conda-forge (02/12)
+
+**Por qué.** Para la GUI con C++ en el modo prebuilt hacía falta un LLVM `/MD`, que el proyecto LLVM no publica. La idea era publicar como Release del fork el paquete del overlay port. Al auditar esa opción apareció una mejor: conda-forge compila los mismos fuentes 22.1.8 con MSVC y `/MD` (feedstocks `llvmdev` y `clangdev`).
+
+**Verificación.**
+
+- `LLVMConfig.cmake` declara `CMAKE_MSVC_RUNTIME_LIBRARY MultiThreadedDLL`. Las `.lib` son estáticas y traen RTTI.
+- El plugin resultante importa `MSVCP140`/`VCRUNTIME140`, más `zlib.dll` y `zstd.dll`.
+- Los MD5 de los paquetes coinciden con los que publica anaconda.org. El manifiesto guarda el SHA-256 de cada uno.
+
+**Qué paquetes hacen falta.** Para elegirlos se cruzaron los archivos que exigen las exportaciones de CMake con los que trae cada paquete. Quedaron 13:
+
+- `clangdev`, `llvmdev` y `clang-22` (headers builtin): lo que Sourcetrail usa;
+- `libllvm-c22` y `libclang`/`libclang13`: bibliotecas importadas que también exigen las exportaciones;
+- `llvm-tools`, `clang`, `clang-tools` y `clang-format`: ejecutables que Sourcetrail no corre, pero sin ellos el `find_package` de LLVM y Clang se niega a cargar;
+- `zlib`, `libzlib` y `zstd`.
+
+En total son 1,15 GB de descarga y 5,8 GB desempaquetado, contra 11,8 GB del paquete de vcpkg, que encima hay que compilar durante 3 horas.
+
+**Integración** (rama `feat/llvm-conda-forge`):
+
+- `deps/prebuilt.json`: entrada `llvm-md` (tipo `conda`, perfil `desktop`, con `runtime_dlls`) y un perfil nuevo, `cxx-mt`, al que pasa el LLVM oficial `/MT`.
+- `fetch-prebuilt.ps1`: desempaqueta cada `.conda` (un zip con `pkg-*.tar.zst`) en un mismo prefijo y se queda con `Library`. `deps.cmake` apunta al LLVM del perfil pedido, así que los dos pueden convivir.
+- `cmake/deps/llvm.cmake` copia las DLLs de `SOURCETRAIL_LLVM_RUNTIME_DLLS` junto a los ejecutables.
+
+**Resultados**, desde directorios vacíos:
+
+| | `prebuilt-desktop` (conda-forge 22.1.8 `/MD`) | `prebuilt-cxx-mt` (oficial 22.1.8 `/MT`) |
+|---|---|---|
+| Fetch | 150 s | todo al día |
+| Configure | 65,9 s | 41,1 s |
+| Build | 688,4 s | 479 s |
+| Fixture de destructores | PASS (6/6, 5 errores, `Holder::~Holder -> Item::~Item`) | PASS |
+| tictactoe | 381/819/0, con el proyecto idéntico al `/MT` (236/599/1435) | 381/819/0 |
+| GUI | arranca y responde en 3 s | (no tiene GUI) |
+
+**Corrección.** El 170,8 s de `prebuilt-cxx-mt` de §9 no salió de un directorio vacío: se reusaron objetos del build de LLVM 21. La medida desde cero da 41,1 s de configure y 479 s de build, y así quedó en `BUILD_WINDOWS.md`.
+
+**Consecuencias:**
+
+- **La Release del fork ya no hace falta.** El overlay port sigue sirviendo para el build completo con vcpkg y, vía `-LlvmDir`, como alternativa.
+- **El plugin C++ pesa 124 MB, contra 54 MB con el overlay port.** El LLVM de conda-forge trae los 20 targets, y `llvm.cmake` linkea todo `LLVM_TARGETS_TO_BUILD`. Queda como mejora linkear sólo el del host.
+- **Pendiente:** un job de CI para `prebuilt-desktop` en Windows, que hoy no está en el CI.

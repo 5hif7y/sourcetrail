@@ -168,22 +168,23 @@ from an empty build directory:
 
 **Desktop profile** (GUI, C++ and Java plugins, no unit tests):
 
-| | vcpkg | prebuilt-desktop (official Qt 6.10.3, `/MD` LLVM 22.1.2 via `-LlvmDir`) | prebuilt-cxx-mt (official LLVM 22.1.8, CLI + indexer `/MT`, no GUI) |
-|---|---:|---:|---:|
-| Dependencies | not measured: the LLVM 22.1.2 overlay port alone took 10,625 s from source (below); Qt adds more | Qt via aqtinstall 73 s; the `/MD` LLVM is the overlay port's package, built locally (11.8 GB installed, mostly `/Z7` debug info in the `.lib` files) | LLVM download 822 MB + unpacking 116 s |
-| Configure | | 24.6 s | 12.4 s |
-| Build | | 475.0 s | 170.8 s |
-| Disk, dependencies | | `.deps` + Qt 0.31 GB + LLVM 11.8 GB | `.deps` + LLVM 3.8 GB |
-| Disk, build directory | | 1.4 GB | 1.1 GB |
-| `app/` | | 228 MB | 217 MB (83 MB CLI and 81 MB indexer, each with LLVM linked in) |
+| | vcpkg | prebuilt-desktop (official Qt 6.10.3, `/MD` LLVM 22.1.8 from conda-forge) | prebuilt-desktop with `-LlvmDir` (`/MD` LLVM 22.1.2 of the overlay port) | prebuilt-cxx-mt (official LLVM 22.1.8, CLI + indexer `/MT`, no GUI) |
+|---|---:|---:|---:|---:|
+| Dependencies | not measured: the LLVM 22.1.2 overlay port alone took 10,625 s from source (below); Qt adds more | Qt via aqtinstall 73 s; LLVM: 13 conda-forge packages, 1.15 GB downloaded and unpacked in 150 s | Qt as before; the LLVM is built locally by vcpkg (10,625 s, 11.8 GB installed, mostly `/Z7` debug info in the `.lib` files) | LLVM download 822 MB + unpacking 116 s |
+| Configure | | 65.9 s | 24.6 s | 41.1 s |
+| Build | | 688.4 s | 475.0 s | 479 s |
+| Disk, dependencies | | `.deps` + Qt 0.31 GB + LLVM 5.8 GB (most of it executables the CMake exports require) | `.deps` + Qt 0.31 GB + LLVM 11.8 GB | `.deps` + LLVM 3.8 GB |
+| Disk, build directory | | 1.6 GB | 1.4 GB | 1.1 GB |
+| `app/` | | 381 MB (C++ plugin 124 MB, twice: in `app/` and `app/plugins/`) | 228 MB (C++ plugin 54 MB) | 217 MB (83 MB CLI and 81 MB indexer, each with LLVM linked in) |
 
 The `/MD` LLVM 22.1.2 (`vcpkg-overlay-ports/llvm`, triplet `x64-windows-release`) took 10,625 s
-to build, on the same machine while other builds were running. The `prebuilt-cxx-mt` times were
-also taken with that build running, so they are high.
+to build, on the same machine while other builds were running. The C++ plugin is larger on the
+conda-forge LLVM because that build has every LLVM target and `cmake/deps/llvm.cmake` links all
+of `LLVM_TARGETS_TO_BUILD`; the overlay port builds the host target only.
 
 The indexes are the same: with Clang 22, `tictactoe_cpp` gives 381 nodes / 819 edges / 0 errors
-with `prebuilt-desktop` (LLVM 22.1.2 `/MD`) and `prebuilt-cxx-mt` (LLVM 22.1.8 `/MT`), with
-identical nodes, edges and locations; `sqlite` gives 22,802 / 103,938 with `/MT`; `tutorial-py`
+with `prebuilt-desktop` (conda-forge 22.1.8 and overlay port 22.1.2, both `/MD`) and
+`prebuilt-cxx-mt` (official 22.1.8 `/MT`), with identical nodes, edges and locations; `sqlite` gives 22,802 / 103,938 with `/MT`; `tutorial-py`
 gives 103 / 394 / 0 with vcpkg and `prebuilt-embedded`. Compared with Clang 21 (384 / 822), the
 project's own symbols are identical; only Clang's builtin headers differ (see doc 43 §9).
 
