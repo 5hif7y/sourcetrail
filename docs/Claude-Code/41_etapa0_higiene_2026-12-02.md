@@ -209,6 +209,49 @@ base.
 No hay binarios ni bases `.srctrldb` rastreados. Los únicos `.jar` son datos de test de
 upstream.
 
+### 6.4 Decisiones y lo aplicado
+
+Decisiones del usuario sobre el §6:
+
+- adaptar los commits "adoptar" de petermost a nuestra arquitectura;
+- subir a LLVM/Clang 22 en la etapa 2;
+- mover lo histórico y borrar la basura. Hecho en `1a55100c`; ver `docs/historico/README.md`.
+
+**Rama `feat/petermost-sync`.** Lleva un commit por commit de origen, con autor Peter Most
+y la nota "Adapted from petermost/Sourcetrail <sha>". Sólo se tomó `src/`: el cambio de
+versión y la parte de build van a la etapa 2.
+
+| Commit nuestro | Origen | Adaptación |
+|---|---|---|
+| `ca72d6a3` | `a250b9c6` | se conserva nuestro `unregister()` idempotente (`eca6b558`); los métodos no puros son una segunda defensa |
+| `654849d3` | `f3eca942` | tal cual |
+| `842e6af3` | `aec5f6c7` | se conserva la excepción `proxy_dummy_file` |
+| `837e0c21` | `6ea217cf` | la CLI mantiene su logger de consola; sólo cambia el valor por defecto del log a archivo |
+| `53d92818` | `2db0bf3a` | tal cual |
+
+**Verificación.** `_build-md` (Release, VS 2026, LLVM 21.1.2 `/MD`): `sourcetrail_cli` y
+`sourcetrail_cxx_plugin` compilan sin errores (54 min, porque `MessageListenerBase.h` arrastra
+casi todo el core).
+
+- **tictactoe:** 384/822/0. Frente a la base del 19/10 (383/819), los **111 símbolos y todas
+  las aristas que no son de include son idénticos**. La diferencia (+1 archivo, +3
+  includes) viene de que MSVC pasó de 14.50 a 14.51, no del cambio.
+- **tutorial-py** con `--threads=1`: 103/394, igual que antes del cambio.
+- **`--refresh=updated` sin cambios** (tictactoe y tutorial-py): "Nothing to refresh, all
+  files are up-to-date", con los conteos intactos.
+
+**Hallazgo nuevo: el indexado paralelo de Python pierde aristas.** tutorial-py con
+`--threads=2` dio 248, 268 y 282 aristas en tres corridas, contra 394 en serie (103 nodos
+en todos los casos), o sea entre 28 % y 37 % de aristas de menos. Lo documentado ("263–283
+según la corrida", "0,2 % en matplotlib") lo subestimaba.
+
+- No lo causa esta rama: el binario anterior también daba 394 en serie, y el paralelo ya
+  variaba.
+- Sospecha: el merge de las bases por hilo (`foo_tmp_thread1.srctrldb`, fase 4 del
+  18/10) o el daemon E3.
+- Queda como pendiente de la etapa 3 (`IndexerTransport` y el shim de Python).
+- **Mientras tanto, la referencia se mide con `--threads=1`.**
+
 ## 7. Reglas de trabajo nuevas (fuera del repo)
 
 El `CLAUDE.md` del workspace (`D:\RE-estudiar\Sourcetrail\CLAUDE.md`) cambió en tres
