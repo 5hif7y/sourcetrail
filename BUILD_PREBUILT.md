@@ -56,10 +56,10 @@ Notes:
 - **Qt version.** The vcpkg port is at 6.11.2, but aqtinstall 3.3.0 (the newest release)
   cannot read the repository layout of Qt 6.11 yet, so the manifest pins 6.10.3, which
   satisfies the `>= 6.8.3` requirement.
-- **LLVM version.** The manifest may list several LLVM versions per platform; the one
-  marked `"default": true` is used unless `-LlvmVersion` (`--llvm-version`) names another.
-  The C++ indexer targets Clang 22 (`cmake/deps/llvm.cmake` accepts 22.1 <= LLVM < 23); the
-  21.1.8 entries are kept for comparison only.
+- **LLVM version.** The C++ indexer needs Clang 22 (`cmake/deps/llvm.cmake` accepts
+  22.1 <= LLVM < 23), so the manifest lists 22.1.8. It may list several LLVM versions per
+  platform: the one marked `"default": true` is used unless `-LlvmVersion`
+  (`--llvm-version`) names another.
 - **Qt checksums.** aqtinstall verifies every archive against the SHA-256 published by the
   Qt repository; the manifest has no hash of its own for Qt.
 

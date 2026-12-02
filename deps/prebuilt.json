@@ -198,40 +198,6 @@
 			"license": "Apache-2.0 WITH LLVM-exception",
 			"source": "Official LLVM release (GitHub llvm/llvm-project).",
 			"default": true
-		},
-		{
-			"name": "llvm",
-			"version": "21.1.8",
-			"platform": "windows-x64",
-			"profiles": [
-				"desktop"
-			],
-			"crt": "MT (static CRT): needs SOURCETRAIL_STATIC_CRT=ON, see BUILD_PREBUILT.md",
-			"kind": "tar.xz",
-			"strip": "clang+llvm-21.1.8-x86_64-pc-windows-msvc",
-			"url": "https://github.com/llvm/llvm-project/releases/download/llvmorg-21.1.8/clang+llvm-21.1.8-x86_64-pc-windows-msvc.tar.xz",
-			"sha256": "749d22f565fcd5718dbed06512572d0e5353b502c03fe1f7f17ee8b8aca21a47",
-			"license": "Apache-2.0 WITH LLVM-exception",
-			"source": "Official LLVM release (GitHub llvm/llvm-project).",
-			"default": false,
-			"note": "Kept for comparison; the C++ indexer code needs Clang 22 since the port of petermost 50ae8027, so 21.x no longer builds it."
-		},
-		{
-			"name": "llvm",
-			"version": "21.1.8",
-			"platform": "linux-x64",
-			"profiles": [
-				"desktop"
-			],
-			"crt": "glibc (dynamic)",
-			"kind": "tar.xz",
-			"strip": "LLVM-21.1.8-Linux-X64",
-			"url": "https://github.com/llvm/llvm-project/releases/download/llvmorg-21.1.8/LLVM-21.1.8-Linux-X64.tar.xz",
-			"sha256": "b3b7f2801d15d50736acea3c73982994d025b01c2f035b91ae3b49d1b575732b",
-			"license": "Apache-2.0 WITH LLVM-exception",
-			"source": "Official LLVM release (GitHub llvm/llvm-project).",
-			"default": false,
-			"note": "Kept for comparison; the C++ indexer code needs Clang 22 since the port of petermost 50ae8027, so 21.x no longer builds it."
 		}
 	]
 }
