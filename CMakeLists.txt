@@ -295,7 +295,11 @@ function(copyAppData configDir)
 		copyDirectory("bin/app/data/syntax_highlighting_rules/" "${appDir}/data/syntax_highlighting_rules/")
 		copyFile("bin/app/data/color_scheme_template.xml" "${appDir}/data/color_scheme_template.xml")
 		copyFile("bin/app/data/ProjectSettings_template.xml" "${appDir}/data/ProjectSettings_template.xml")
-		file(MAKE_DIRECTORY "${appDir}/user")
+		# A relative path would be created under the source directory (single-config
+		# generators pass configDir "."), so resolve it against the binary directory.
+		set(userDir "${appDir}/user")
+		resolveBinaryPath(userDir)
+		file(MAKE_DIRECTORY "${userDir}")
 		copyFile("bin/app/user/ApplicationSettings_template.xml" "${appDir}/user/ApplicationSettings_template.xml")
 	endif()
 
