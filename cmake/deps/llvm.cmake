@@ -2,8 +2,10 @@
 #
 # vcpkg:    the LLVM overlay port (vcpkg-overlay-ports/llvm, /MD on Windows).
 # system:   a system LLVM, or any tree passed with -DClang_DIR/-DLLVM_DIR.
-# prebuilt: the official LLVM release unpacked by scripts/deps/fetch-prebuilt
-#           (Clang_DIR/LLVM_DIR and SOURCETRAIL_LLVM_CRT come from .deps/deps.cmake).
+# prebuilt: the LLVM unpacked by scripts/deps/fetch-prebuilt (Clang_DIR/LLVM_DIR,
+#           SOURCETRAIL_LLVM_CRT and SOURCETRAIL_LLVM_RUNTIME_DLLS come from
+#           .deps/deps.cmake): the official release, or on Windows for /MD the
+#           conda-forge build of the same release (profile desktop).
 #
 # The official Windows release is built with the static CRT (/MT). Mixing it into
 # the /MD build links, but crashes at run time (BUILD_WINDOWS.md), so a prebuilt
@@ -14,12 +16,12 @@ if (WIN32 AND SOURCETRAIL_DEPS STREQUAL "prebuilt" AND SOURCETRAIL_LLVM_CRT STRE
 	message(FATAL_ERROR
 		"The LLVM in '${Clang_DIR}' uses the static CRT (/MT), the rest of this build uses /MD.\n"
 		"Either configure with -DSOURCETRAIL_STATIC_CRT=ON (CLI and indexer only, no GUI), "
-		"or point Clang_DIR/LLVM_DIR at an /MD LLVM (the vcpkg overlay port, or the fork's llvm-md release).")
+		"or fetch the /MD LLVM with 'fetch-prebuilt.ps1 -Profile desktop' (conda-forge), or point Clang_DIR/LLVM_DIR at another /MD LLVM such as the vcpkg overlay port's.")
 endif()
 if (WIN32 AND SOURCETRAIL_STATIC_CRT AND SOURCETRAIL_LLVM_CRT STREQUAL "MD")
 	message(FATAL_ERROR
 		"SOURCETRAIL_STATIC_CRT=ON builds /MT executables, but the LLVM in '${Clang_DIR}' uses /MD. "
-		"Use the official LLVM release (rerun fetch-prebuilt without -LlvmDir).")
+		"Use the official LLVM release: 'fetch-prebuilt.ps1 -Profile cxx-mt'.")
 endif()
 
 # Map non-standard build configurations to Release for LLVM/Clang imported targets.
@@ -70,10 +72,16 @@ if (WIN32 AND NOT "${CMAKE_MSVC_RUNTIME_LIBRARY}" STREQUAL "${sourcetrailMsvcRun
 		message(FATAL_ERROR
 			"The LLVM in '${LLVM_DIR}' was built with the static CRT (CMAKE_MSVC_RUNTIME_LIBRARY=${sourcetrailLlvmRuntime}), "
 			"the rest of this build uses /MD. Configure with -DSOURCETRAIL_STATIC_CRT=ON (CLI and indexer only), "
-			"or use an /MD LLVM (the vcpkg overlay port, or the fork's llvm-md package).")
+			"or use an /MD LLVM ('fetch-prebuilt.ps1 -Profile desktop', or the vcpkg overlay port).")
 	endif()
 endif()
 message(STATUS "Found LLVM: ${LLVM_VERSION}")
+
+# DLLs the LLVM itself links against (zlib and zstd of the conda-forge build):
+# copy them next to the executables like the ICU DLLs.
+if (WIN32 AND SOURCETRAIL_LLVM_RUNTIME_DLLS)
+	set_property(GLOBAL APPEND PROPERTY SOURCETRAIL_RUNTIME_DLLS ${SOURCETRAIL_LLVM_RUNTIME_DLLS})
+endif()
 
 # The official Windows release exports LLVMDebugInfoPDB with the absolute path of
 # diaguids.lib on its own build machine (VS 2019 Professional). Point it at the
