@@ -132,10 +132,11 @@ With `BUILD_GUI=ON` the GUI is also available:
 ### 6. Python indexing
 
 The Python source group needs `jedi`, `parso` and `numbat` available to the `python`
-executable used to run the indexer:
+executable used to run the indexer. Install the pinned versions; numbat 0.2.x is not
+compatible and makes Python indexing produce no nodes:
 
 ```cmd
-python -m pip install jedi parso numbat
+python -m pip install -r bin\app\data\python\SourcetrailPythonIndexer\requirements.txt
 ```
 
 The indexer is deployed to `app/data/python/SourcetrailPythonIndexer` and is found

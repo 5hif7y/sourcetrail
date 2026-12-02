@@ -79,6 +79,8 @@ indexing. For very small images, pre-index on a desktop and ship the `.srctrldb`
 ## Notes
 
 - The Python indexer needs `jedi`, `parso` and `numbat` in the `python` environment used
-  to run it.
+  to run it. Install the pinned versions from
+  `bin/app/data/python/SourcetrailPythonIndexer/requirements.txt` (numbat 0.2.x is not
+  compatible).
 - The C++ indexer needs LLVM and is only recommended on larger machines.
 - The Java indexer needs a JDK; its heap is capped automatically.

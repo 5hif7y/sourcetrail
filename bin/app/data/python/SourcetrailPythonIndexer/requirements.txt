@@ -1,4 +1,6 @@
-parso==0.7.0
-jedi==0.17.2
-pyinstaller==3.6
-numbat
+# Runtime dependencies of the Python indexer.
+# numbat 0.2.x writes a `hover_display` column that the Sourcetrail v25 schema does not
+# have, so indexing silently produces no nodes: keep numbat at 0.1.0.
+parso==0.8.7
+jedi==0.20.0
+numbat==0.1.0
