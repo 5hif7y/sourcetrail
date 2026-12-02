@@ -168,19 +168,24 @@ from an empty build directory:
 
 **Desktop profile** (GUI, C++ and Java plugins, no unit tests):
 
-| | vcpkg | prebuilt-desktop (official Qt 6.10.3, `/MD` LLVM 21.1.2 via `-LlvmDir`) | prebuilt-cxx-mt (official LLVM 21.1.8, CLI + indexer `/MT`, no GUI) |
+| | vcpkg | prebuilt-desktop (official Qt 6.10.3, `/MD` LLVM 22.1.2 via `-LlvmDir`) | prebuilt-cxx-mt (official LLVM 22.1.8, CLI + indexer `/MT`, no GUI) |
 |---|---:|---:|---:|
-| Dependencies | not measured in this session: Qt and LLVM from source take hours cold; earlier measurement with a warm cache: 26.7 min for the whole desktop build | Qt via aqtinstall 73 s; the `/MD` LLVM is a local vcpkg package (12 GB unpacked) | LLVM download ~1 min (943 MB) + unpacking 444 s |
-| Configure | | 16.0 s | 12.7 s |
-| Build | | 481.1 s | 189.3 s |
-| Disk, dependencies | | `.deps` + Qt 0.31 GB + LLVM 12 GB | `.deps` + LLVM 3.9 GB |
-| Disk, build directory | | 1.4 GB | 1.0 GB |
-| `app/` | | 226 MB | 210 MB (82 MB CLI and 81 MB indexer, each with LLVM linked in) |
+| Dependencies | not measured: the LLVM 22.1.2 overlay port alone took 10,625 s from source (below); Qt adds more | Qt via aqtinstall 73 s; the `/MD` LLVM is the overlay port's package, built locally (11.8 GB installed, mostly `/Z7` debug info in the `.lib` files) | LLVM download 822 MB + unpacking 116 s |
+| Configure | | 24.6 s | 12.4 s |
+| Build | | 475.0 s | 170.8 s |
+| Disk, dependencies | | `.deps` + Qt 0.31 GB + LLVM 11.8 GB | `.deps` + LLVM 3.8 GB |
+| Disk, build directory | | 1.4 GB | 1.1 GB |
+| `app/` | | 228 MB | 217 MB (83 MB CLI and 81 MB indexer, each with LLVM linked in) |
 
-The indexes are the same: `tictactoe_cpp` gives 384 nodes / 822 edges / 0 errors with the vcpkg
-`/MD` build, `prebuilt-desktop` and `prebuilt-cxx-mt`, with identical nodes, edges and locations;
-`sqlite` gives 22,808 / 103,944 with both `/MT` and `/MD`; `tutorial-py` gives 103 / 394 / 0 with
-vcpkg and `prebuilt-embedded`.
+The `/MD` LLVM 22.1.2 (`vcpkg-overlay-ports/llvm`, triplet `x64-windows-release`) took 10,625 s
+to build, on the same machine while other builds were running. The `prebuilt-cxx-mt` times were
+also taken with that build running, so they are high.
+
+The indexes are the same: with Clang 22, `tictactoe_cpp` gives 381 nodes / 819 edges / 0 errors
+with `prebuilt-desktop` (LLVM 22.1.2 `/MD`) and `prebuilt-cxx-mt` (LLVM 22.1.8 `/MT`), with
+identical nodes, edges and locations; `sqlite` gives 22,802 / 103,938 with `/MT`; `tutorial-py`
+gives 103 / 394 / 0 with vcpkg and `prebuilt-embedded`. Compared with Clang 21 (384 / 822), the
+project's own symbols are identical; only Clang's builtin headers differ (see doc 43 §9).
 
 ## Coding Standards
 

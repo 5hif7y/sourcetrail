@@ -15,7 +15,7 @@ This tree turns Sourcetrail into a **modular indexing engine**:
 
   | Language | Indexer |
   |---|---|
-  | C, C++ | Clang/LLVM 21 plugin (`cxx` feature) |
+  | C, C++ | Clang/LLVM 22 plugin (`cxx` feature) |
   | Java | Eclipse JDT through JNI |
   | Python | `SourcetrailPythonIndexer` (jedi, parso, numbat) |
   | Odin | native indexer written in Odin (`src/odin_indexer`) |
