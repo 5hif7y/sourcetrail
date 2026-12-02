@@ -36,20 +36,6 @@ else()
 	set(isVcpkgBuild FALSE)
 endif()
 
-if (isVcpkgBuild)
-	set(VCPKG_INSTALL_OPTIONS
-		# Don't print package usages:
-		--no-print-usage
-
-		# Prevent rebuilding after a compiler update:		
-		--x-abi-tools-use-exact-versions
-		
-		# Clean everything except sources:
-		#--clean-downloads-after-build
-		#--clean-packages-after-build
-	)
-endif()
-
 ###############################################################################
 # Build options
 ###############################################################################
@@ -582,7 +568,7 @@ endif()
 
 if (BUILD_UNIT_TESTS_PACKAGE)
 	set(CATCH2_MIN_VERSION 3.7)
-	set(CATCH2_MAX_VERSION 3.16)
+	set(CATCH2_MAX_VERSION 3.17)
 
 	find_package(Catch2 CONFIG REQUIRED)
 	message(STATUS "Found Catch2 ${Catch2_VERSION}")
