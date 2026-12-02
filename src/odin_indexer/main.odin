@@ -1378,6 +1378,12 @@ parse_proc :: proc(p: ^Parser, full: string, name: Token) {
 		scope_tok = peek(p)
 		has_scope = true
 		body = skip_balanced(p, "{", "}")
+		// The scope runs from the name to the closing brace, which is the last
+		// token skip_balanced consumed (or the last one before Eof when the
+		// body is unbalanced). Only its end is stored.
+		if p.index > 0 {
+			scope_tok = p.tokens[p.index - 1]
+		}
 	}
 	append(&p.file.decls, Decl{name = full, kind = .FUNCTION, tok = name, scope = scope_tok, has_scope = has_scope})
 	if p.full && len(body) > 0 {
