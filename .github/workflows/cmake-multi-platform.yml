@@ -167,7 +167,7 @@ jobs:
         uses: lukka/run-vcpkg@v11
         with:
           vcpkgJsonGlob: 'vcpkg.json'
-          vcpkgGitCommitId: '2475cc332a47b3a63bb3de58293bdab7726613ca'
+          vcpkgGitCommitId: '469a0504e4a6ebf6173d1c0f51a7fa34c382fd43'
 
       - name: Configure
         shell: bash
