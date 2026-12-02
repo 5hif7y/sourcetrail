@@ -1,4 +1,14 @@
-add_library(Sourcetrail_lib_cxx SHARED
+# The C++ plugin is a DLL loaded from app/plugins, except with SOURCETRAIL_STATIC_CRT:
+# then it is linked into sourcetrail_cli and sourcetrail_indexer, which register it
+# directly (registerCxxPluginStatic), so no CRT object crosses a module boundary.
+if(SOURCETRAIL_STATIC_CRT)
+	set(sourcetrailCxxPluginType STATIC)
+else()
+	set(sourcetrailCxxPluginType SHARED)
+endif()
+
+add_library(Sourcetrail_lib_cxx ${sourcetrailCxxPluginType}
+	CxxPluginStatic.h
 	PluginInit.cpp
 	DebugStubs.cpp
 	data/indexer/CxxIndexerCommandProvider.cpp
@@ -176,8 +186,12 @@ set_target_properties(Sourcetrail_lib_cxx PROPERTIES
 	RUNTIME_OUTPUT_DIRECTORY_RELEASE "${CMAKE_BINARY_DIR}/Release/app"
 )
 
-add_custom_command(TARGET Sourcetrail_lib_cxx POST_BUILD
-	COMMAND ${CMAKE_COMMAND} -E copy_if_different
-	$<TARGET_FILE:Sourcetrail_lib_cxx>
-	$<TARGET_FILE_DIR:Sourcetrail_lib_cxx>/plugins/$<TARGET_FILE_NAME:Sourcetrail_lib_cxx>
-)
+if(SOURCETRAIL_STATIC_CRT)
+	target_compile_definitions(Sourcetrail_lib_cxx PUBLIC SOURCETRAIL_CXX_PLUGIN_STATIC=1)
+else()
+	add_custom_command(TARGET Sourcetrail_lib_cxx POST_BUILD
+		COMMAND ${CMAKE_COMMAND} -E copy_if_different
+		$<TARGET_FILE:Sourcetrail_lib_cxx>
+		$<TARGET_FILE_DIR:Sourcetrail_lib_cxx>/plugins/$<TARGET_FILE_NAME:Sourcetrail_lib_cxx>
+	)
+endif()

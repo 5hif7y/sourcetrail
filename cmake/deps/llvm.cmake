@@ -40,8 +40,47 @@ if (isVcpkgBuild AND (NOT DEFINED Clang_DIR OR Clang_DIR STREQUAL SOURCETRAIL_VC
 	set(SOURCETRAIL_VCPKG_CLANG_DIR "${Clang_DIR}" CACHE INTERNAL "Clang_DIR as set from the vcpkg tree")
 endif()
 
+# The official Windows release's LLVMConfig.cmake does set(CMAKE_MSVC_RUNTIME_LIBRARY
+# MultiThreaded). That normal variable leaks into this scope and would turn every
+# target created afterwards (the C++ plugin, the indexer, the CLI) into /MT, so
+# remember the build's own setting, compare and restore it.
+set(sourcetrailMsvcRuntimeBeforeLlvm "${CMAKE_MSVC_RUNTIME_LIBRARY}")
 find_package(Clang CONFIG REQUIRED) # Minimum version and/or version range xx...<yy doesn't work.
-message(STATUS "Found LLVM: ${LLVM_VERSION}") # ${LLVM_INSTALL_PREFIX} ${CLANG_INSTALL_PREFIX}")
+if (WIN32 AND NOT "${CMAKE_MSVC_RUNTIME_LIBRARY}" STREQUAL "${sourcetrailMsvcRuntimeBeforeLlvm}")
+	set(sourcetrailLlvmRuntime "${CMAKE_MSVC_RUNTIME_LIBRARY}")
+	set(CMAKE_MSVC_RUNTIME_LIBRARY "${sourcetrailMsvcRuntimeBeforeLlvm}")
+	if (sourcetrailLlvmRuntime MATCHES "^MultiThreaded(Debug)?$" AND NOT SOURCETRAIL_STATIC_CRT)
+		message(FATAL_ERROR
+			"The LLVM in '${LLVM_DIR}' was built with the static CRT (CMAKE_MSVC_RUNTIME_LIBRARY=${sourcetrailLlvmRuntime}), "
+			"the rest of this build uses /MD. Configure with -DSOURCETRAIL_STATIC_CRT=ON (CLI and indexer only), "
+			"or use an /MD LLVM (the vcpkg overlay port, or the fork's llvm-md package).")
+	endif()
+endif()
+message(STATUS "Found LLVM: ${LLVM_VERSION}")
+
+# The official Windows release exports LLVMDebugInfoPDB with the absolute path of
+# diaguids.lib on its own build machine (VS 2019 Professional). Point it at the
+# DIA SDK of the Visual Studio that compiles this build.
+if (MSVC AND TARGET LLVMDebugInfoPDB)
+	get_target_property(sourcetrailPdbLinks LLVMDebugInfoPDB INTERFACE_LINK_LIBRARIES)
+	set(sourcetrailPdbLinksFixed)
+	foreach (link IN LISTS sourcetrailPdbLinks)
+		if (link MATCHES "diaguids\\.lib$" AND NOT EXISTS "${link}")
+			# cl.exe lives in <VS>/VC/Tools/MSVC/<version>/bin/Host<arch>/<arch>/.
+			cmake_path(GET CMAKE_CXX_COMPILER PARENT_PATH vsDir)
+			foreach (i RANGE 6)
+				cmake_path(GET vsDir PARENT_PATH vsDir)
+			endforeach()
+			set(link "${vsDir}/DIA SDK/lib/amd64/diaguids.lib")
+			if (NOT EXISTS "${link}")
+				message(FATAL_ERROR "LLVMDebugInfoPDB needs diaguids.lib, not found at '${link}'. Install the DIA SDK with Visual Studio.")
+			endif()
+			message(STATUS "Using the local DIA SDK for LLVMDebugInfoPDB: ${link}")
+		endif()
+		list(APPEND sourcetrailPdbLinksFixed "${link}")
+	endforeach()
+	set_target_properties(LLVMDebugInfoPDB PROPERTIES INTERFACE_LINK_LIBRARIES "${sourcetrailPdbLinksFixed}")
+endif() # ${LLVM_INSTALL_PREFIX} ${CLANG_INSTALL_PREFIX}")
 checkVersionRange("Clang" ${LLVM_VERSION} ${CLANG_MIN_VERSION} ${CLANG_MAX_VERSION})
 
 add_library(External_lib_clang INTERFACE)

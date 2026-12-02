@@ -70,8 +70,26 @@ option(SOURCETRAIL_EMBEDDED "Optimize for size (embedded profile)" ON)
 
 option(SOURCETRAIL_SHARED_CORE "Build core as shared library for plugin architecture" OFF)
 
-# The language plugins are DLLs loaded at runtime, so they need the shared core.
-if (BUILD_CXX_LANGUAGE_PACKAGE OR BUILD_JAVA_LANGUAGE_PACKAGE)
+# Windows only: link the MSVC runtime statically (/MT). This is what the official
+# LLVM release for Windows uses. Every module of a process must share one CRT, so
+# this builds the CLI and the C++ indexer as self-contained /MT executables, with
+# the C++ plugin linked in statically instead of loaded as a DLL. Qt and the Java
+# plugin are /MD DLLs, so the GUI and Java are not available in this mode.
+option(SOURCETRAIL_STATIC_CRT "Windows: static MSVC runtime (/MT); CLI and C++ indexer only" OFF)
+
+if (SOURCETRAIL_STATIC_CRT)
+	if (NOT WIN32)
+		message(FATAL_ERROR "SOURCETRAIL_STATIC_CRT only applies to Windows.")
+	endif()
+	if (BUILD_GUI OR BUILD_JAVA_LANGUAGE_PACKAGE OR BUILD_UNIT_TESTS_PACKAGE)
+		message(FATAL_ERROR "SOURCETRAIL_STATIC_CRT=ON builds the CLI and the C++ indexer only: "
+			"turn BUILD_GUI, BUILD_JAVA_LANGUAGE_PACKAGE and BUILD_UNIT_TESTS_PACKAGE off.")
+	endif()
+	set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+	# The C++ plugin is linked into the executables, so the core stays static.
+	set(SOURCETRAIL_SHARED_CORE OFF CACHE BOOL "Build core as shared library for plugin architecture" FORCE)
+elseif (BUILD_CXX_LANGUAGE_PACKAGE OR BUILD_JAVA_LANGUAGE_PACKAGE)
+	# The language plugins are DLLs loaded at runtime, so they need the shared core.
 	set(SOURCETRAIL_SHARED_CORE ON CACHE BOOL "Build core as shared library for plugin architecture" FORCE)
 endif()
 

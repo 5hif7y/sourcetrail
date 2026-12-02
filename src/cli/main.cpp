@@ -19,6 +19,9 @@
 #include "OdinPlugin.h"
 #include "ScipPlugin.h"
 #include "PluginManager.h"
+#if SOURCETRAIL_CXX_PLUGIN_STATIC
+#	include "CxxPluginStatic.h"
+#endif
 #include <boost/dll.hpp>
 #include "AppPath.h"
 #include "UserPaths.h"
@@ -168,6 +171,10 @@ int main(int argc, char* argv[])
 	ApplicationSettingsPrefiller::prefillPaths(appSettings.get());
 	
 	PluginManager::getInstance()->loadPlugins(FilePath(boost::dll::program_location().parent_path().string()).concatenate("plugins").str());
+
+#if SOURCETRAIL_CXX_PLUGIN_STATIC
+	registerCxxPluginStatic();
+#endif
 	
 	// Add default custom source group (others were CXX/Java, can add them later)
 	SourceGroupFactory::getInstance()->addModule(std::make_shared<SourceGroupFactoryModuleCustom>());
