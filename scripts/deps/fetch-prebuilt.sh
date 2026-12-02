@@ -114,12 +114,14 @@ build_boost() { # source-archive destination
 	rm -rf "$src" && mkdir -p "$src"
 	(cd "$src" && cmake -E tar xf "$archive")
 	local root; root="$(find "$src" -mindepth 1 -maxdepth 1 -type d | head -n1)"
+	# cxxstd=17: the ICU 75+ headers need C++17, or b2's has_icu check fails and
+	# Boost.Locale is silently built without ICU.
 	(
 		cd "$root"
 		./bootstrap.sh --with-libraries=date_time,filesystem,locale,program_options,system >/dev/null
 		./b2 -j"$(nproc)" -d0 --prefix="$dest" \
 			variant=release link=static runtime-link=shared threading=multi \
-			cxxflags=-fPIC cflags=-fPIC \
+			cxxflags=-fPIC cflags=-fPIC cxxstd=17 \
 			boost.locale.icu=on -sICU_PATH="$icu" \
 			install
 	)
