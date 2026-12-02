@@ -21,6 +21,7 @@ indexer itself does not.
 | Test | What it checks |
 |---|---|
 | Sample batch vs per-file | The 3-file sample produces the same node and edge sets when indexed in one process and when each file is indexed separately into the same database. |
+| Inclusive ranges | Exact token and scope locations in the sample (`main` is `6:1-6:4`, a procedure scope ends on its `}`); every token location covers exactly the symbol's name (`--tokens-match-names`) and every scope ends on a closing brace (`--scopes-close-braces`). |
 | Member chains | `g.x`, `f.p.y` resolve to the declared `g` / `f` symbols instead of inventing `g.x`, `f.p`, `f.p.y`. |
 | Unresolved references | They are absent by default and become one `unsolved symbol` node with `--unsolved`. |
 | Attributes/directives/foreign | `@private`, `#force_inline`, `foreign libc { ... --- }`, struct `where` and generics keep their declarations. |
