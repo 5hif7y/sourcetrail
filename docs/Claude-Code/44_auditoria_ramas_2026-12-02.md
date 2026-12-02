@@ -93,3 +93,26 @@ fuera de lo que cada rama ya probó: no hubo conflictos ni resoluciones manuales
 2. Borrar las ramas remotas mergeadas u obsoletas de §1 (`feat/build-prebuilt` incluida,
    y `docs/etapa1-pendientes` por el reporte).
 3. Con permiso del usuario: adelantar `master` a `modernized`.
+
+## 8. Auditoría final antes de borrar y ejecución (02/12)
+
+Antes de borrar se verificó rama por rama que no quedara nada sólo en ella:
+
+- **Ya mergeadas** (`feat/ABI-writer-v2`, `feat/SCIP2Sourcetrail`, `feat/SCIP-Rust-CSharp`,
+  `feat/petermost-sync`, `fix/skill-wsl-paths`): ningún commit fuera de `modernized`
+  (`git cherry` sin `+`). Tienen 25 archivos que hoy no existen, y los 25 los sacó a
+  propósito la etapa 0: 24 la limpieza `1a55100c` (movidos a `docs/historico/` o a
+  `bindings/python/examples/`, o borrados por basura o por Graphify) y `.github/FUNDING.yml`
+  el README nuevo `ba7c702f`. No se perdió ningún feature.
+- **Pila `fix/scip-*`, `fix/odin-end-col` y `audit/cxx-dtor-cfg`**: son ancestros de la
+  integración.
+- **`feat/build-prebuilt`**: sus 20 commits son equivalentes en parche a los de `-rebased`.
+- **`feat/build-prebuilt-rebased`**: sumó `3ceead87` (sólo doc 43) después del CI; se
+  mergeó otra vez en la integración. Sin cambios de código respecto del run en verde.
+- **`docs/etapa1-pendientes`**: los 4 commits del doc 42 están (cherry-pick). Lo único que
+  falta es `aac80ae9`, el reporte de Odin, que queda fuera a propósito; la copia local en
+  `D:\RE-estudiar\Sourcetraileportes-externos\` es idéntica byte a byte.
+
+Ejecución: `modernized` avanzó por fast-forward a la integración y se borraron las ramas
+remotas de arriba y `integration/2026-12-02`. Quedan `master` (pendiente de permiso) y
+`modernized`.
