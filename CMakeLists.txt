@@ -115,15 +115,15 @@ endif()
 
 project(Sourcetrail VERSION 2026.6.30 HOMEPAGE_URL "http://sourcetrail.de")
 
+# Prohibit in-source-builds:
+
+if (CMAKE_BINARY_DIR STREQUAL CMAKE_SOURCE_DIR)
+	message(FATAL_ERROR "In-source-builds are not supported!")
+endif()
+
 include(cmake/Sourcetrail.cmake)
 
 configureFile(cmake/productVersion.h.in src/lib/productVersion.h)
-
-# Prohibit in-source-builds:
-
-if (${CMAKE_BINARY_DIR} STREQUAL ${CMAKE_SOURCE_DIR})
-	message(FATAL_ERROR "In-source-builds are not supported!")
-endif()
 
 # Set default build type to 'Release':
 
