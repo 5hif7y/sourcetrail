@@ -2,7 +2,7 @@ import sys
 import os
 
 # Add bindings folder to path so we can import sourcetrail
-sys.path.append(os.path.join(os.path.dirname(__file__), 'bindings', 'python'))
+sys.path.append(os.path.join(os.path.dirname(__file__), '..'))
 
 import sourcetrail
 
