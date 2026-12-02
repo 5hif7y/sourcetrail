@@ -291,10 +291,13 @@ de noviembre). Después: rust-analyzer 1.99.1 y el convertidor de esta etapa.
 
 | Repo | Archivos | Antes | Después | Herencia | Override | Errores | Tiempo de la CLI |
 |---|---:|---|---|---|---|---|---:|
-| ripgrep | 102 | 7.045 / 40.440 | **7.083 / 40.618** | 130 → **233** | 862 → 862 | 2 → 2 | 59 s (con rust-analyzer) |
-| texturecraft | 402 | 15.617 / 126.906 | **15.651 / 127.122** | 7 → **69** | 12 → 12 | 5 → 5 | 536 s (con rust-analyzer) |
-| cadcraft | 977 | 29.448 / 339.105 | **29.670 / 341.389** | 176 → **300** | 691 → 691 | 5 → 5 | 545 s (con rust-analyzer) |
+| ripgrep | 102 | 7.045 / 40.440 | **7.083 / 40.618** | 130 → **233** | 862 → 862 | ? → 2 | 59 s (con rust-analyzer) |
+| texturecraft | 402 | 15.617 / 126.906 | **15.651 / 127.122** | 7 → **69** | 12 → 12 | ? → 5 | 536 s (con rust-analyzer) |
+| cadcraft | 977 | 29.448 / 339.105 | **29.670 / 341.389** | 176 → **300** | 691 → 691 | ? → 5 | 545 s (con rust-analyzer) |
 | vectorcraft | 2.135 | 61.176 / 644.317 (**sin tests**) | **88.054 / 1.266.089 (con tests)** | 96 → **479** | 632 → **730** | **680 → 15** | 321 s (índice de 1.99.1 ya generado) |
+
+"?": las bases viejas tenían 1 mensaje de error distinto cada una, pero no se contaron sus
+ubicaciones antes de sobrescribirlas. El 680 de vectorcraft es de las notas del 09/11.
 
 **Lectura de la tabla:**
 
