@@ -1,12 +1,15 @@
 {
-	"$comment": "Official releases used by SOURCETRAIL_DEPS=prebuilt. scripts/deps/fetch-prebuilt.{ps1,sh} download each entry of the requested platform and profile into .deps/<platform>/, check the SHA-256 and write .deps/deps.cmake. Versions follow the ports pinned by the vcpkg checkout used for the complete build (Boost 1.92.0, ICU 78.3, SQLite 3.53.4, nlohmann-json 3.12.0, LLVM 21.x). Qt is 6.10.3 instead of the 6.11.2 of the vcpkg port: aqtinstall 3.3.0, the newest release, cannot read the repository layout of Qt 6.11 yet.",
+	"$comment": "Official releases used by SOURCETRAIL_DEPS=prebuilt. scripts/deps/fetch-prebuilt.{ps1,sh} download each entry of the requested platform and profile into .deps/<platform>/, check the SHA-256 and write .deps/deps.cmake. Versions follow the ports pinned by the vcpkg checkout used for the complete build (Boost 1.92.0, ICU 78.3, SQLite 3.53.4, nlohmann-json 3.12.0, LLVM 21.x). Qt is 6.10.3 instead of the 6.11.2 of the vcpkg port: aqtinstall 3.3.0, the newest release, cannot read the repository layout of Qt 6.11 yet. Several entries of one package and platform are allowed: the scripts take the one with \"default\": true unless -LlvmVersion / --llvm-version (LLVM) names another version.",
 	"schema": 1,
 	"packages": [
 		{
 			"name": "boost",
 			"version": "1.92.0",
 			"platform": "windows-x64",
-			"profiles": ["embedded", "desktop"],
+			"profiles": [
+				"embedded",
+				"desktop"
+			],
 			"crt": "MD and MT (static and shared libraries for both)",
 			"compiler": "msvc-14.3 (VS 2022; links with VS 2026 / 14.5)",
 			"kind": "inno-installer",
@@ -19,7 +22,10 @@
 			"name": "boost",
 			"version": "1.92.0",
 			"platform": "linux-x64",
-			"profiles": ["embedded", "desktop"],
+			"profiles": [
+				"embedded",
+				"desktop"
+			],
 			"crt": "glibc (dynamic)",
 			"kind": "boost-source",
 			"url": "https://archives.boost.io/release/1.92.0/source/boost_1_92_0.tar.gz",
@@ -31,7 +37,10 @@
 			"name": "icu",
 			"version": "78.3",
 			"platform": "windows-x64",
-			"profiles": ["embedded", "desktop"],
+			"profiles": [
+				"embedded",
+				"desktop"
+			],
 			"crt": "MD (DLLs with a C API; usable from /MT executables)",
 			"kind": "zip",
 			"url": "https://github.com/unicode-org/icu/releases/download/release-78.3/icu4c-78.3-Win64-MSVC2022.zip",
@@ -43,7 +52,10 @@
 			"name": "icu",
 			"version": "78.3",
 			"platform": "linux-x64",
-			"profiles": ["embedded", "desktop"],
+			"profiles": [
+				"embedded",
+				"desktop"
+			],
 			"crt": "glibc (dynamic)",
 			"kind": "tar.gz",
 			"strip": "icu/usr/local",
@@ -56,7 +68,10 @@
 			"name": "sqlite",
 			"version": "3.53.4",
 			"platform": "any",
-			"profiles": ["embedded", "desktop"],
+			"profiles": [
+				"embedded",
+				"desktop"
+			],
 			"crt": "compiled in the tree (follows the build)",
 			"kind": "zip",
 			"strip": "sqlite-amalgamation-3530400",
@@ -69,7 +84,10 @@
 			"name": "tinyxml",
 			"version": "2.6.2",
 			"platform": "any",
-			"profiles": ["embedded", "desktop"],
+			"profiles": [
+				"embedded",
+				"desktop"
+			],
 			"crt": "compiled in the tree (follows the build)",
 			"kind": "zip",
 			"strip": "tinyxml",
@@ -82,7 +100,10 @@
 			"name": "nlohmann-json",
 			"version": "3.12.0",
 			"platform": "any",
-			"profiles": ["embedded", "desktop"],
+			"profiles": [
+				"embedded",
+				"desktop"
+			],
 			"crt": "header-only",
 			"kind": "file",
 			"dest": "include/nlohmann/json.hpp",
@@ -95,10 +116,23 @@
 			"name": "qt",
 			"version": "6.10.3",
 			"platform": "windows-x64",
-			"profiles": ["desktop"],
+			"profiles": [
+				"desktop"
+			],
 			"crt": "MD (DLLs)",
 			"kind": "aqt",
-			"aqt": { "host": "windows", "target": "desktop", "arch": "win64_msvc2022_64", "archives": ["qtbase", "qtsvg"], "modules": ["qtimageformats"] },
+			"aqt": {
+				"host": "windows",
+				"target": "desktop",
+				"arch": "win64_msvc2022_64",
+				"archives": [
+					"qtbase",
+					"qtsvg"
+				],
+				"modules": [
+					"qtimageformats"
+				]
+			},
 			"url": "https://download.qt.io/online/qtsdkrepository/",
 			"sha256": null,
 			"verify": "aqtinstall checks every archive against the SHA-256 that the Qt repository publishes next to it.",
@@ -109,10 +143,24 @@
 			"name": "qt",
 			"version": "6.10.3",
 			"platform": "linux-x64",
-			"profiles": ["desktop"],
+			"profiles": [
+				"desktop"
+			],
 			"crt": "glibc (dynamic)",
 			"kind": "aqt",
-			"aqt": { "host": "linux", "target": "desktop", "arch": "linux_gcc_64", "archives": ["qtbase", "qtsvg", "icu"], "modules": ["qtimageformats"] },
+			"aqt": {
+				"host": "linux",
+				"target": "desktop",
+				"arch": "linux_gcc_64",
+				"archives": [
+					"qtbase",
+					"qtsvg",
+					"icu"
+				],
+				"modules": [
+					"qtimageformats"
+				]
+			},
 			"url": "https://download.qt.io/online/qtsdkrepository/",
 			"sha256": null,
 			"verify": "aqtinstall checks every archive against the SHA-256 that the Qt repository publishes next to it.",
@@ -121,29 +169,69 @@
 		},
 		{
 			"name": "llvm",
+			"version": "22.1.8",
+			"platform": "windows-x64",
+			"profiles": [
+				"desktop"
+			],
+			"crt": "MT (static CRT): needs SOURCETRAIL_STATIC_CRT=ON, see BUILD_PREBUILT.md",
+			"kind": "tar.xz",
+			"strip": "clang+llvm-22.1.8-x86_64-pc-windows-msvc",
+			"url": "https://github.com/llvm/llvm-project/releases/download/llvmorg-22.1.8/clang+llvm-22.1.8-x86_64-pc-windows-msvc.tar.xz",
+			"sha256": "d96c2cc1736f4eb7fa43cb9bbdf56d93551a9ae0a9aadb9c99c3c3b2b712a234",
+			"license": "Apache-2.0 WITH LLVM-exception",
+			"source": "Official LLVM release (GitHub llvm/llvm-project).",
+			"default": true
+		},
+		{
+			"name": "llvm",
+			"version": "22.1.8",
+			"platform": "linux-x64",
+			"profiles": [
+				"desktop"
+			],
+			"crt": "glibc (dynamic)",
+			"kind": "tar.xz",
+			"strip": "LLVM-22.1.8-Linux-X64",
+			"url": "https://github.com/llvm/llvm-project/releases/download/llvmorg-22.1.8/LLVM-22.1.8-Linux-X64.tar.xz",
+			"sha256": "df0e1ecf16caf3489a272a5eea4eec9b0d82878f6477fa309504f918a0006384",
+			"license": "Apache-2.0 WITH LLVM-exception",
+			"source": "Official LLVM release (GitHub llvm/llvm-project).",
+			"default": true
+		},
+		{
+			"name": "llvm",
 			"version": "21.1.8",
 			"platform": "windows-x64",
-			"profiles": ["desktop"],
+			"profiles": [
+				"desktop"
+			],
 			"crt": "MT (static CRT): needs SOURCETRAIL_STATIC_CRT=ON, see BUILD_PREBUILT.md",
 			"kind": "tar.xz",
 			"strip": "clang+llvm-21.1.8-x86_64-pc-windows-msvc",
 			"url": "https://github.com/llvm/llvm-project/releases/download/llvmorg-21.1.8/clang+llvm-21.1.8-x86_64-pc-windows-msvc.tar.xz",
 			"sha256": "749d22f565fcd5718dbed06512572d0e5353b502c03fe1f7f17ee8b8aca21a47",
 			"license": "Apache-2.0 WITH LLVM-exception",
-			"source": "Official LLVM release (GitHub llvm/llvm-project)."
+			"source": "Official LLVM release (GitHub llvm/llvm-project).",
+			"default": false,
+			"note": "Kept for comparison; the C++ indexer code needs Clang 22 since the port of petermost 50ae8027, so 21.x no longer builds it."
 		},
 		{
 			"name": "llvm",
 			"version": "21.1.8",
 			"platform": "linux-x64",
-			"profiles": ["desktop"],
+			"profiles": [
+				"desktop"
+			],
 			"crt": "glibc (dynamic)",
 			"kind": "tar.xz",
 			"strip": "LLVM-21.1.8-Linux-X64",
 			"url": "https://github.com/llvm/llvm-project/releases/download/llvmorg-21.1.8/LLVM-21.1.8-Linux-X64.tar.xz",
 			"sha256": "b3b7f2801d15d50736acea3c73982994d025b01c2f035b91ae3b49d1b575732b",
 			"license": "Apache-2.0 WITH LLVM-exception",
-			"source": "Official LLVM release (GitHub llvm/llvm-project)."
+			"source": "Official LLVM release (GitHub llvm/llvm-project).",
+			"default": false,
+			"note": "Kept for comparison; the C++ indexer code needs Clang 22 since the port of petermost 50ae8027, so 21.x no longer builds it."
 		}
 	]
 }
