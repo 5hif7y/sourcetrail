@@ -1,7 +1,6 @@
 # SQLite / External_lib_sqlite3
 #
-# vcpkg:    unofficial-sqlite3 from the vcpkg tree.
-# system:   FindSQLite3.
+# vcpkg/system: FindSQLite3 (vcpkg wraps it for its sqlite3 port).
 # prebuilt: the official amalgamation (sqlite3.c), compiled in the tree.
 #           SOURCETRAIL_SQLITE_AMALGAMATION_DIR comes from .deps/deps.cmake.
 
@@ -25,15 +24,10 @@ if (SOURCETRAIL_DEPS STREQUAL "prebuilt")
 	add_library(External_lib_sqlite3 ALIAS External_lib_sqlite3_amalgamation)
 	# Use quotes to indicate a version literal:
 	set(SQLite3_VERSION "\"${SOURCETRAIL_SQLITE_VERSION}\"")
-elseif (isVcpkgBuild)
-	find_package(unofficial-sqlite3 CONFIG REQUIRED)
-	if (NOT DEFINED SQLite3_VERSION)
-		# Use quotes to indicate a version literal:
-		set(SQLite3_VERSION "\"3.53.1\"")
-	endif()
-	add_library(External_lib_sqlite3 ALIAS unofficial::sqlite3::sqlite3)
 else()
+	# vcpkg's sqlite3 port wraps CMake's FindSQLite3, so vcpkg and system builds
+	# share the lookup and get the real version instead of a hard-coded one.
 	find_package(SQLite3 REQUIRED)
 	add_library(External_lib_sqlite3 ALIAS SQLite::SQLite3)
 endif()
-message(STATUS "Found SQLite3 ${SQLite3_VERSION}")
+message(STATUS "Found SQLite3 ${SQLite3_VERSION}: ${SQLite3_INCLUDE_DIR}")
