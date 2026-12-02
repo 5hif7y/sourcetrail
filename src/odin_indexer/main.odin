@@ -284,8 +284,25 @@ lex :: proc(source: string) -> []Token {
 		}
 	}
 
+	// `line`/`col` point one past the token (exclusive). Sourcetrail stores
+	// inclusive ends (as C++, Java and scip2sourcetrail's `to_range` do), so
+	// the stored end is the position of the token's last byte.
 	emit :: proc(tokens: ^[dynamic]Token, source: string, kind: Token_Kind, start_i: int, start_line: int, start_col: int, i: int, line: int, col: int) {
-		append(tokens, Token{kind = kind, text = source[start_i:i], line = start_line, col = start_col, end_line = line, end_col = col})
+		end_line, end_col := line, col - 1
+		if i > start_i && source[i - 1] == '\n' {
+			// The token ends with a newline: its last byte is the '\n' at the
+			// end of the previous line, whose column is its distance from the
+			// newline before it.
+			j := i - 2
+			for j >= 0 && source[j] != '\n' {
+				j -= 1
+			}
+			end_line, end_col = line - 1, (i - 1) - j
+		}
+		if end_line == start_line && end_col < start_col {
+			end_col = start_col
+		}
+		append(tokens, Token{kind = kind, text = source[start_i:i], line = start_line, col = start_col, end_line = end_line, end_col = end_col})
 	}
 
 	for i < n {
@@ -407,6 +424,8 @@ lex :: proc(source: string) -> []Token {
 		}
 		emit(&tokens, source, .Op, start_i, start_line, start_col, i, line, col)
 	}
+	// Eof is empty: a single point (start == end) is the inclusive form of a
+	// zero-width range. It never becomes a stored location.
 	append(&tokens, Token{kind = .Eof, text = "", line = line, col = col, end_line = line, end_col = col})
 	return tokens[:]
 }
