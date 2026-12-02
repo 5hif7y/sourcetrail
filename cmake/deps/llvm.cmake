@@ -16,6 +16,11 @@ if (WIN32 AND SOURCETRAIL_DEPS STREQUAL "prebuilt" AND SOURCETRAIL_LLVM_CRT STRE
 		"Either configure with -DSOURCETRAIL_STATIC_CRT=ON (CLI and indexer only, no GUI), "
 		"or point Clang_DIR/LLVM_DIR at an /MD LLVM (the vcpkg overlay port, or the fork's llvm-md release).")
 endif()
+if (WIN32 AND SOURCETRAIL_STATIC_CRT AND SOURCETRAIL_LLVM_CRT STREQUAL "MD")
+	message(FATAL_ERROR
+		"SOURCETRAIL_STATIC_CRT=ON builds /MT executables, but the LLVM in '${Clang_DIR}' uses /MD. "
+		"Use the official LLVM release (rerun fetch-prebuilt without -LlvmDir).")
+endif()
 
 # Map non-standard build configurations to Release for LLVM/Clang imported targets.
 # With the LLVM-overlay-port in place, we can use the exact same LLVM version 
