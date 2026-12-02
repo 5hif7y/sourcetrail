@@ -2,6 +2,14 @@ cmake_minimum_required(VERSION 3.27)
 
 include(CMakePrintHelpers)
 
+# Prevent Qt Creator from disrupting system builds:
+# See: https://www.qt.io/blog/qt-creator-cmake-package-manager-auto-setup
+# Note: Can also be disabled via:
+# - Preferences > CMake > General > Package manager auto setup
+# - Projects > Project Settings > CMake > Package manager auto setup
+
+set(QT_CREATOR_SKIP_PACKAGE_MANAGER_SETUP ON)
+
 ###############################################################################
 # Dependency source: vcpkg (complete build) or prebuilt (official releases)
 ###############################################################################

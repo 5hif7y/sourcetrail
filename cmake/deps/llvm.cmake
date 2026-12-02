@@ -27,7 +27,8 @@ endif()
 # for system- and vcpkg-build, so we don't accept a range anymore, but only a
 # single version.
 
-set(CLANG_MIN_VERSION 21)
+# Use a minimum version to prevent picking up newer LLVM/Clang versions:
+set(CLANG_MIN_VERSION 21.1)
 set(CLANG_MAX_VERSION 22)
 
 # An explicit -DClang_DIR (e.g. a system LLVM installed outside vcpkg) wins over the vcpkg path.
@@ -57,7 +58,7 @@ if (DEFINED CMAKE_MSVC_RUNTIME_LIBRARY)
 	set(sourcetrailMsvcRuntimeWasDefined TRUE)
 endif()
 set(sourcetrailMsvcRuntimeBeforeLlvm "${CMAKE_MSVC_RUNTIME_LIBRARY}")
-find_package(Clang CONFIG REQUIRED) # Minimum version and/or version range xx...<yy doesn't work.
+find_package(Clang ${CLANG_MIN_VERSION} CONFIG REQUIRED) # Version range xx...<yy doesn't work.
 if (WIN32 AND NOT "${CMAKE_MSVC_RUNTIME_LIBRARY}" STREQUAL "${sourcetrailMsvcRuntimeBeforeLlvm}")
 	set(sourcetrailLlvmRuntime "${CMAKE_MSVC_RUNTIME_LIBRARY}")
 	if (sourcetrailMsvcRuntimeWasDefined)
