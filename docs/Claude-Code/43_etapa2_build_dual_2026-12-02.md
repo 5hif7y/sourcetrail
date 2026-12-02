@@ -154,6 +154,8 @@ Windows: 16 hilos, VS 2026 (MSVC 14.51), Ninja, Release, cada medida desde un di
 | `windows-latest` | 1186 s | 11 s | 129 s | 23 min |
 | `ubuntu-latest` | 121 s | 2 s | 79 s | 3,5 min |
 
+Con la caché de `.deps` caliente (corrida manual `46890979307`): en Windows, restaurar la caché lleva 40 s y el fetch 1 s, con configure de 20 s y build de 134 s. En Linux, la caché se restaura en 5 s, el fetch es instantáneo, el configure lleva 3 s y el build 78 s.
+
 Linux en WSL (Arch, 4 hilos, fuente en `/mnt/d`): fetch de Boost con b2 en 675 s. Compila, `ctest` pasa 6/6 y la CLI arranca. El tiempo de build no es representativo, por el disco 9p y porque había carga concurrente.
 
 **Mismos resultados por los dos caminos:**
@@ -180,7 +182,6 @@ Queda para vos el recorrido manual de 11 pasos del doc 37 §1.3.
 - **El recorrido manual de la GUI** (doc 37 §1.3). Sólo se comprobó el arranque.
 - **`prebuilt-desktop` en Linux y macOS:** Qt y el LLVM oficial de Linux no se probaron. El `.sh` tiene las entradas, pero el CI sólo corre embedded.
 - **macOS:** no hay entradas en el manifiesto y `fetch-prebuilt.sh` lo rechaza.
-- **Una corrida del CI con la caché de `.deps` caliente.** La caché se guardó (47 s en Windows), pero falta medir una corrida que la use.
 - **vcpkg-desktop**, ni en frío ni en caliente (§6).
 - **El release `/MD` de LLVM del fork:** no se publicó, porque necesita tu permiso.
 - **Debug:** Boost.Locale con ICU sólo se recompila en release. Un build Debug de `prebuilt` usaría el Boost.Locale oficial, sin ICU.

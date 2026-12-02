@@ -50,11 +50,11 @@ Measured on 2026-12-02, from an empty build directory:
 | Windows, configure | 3098 s | 58.5 s | 36.9 s | 9.4 s |
 | Windows, build | 125.0 s | 117.1 s | 119.8 s | 119.8 s |
 | Windows, disk for dependencies | 0.94 GB installed + 7.0 GB `buildtrees` | 0.94 GB | 3.0 GB `.deps` + 0.27 GB archives | same |
-| Windows CI (`windows-latest`), fetch / configure / build | | | 1186 s / 11 s / 129 s | |
-| Linux CI (`ubuntu-latest`), fetch / configure / build | | | 121 s / 2 s / 79 s | |
+| Windows CI (`windows-latest`), fetch / configure / build | | | 1186 s / 11 s / 129 s | 40 s cache restore + 1 s / 20 s / 134 s |
+| Linux CI (`ubuntu-latest`), fetch / configure / build | | | 121 s / 2 s / 79 s | 5 s cache restore + 0 s / 3 s / 78 s |
 
-Windows: 16 threads, VS 2026, Ninja. The CI rows are the `prebuilt-embedded` job with an empty
-`.deps` cache. On Linux Boost is built from its official source release, and that takes about
+Windows: 16 threads, VS 2026, Ninja. The CI rows are the `prebuilt-embedded` job, first with an
+empty `.deps` cache, then with the cache it saved. On Linux Boost is built from its official source release, and that takes about
 2 minutes on the runner. The CLI indexes `tutorial-py` to 103 / 394 / 0 with both paths.
 
 ## Resource controls
