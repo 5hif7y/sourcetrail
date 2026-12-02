@@ -21,6 +21,15 @@ void MessageListenerBase::unregister()
 	}
 }
 
+std::string MessageListenerBase::getType() const
+{
+	return "MessageListenerBase";
+}
+
+void MessageListenerBase::handleMessageBase(MessageBase * /* message */)
+{
+}
+
 TabId MessageListenerBase::getSchedulerId() const
 {
 	return TabId::NONE;
