@@ -115,7 +115,7 @@ jobs:
 
       - name: Build
         shell: pwsh
-        run: ./src/odin_indexer/build.ps1 -Odin $env:ODIN_EXE -Generator "Visual Studio 17 2022"
+        run: ./src/odin_indexer/build.ps1 -Odin $env:ODIN_EXE -Generator ""
 
       - name: Test
         shell: pwsh
