@@ -585,6 +585,110 @@ fn rust_integration_tests_are_crates_of_their_own() {
     );
 }
 
+/// Shaped like rust-analyzer 1.99.1: two traits named `Area` and an
+/// external generic trait. Both impls give their member the same symbol,
+/// `impl#[Square][Area]area()`; only the `impl` line tells the traits apart.
+///
+/// ```text
+/// src/lib.rs
+///  1 pub mod a { pub trait Area { fn area(&self) -> f64; } }
+///  2 pub mod b { pub trait Area { fn area(&self) -> f64; } }
+///  3 pub struct Square { pub side: f64 }
+///  4 impl a::Area for Square {
+///  5     fn area(&self) -> f64 { let r = b::Area::area(self); r }
+///  6 }
+///  7 use b::Area;
+///  8 impl Area for Square {
+///  9     fn area(&self) -> f64 { 0.0 }
+/// 10 }
+/// 11 pub struct Circle;
+/// 12 impl<T: Copy> From<T> for Circle { fn from(_: T) -> Self { Circle } }
+/// ```
+#[test]
+fn rust_trait_impls_resolve_the_trait_of_their_impl_line() {
+    let krate = format!("{R}crate/");
+    let a = format!("{R}a/");
+    let a_area = format!("{R}a/Area#");
+    let a_area_m = format!("{R}a/Area#area().");
+    let b = format!("{R}b/");
+    let b_area = format!("{R}b/Area#");
+    let b_area_m = format!("{R}b/Area#area().");
+    let square = format!("{R}Square#");
+    let member = format!("{R}impl#[Square][Area]area().");
+    let circle = format!("{R}Circle#");
+    let from = format!("{R}impl#[Circle][`From<T>`]from().");
+    let copy = format!("{CORE}marker/Copy#");
+    let core_from = format!("{CORE}convert/From#");
+    let d = doc(
+        r"src\lib.rs",
+        "rust",
+        vec![
+            occ(&[0, 0, 12, 0], &krate, DEF, &[0, 0, 12, 0]),
+            occ(&[0, 8, 9], &a, DEF, &[0, 0, 56]),
+            occ(&[0, 22, 26], &a_area, DEF, &[0, 12, 54]),
+            occ(&[0, 32, 36], &a_area_m, DEF, &[0, 29, 52]),
+            occ(&[1, 8, 9], &b, DEF, &[1, 0, 56]),
+            occ(&[1, 22, 26], &b_area, DEF, &[1, 12, 54]),
+            occ(&[1, 32, 36], &b_area_m, DEF, &[1, 29, 52]),
+            occ(&[2, 11, 17], &square, DEF, &[2, 0, 34]),
+            occ(&[3, 5, 6], &a, 0, &[]),
+            occ(&[3, 8, 12], &a_area, 0, &[]),
+            occ(&[3, 17, 23], &square, 0, &[]),
+            occ(&[4, 7, 11], &member, DEF, &[4, 4, 4, 61]),
+            // A call through b::Area inside the body is not an `impl` line.
+            occ(&[4, 39, 43], &b_area, 0, &[]),
+            occ(&[4, 45, 49], &b_area_m, 0, &[]),
+            occ(&[6, 4, 5], &b, 0, &[]),
+            occ(&[6, 7, 11], &b_area, 0, &[]),
+            occ(&[7, 5, 9], &b_area, 0, &[]),
+            occ(&[7, 14, 20], &square, 0, &[]),
+            occ(&[8, 7, 11], &member, DEF, &[8, 4, 8, 33]),
+            occ(&[10, 11, 17], &circle, DEF, &[10, 0, 18]),
+            occ(&[11, 8, 12], &copy, 0, &[]),
+            occ(&[11, 14, 18], &core_from, 0, &[]),
+            occ(&[11, 26, 32], &circle, 0, &[]),
+            occ(&[11, 38, 42], &from, DEF, &[11, 35, 69]),
+        ],
+        vec![
+            info(&krate, Kind::Module, &[]),
+            info(&a, Kind::Module, &[]),
+            info(&a_area, Kind::Trait, &[]),
+            info(&a_area_m, Kind::TraitMethod, &[]),
+            info(&b, Kind::Module, &[]),
+            info(&b_area, Kind::Trait, &[]),
+            info(&b_area_m, Kind::TraitMethod, &[]),
+            info(&square, Kind::Struct, &[]),
+            info(&member, Kind::Method, &[]),
+            info(&circle, Kind::Struct, &[]),
+            info(&from, Kind::StaticMethod, &[]),
+        ],
+    );
+    let db_path = scratch("rust-traits.srctrldb");
+    convert(
+        &index("rust-analyzer", "file:///proj/demo", vec![d]),
+        &opts(&db_path),
+    )
+    .unwrap();
+    let db = Db::open(&db_path);
+    // Each impl inherits from the trait its line names, though the name
+    // `Area` is not unique; core's From has no SymbolInformation here.
+    assert_eq!(
+        edges(&db, 16),
+        [
+            "demo::Circle | core::convert::From",
+            "demo::Square | demo::a::Area",
+            "demo::Square | demo::b::Area",
+        ]
+    );
+    assert_eq!(
+        edges(&db, 32),
+        [
+            "demo::Square::area() (Area) | demo::a::Area::area()",
+            "demo::Square::area() (Area) | demo::b::Area::area()",
+        ]
+    );
+}
+
 #[test]
 fn csharp_overloads_and_relationships() {
     let shape = "scip-dotnet nuget . . App/IShape#";

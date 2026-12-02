@@ -608,10 +608,35 @@ impl<'a, 'g> Batch<'a, 'g> {
         }
 
         // rust-analyzer gives no relationships for `impl Trait for T`; they
-        // follow from the names of the impl members.
+        // follow from the names of the impl members, and the trait from the
+        // `impl` line: the reference to a type outside any body that comes
+        // last before the member. `impl a::Area` and `impl b::Area` give
+        // their members the same symbol, `impl#[T][Area]m()`, but not the
+        // same header.
+        let mut headers: Vec<(Range, String, &str)> = Vec::new();
+        for o in &doc.occurrences {
+            if has_role(o, SymbolRole::Definition) || scip::symbol::is_local_symbol(&o.symbol) {
+                continue;
+            }
+            let Some(range) = occurrence_range(o) else {
+                continue;
+            };
+            if innermost(&scopes, &range).is_some_and(|c| !module_scopes.contains(&c)) {
+                continue;
+            }
+            let Ok(parsed) = scip::symbol::parse_symbol(&o.symbol) else {
+                continue;
+            };
+            if let Some(last) = parsed.descriptors.last() {
+                if last.suffix.value() == scip::types::descriptor::Suffix::Type.value() {
+                    headers.push((range, last.name.clone(), o.symbol.as_str()));
+                }
+            }
+        }
+        headers.sort_by_key(|(r, _, _)| (r.start_line, r.start_column));
         for o in &doc.occurrences {
             if has_role(o, SymbolRole::Definition) {
-                self.trait_impl(&o.symbol, rel, file, &definition_token)?;
+                self.trait_impl(&o.symbol, rel, file, occurrence_range(o), &headers)?;
             }
         }
         Ok(())
@@ -637,14 +662,17 @@ impl<'a, 'g> Batch<'a, 'g> {
     }
 
     /// For a member of `impl Trait for T`: T inherits from Trait, and the
-    /// member overrides Trait's member of the same name, when the index
-    /// has exactly one trait with that name.
+    /// member overrides Trait's member of the same name. The trait is the
+    /// one the `impl` line names (the last header reference with the
+    /// trait's name before the member, see `headers`); without one, the
+    /// trait with that name when the index has exactly one.
     fn trait_impl(
         &mut self,
         symbol: &str,
         rel: &str,
         file: i32,
-        tokens: &HashMap<&str, Range>,
+        token: Option<Range>,
+        headers: &[(Range, String, &str)],
     ) -> Result<(), String> {
         let Some(Resolved::Global(member, kind)) = self.resolve(symbol, rel)? else {
             return Ok(());
@@ -653,11 +681,22 @@ impl<'a, 'g> Batch<'a, 'g> {
         let Some((trait_name, name)) = self.trait_members.get(&key).cloned() else {
             return Ok(());
         };
-        let Some([trait_symbol]) = self.global.traits.get(&trait_name).map(|v| v.as_slice()) else {
-            return Ok(());
+        let from_header = token.and_then(|t| {
+            let at = (t.start_line, t.start_column);
+            headers
+                .iter()
+                .rev()
+                .skip_while(|(r, _, _)| (r.start_line, r.start_column) >= at)
+                .find(|(_, n, _)| *n == trait_name)
+                .map(|(_, _, s)| s.to_string())
+        });
+        let trait_symbol = match from_header {
+            Some(s) => s,
+            None => match self.global.traits.get(&trait_name).map(|v| v.as_slice()) {
+                Some([only]) => only.to_string(),
+                _ => return Ok(()),
+            },
         };
-        let trait_symbol = trait_symbol.to_string();
-        let token = tokens.get(symbol).copied();
         if let Some(Resolved::Global(trait_id, _)) = self.resolve(&trait_symbol, rel)? {
             let self_type = self.writer.symbol(
                 &self.global.delimiter,
