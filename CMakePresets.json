@@ -241,8 +241,8 @@
 				"linux-presets",
 				"ninja-single-config-presets",
 				"release-presets",
-				"sourcetrail-presets",
-				"desktop-presets"
+				"desktop-presets",
+				"sourcetrail-presets"
 			]
 		},
 		{
@@ -252,8 +252,8 @@
 				"vcpkg-presets",
 				"ninja-single-config-presets",
 				"release-presets",
-				"sourcetrail-presets",
-				"desktop-presets"
+				"desktop-presets",
+				"sourcetrail-presets"
 			]
 		},
 		{
@@ -263,8 +263,8 @@
 				"vcpkg-presets",
 				"ninja-single-config-presets",
 				"debug-presets",
-				"sourcetrail-presets",
-				"desktop-presets"
+				"desktop-presets",
+				"sourcetrail-presets"
 			]
 		},
 		{
