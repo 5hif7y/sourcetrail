@@ -94,6 +94,12 @@ def run_case(cli, work, name, case):
     print(f"{'PASS' if not problems else 'FAIL'} {name} (--target={triple})")
     for problem in problems:
         print(f"     {problem}")
+    if problems:
+        # The end of the CLI's own log says why (plugin not loaded, indexer failed, ...).
+        lines = [line for line in log.splitlines() if line.strip()]
+        print("     --- sourcetrail_cli output (last 25 lines) ---")
+        for line in lines[-25:]:
+            print(f"     | {line}")
     return not problems
 
 
