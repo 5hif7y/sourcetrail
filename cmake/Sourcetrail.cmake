@@ -86,6 +86,21 @@ function(deploySourcetrailCore targetName)
 				$<TARGET_FILE_DIR:${targetName}>
 			COMMAND_EXPAND_LISTS
 		)
+		# A POST_BUILD step only runs when the executable is relinked, and Ninja
+		# does not relink it when only the DLL changed and its import library did
+		# not: app/ kept the old core. So copy the core on every build too, from a
+		# target the executables depend on (add_custom_command(TARGET) must be
+		# called in the directory that defines Sourcetrail_lib).
+		if (NOT TARGET Sourcetrail_lib_to_app)
+			makeBuildConfigurationPath("app" sourcetrailAppDir)
+			add_custom_target(Sourcetrail_lib_to_app
+				COMMAND ${CMAKE_COMMAND} -E make_directory "${sourcetrailAppDir}"
+				COMMAND ${CMAKE_COMMAND} -E copy_if_different $<TARGET_FILE:Sourcetrail_lib> "${sourcetrailAppDir}"
+				DEPENDS Sourcetrail_lib
+				VERBATIM
+			)
+		endif()
+		add_dependencies(${targetName} Sourcetrail_lib_to_app)
 	endif()
 endfunction()
 
