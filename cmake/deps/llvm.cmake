@@ -133,8 +133,13 @@ if (LLVM_LINK_LLVM_DYLIB AND CLANG_LINK_CLANG_DYLIB)
 			clang-cpp
 	)
 else()
+	# Only the host target: CxxParser initializes the native target, and the other
+	# backends of a multi-target LLVM (conda-forge: 20) only make the plugin bigger.
+	if (NOT LLVM_NATIVE_ARCH IN_LIST LLVM_TARGETS_TO_BUILD)
+		message(FATAL_ERROR "The LLVM in '${LLVM_DIR}' does not include the host target ${LLVM_NATIVE_ARCH} (it has: ${LLVM_TARGETS_TO_BUILD}).")
+	endif()
 	llvm_map_components_to_libnames(llvmLibraries 
-		${LLVM_TARGETS_TO_BUILD} 
+		${LLVM_NATIVE_ARCH} 
 		support 
 		core 
 		libdriver 
