@@ -171,16 +171,17 @@ from an empty build directory:
 | | vcpkg | prebuilt-desktop (official Qt 6.10.3, `/MD` LLVM 22.1.8 from conda-forge) | prebuilt-desktop with `-LlvmDir` (`/MD` LLVM 22.1.2 of the overlay port) | prebuilt-cxx-mt (official LLVM 22.1.8, CLI + indexer `/MT`, no GUI) |
 |---|---:|---:|---:|---:|
 | Dependencies | not measured: the LLVM 22.1.2 overlay port alone took 10,625 s from source (below); Qt adds more | Qt via aqtinstall 73 s; LLVM: 13 conda-forge packages, 1.15 GB downloaded and unpacked in 150 s | Qt as before; the LLVM is built locally by vcpkg (10,625 s, 11.8 GB installed, mostly `/Z7` debug info in the `.lib` files) | LLVM download 822 MB + unpacking 116 s |
-| Configure | | 65.9 s | 24.6 s | 41.1 s |
-| Build | | 688.4 s | 475.0 s | 479 s |
+| Configure | | 28.7 s | 24.6 s | 25.6 s |
+| Build | | 440.4 s | 475.0 s | 172.3 s |
 | Disk, dependencies | | `.deps` + Qt 0.31 GB + LLVM 5.8 GB (most of it executables the CMake exports require) | `.deps` + Qt 0.31 GB + LLVM 11.8 GB | `.deps` + LLVM 3.8 GB |
-| Disk, build directory | | 1.6 GB | 1.4 GB | 1.1 GB |
-| `app/` | | 381 MB (C++ plugin 124 MB, twice: in `app/` and `app/plugins/`) | 228 MB (C++ plugin 54 MB) | 217 MB (83 MB CLI and 81 MB indexer, each with LLVM linked in) |
+| Disk, build directory | | 1.4 GB | 1.4 GB | 1.1 GB |
+| `app/` | | 236 MB (C++ plugin 52 MB, twice: in `app/` and `app/plugins/`) | 228 MB (C++ plugin 54 MB) | 165 MB (57 MB CLI and 55 MB indexer, each with LLVM linked in) |
 
 The `/MD` LLVM 22.1.2 (`vcpkg-overlay-ports/llvm`, triplet `x64-windows-release`) took 10,625 s
-to build, on the same machine while other builds were running. The C++ plugin is larger on the
-conda-forge LLVM because that build has every LLVM target and `cmake/deps/llvm.cmake` links all
-of `LLVM_TARGETS_TO_BUILD`; the overlay port builds the host target only.
+to build, on the same machine while other builds were running. Only LLVM's host target (X86) is
+linked and initialized, whatever targets the LLVM was built with (conda-forge: 20, the official
+release: 7); linking all of them made the C++ plugin 124 MB and the `/MT` executables 83 and
+81 MB. The `prebuilt-desktop` and `prebuilt-cxx-mt` columns are with host-only linking.
 
 The indexes are the same: with Clang 22, `tictactoe_cpp` gives 381 nodes / 819 edges / 0 errors
 with `prebuilt-desktop` (conda-forge 22.1.8 and overlay port 22.1.2, both `/MD`) and

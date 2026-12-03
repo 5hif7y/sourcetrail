@@ -293,5 +293,30 @@ En total son 1,15 GB de descarga y 5,8 GB desempaquetado, contra 11,8 GB del paq
 **Consecuencias:**
 
 - **La Release del fork ya no hace falta.** El overlay port sigue sirviendo para el build completo con vcpkg y, vía `-LlvmDir`, como alternativa.
-- **El plugin C++ pesa 124 MB, contra 54 MB con el overlay port.** El LLVM de conda-forge trae los 20 targets, y `llvm.cmake` linkea todo `LLVM_TARGETS_TO_BUILD`. Queda como mejora linkear sólo el del host.
+- **El plugin C++ pesaba 124 MB, contra 54 MB con el overlay port.** El LLVM de conda-forge trae los 20 targets, y `llvm.cmake` linkeaba todo `LLVM_TARGETS_TO_BUILD`. Resuelto en §11.
 - **Pendiente:** un job de CI para `prebuilt-desktop` en Windows, que hoy no está en el CI.
+
+## 11. Sólo el target del host de LLVM (03/12)
+
+**Qué cambió.** `CxxParser::initializeLLVM()` llamaba a `InitializeAllTargets()`, `InitializeAllTargetMCs()`, `InitializeAllAsmPrinters()` e `InitializeAllAsmParsers()`. Esos macros referencian todos los targets con los que se compiló el LLVM, y `llvm.cmake` los linkeaba todos (`LLVM_TARGETS_TO_BUILD`). Ahora se inicializa y se linkea sólo el target nativo (`LLVM_NATIVE_ARCH`, X86). `llvm.cmake` corta con un error si el LLVM no lo trae.
+
+El indexador corre sólo el front end de Clang. El `TargetInfo` de Clang está en `clangBasic` y no usa los backends de LLVM. Un target de LLVM sólo hace falta para parsear inline assembly estilo MS del target del triple. Por eso el comportamiento queda igual al del build con vcpkg, cuyo overlay port compila sólo `host`. La única diferencia la vería quien indexe código con `__asm { }` para otro target (`--target=...`) usando el LLVM oficial o el de conda-forge.
+
+**Tamaños:**
+
+| | Antes (todos los targets) | Ahora (host) |
+|---|---|---|
+| Plugin C++ (conda-forge `/MD`) | 124 MB | 51,6 MB |
+| CLI `/MT` (oficial) | 83 MB | 57,0 MB |
+| Indexador `/MT` (oficial) | 81 MB | 55,2 MB |
+| `app/` de `prebuilt-desktop` | 381 MB | 236 MB |
+| `app/` de `prebuilt-cxx-mt` | 217 MB | 165 MB |
+
+Builds desde directorios vacíos: `prebuilt-desktop` tarda 28,7 s + 440,4 s y `prebuilt-cxx-mt` 25,6 s + 172,3 s.
+
+**Gates en los dos perfiles:**
+
+- Fixture de destructores: PASS (6/6, 5 errores).
+- tictactoe: 381/819/0, con el proyecto idéntico a la referencia `/MT` de §9 (236/599/1435).
+- sqlite: 22.802/103.938/311, igual que la referencia, que tenía todos los targets. Mismos nodos, aristas y ubicaciones, salvo un nombre `unnamed at <ruta>` que contiene la carpeta del proyecto.
+- La GUI responde en 2 s.
