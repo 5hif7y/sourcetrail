@@ -189,7 +189,7 @@ release: 7); on a non-x86 host X86 is added, for MS-style inline assembly (issue
 The indexes are the same: with Clang 22, `tictactoe_cpp` gives 381 nodes / 819 edges / 0 errors
 with `prebuilt-desktop` (conda-forge 22.1.8 and overlay port 22.1.2, both `/MD`) and
 `prebuilt-cxx-mt` (official 22.1.8 `/MT`), with identical nodes, edges and locations; `sqlite` gives 22,802 / 103,938 with `/MT`; `tutorial-py`
-gives 103 / 394 / 0 with vcpkg and `prebuilt-embedded`. Compared with Clang 21 (384 / 822), the
+gives 103 / 177 / 0 with vcpkg and `prebuilt-embedded` (394 before the duplicate edges of the external indexers were merged, doc 46). Compared with Clang 21 (384 / 822), the
 project's own symbols are identical; only Clang's builtin headers differ (see doc 43 §9).
 
 ## Coding Standards

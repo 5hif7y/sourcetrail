@@ -49,12 +49,34 @@ On Windows, creating symlinks needs Developer Mode (or an elevated shell); witho
 command aborts the checkout. The symlinks are only test data
 (`bin/test/data/FileSystemTestSuite`), so there you can drop `--config core.symlinks=true`.
 
-Dependencies come from [vcpkg](https://vcpkg.io/). Only the features you enable are built:
+There are two profiles and two ways to get the dependencies:
 
-| Profile | What you get | Guide |
-|---|---|---|
-| Embedded (default) | `sourcetrail_cli` with the Python, Odin, Rust and C# source groups (external indexers) | [BUILD_EMBEDDED.md](BUILD_EMBEDDED.md) |
-| Desktop | GUI plus the C/C++ and Java plugins | [BUILD_WINDOWS.md](BUILD_WINDOWS.md) |
+| Profile | What you get |
+|---|---|
+| Embedded | `sourcetrail_cli` with the Python, Odin, Rust and C# source groups (external indexers) |
+| Desktop | the GUI plus the C/C++ and Java plugins |
+
+### Quick: on the official releases of the dependencies
+
+Only Sourcetrail is compiled; Boost, ICU, Qt, LLVM and the rest are downloaded and checked
+against the SHA-256 in `deps/prebuilt.json` ([BUILD_PREBUILT.md](BUILD_PREBUILT.md)). On
+Windows, from a *Developer PowerShell for VS* (Visual Studio 2022 or 2026 with the C++
+workload, CMake, Python 3):
+
+```
+.\scripts\deps\fetch-prebuilt.ps1 -Profile desktop
+cmake --preset prebuilt-desktop
+cmake --build --preset prebuilt-desktop
+```
+
+On Linux: `scripts/deps/fetch-prebuilt.sh --profile desktop`, then the same two `cmake`
+commands. Use `embedded` instead of `desktop` for the CLI alone. The build lands in
+`../build/prebuilt-desktop/app`.
+
+From a fresh clone on Windows this took about an hour, most of it fetching and preparing Boost;
+Sourcetrail itself compiles in about 9 minutes, and later builds only take those minutes.
+
+### Complete: every dependency from source with vcpkg
 
 ```
 cmake --preset vcpkg-release
@@ -62,19 +84,18 @@ cmake --build ../build/vcpkg-release
 ```
 
 The C/C++ plugin needs LLVM, which takes hours to build from source the first time. See
-[BUILD_WINDOWS.md](BUILD_WINDOWS.md) for reusing an existing LLVM build with `Clang_DIR`.
+[BUILD_EMBEDDED.md](BUILD_EMBEDDED.md) and [BUILD_WINDOWS.md](BUILD_WINDOWS.md).
 
-To skip compiling the dependencies, build on their official releases instead
-([BUILD_PREBUILT.md](BUILD_PREBUILT.md)). On Windows, from a *Developer PowerShell for VS*:
+### Python indexer
+
+The Python indexer (and the Python fallback of the Odin indexer) runs on the `python` of the
+`PATH` and needs its own packages, at the versions it was tested with:
 
 ```
-.\scripts\depsetch-prebuilt.ps1 -Profile desktop
-cmake --preset prebuilt-desktop
-cmake --build --preset prebuilt-desktop
+python -m pip install -r bin/app/data/python/SourcetrailPythonIndexer/requirements.txt
 ```
 
-From a fresh clone this took about an hour, most of it downloading Boost from SourceForge and
-rebuilding Boost.Locale with ICU; Sourcetrail itself compiles in about 9 minutes.
+Without them, or with numbat 0.2 or newer, every Python file gets a fatal error that says so.
 
 ## Command line
 

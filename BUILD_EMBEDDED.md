@@ -55,7 +55,7 @@ Measured on 2026-12-02, from an empty build directory:
 
 Windows: 16 threads, VS 2026, Ninja. The CI rows are the `prebuilt-embedded` job, first with an
 empty `.deps` cache, then with the cache it saved. On Linux Boost is built from its official source release, and that takes about
-2 minutes on the runner. The CLI indexes `tutorial-py` to 103 / 394 / 0 with both paths.
+2 minutes on the runner. The CLI indexes `tutorial-py` to 103 / 177 / 0 with both paths (394 edges before the duplicates of the external indexers were merged, doc 46).
 
 ## Resource controls
 

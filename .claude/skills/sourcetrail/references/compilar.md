@@ -40,10 +40,10 @@ el LLVM de Windows tiene que ser `/MD`: `BUILD_PREBUILT.md` y `BUILD_WINDOWS.md`
 - `git clone --config core.symlinks=true` aborta el checkout sin el Modo Desarrollador: los
   symlinks son sólo datos de test, así que se puede omitir esa opción.
 - Sin el indexador nativo de Odin (`src/odin_indexer/build.ps1`, necesita el compilador de Odin)
-  el CLI usa el indexador de Odin en Python, que da otro grafo (odin-sample: 32/61 aristas en
-  serie contra 32/42 del nativo).
-- Con más de un hilo, los indexadores externos (Python, Odin en Python) pierden aristas
-  (tutorial-py 394 en serie contra ~250-280; odin-sample 61 contra 53): para medir, `--threads=1`.
+  el CLI usa el indexador de Odin en Python. En odin-sample los dos dan 32 nodos y 42 aristas.
+- Los indexadores de Python y de Odin en Python necesitan los paquetes de
+  `bin/app/data/python/SourcetrailPythonIndexer/requirements.txt` (numbat 0.1.x). Sin ellos cada
+  archivo queda con un error fatal que lo dice.
 - Sin `sourcetrail_indexer.exe` junto al CLI, éste termina con `0/N source files indexed` y
   `Cannot start indexer process because executable is missing` en el log.
 
@@ -54,4 +54,5 @@ pwsh src/lib_cxx/tests/dtor_cfg/run.ps1 -Cli <build>/app/sourcetrail_cli.exe   #
 ```
 
 Los proyectos de ejemplo están en `<build>/app/user/projects/`. Con Clang 22: `tictactoe_cpp`
-381 nodos / 819 aristas / 0 errores, `tutorial-py` 103/394/0 con `--threads=1`.
+381 nodos / 819 aristas / 0 errores, `tutorial-py` 103/177/0 y `odin-sample` 32/42/0, con
+cualquier cantidad de hilos.
