@@ -37,6 +37,12 @@ private:
 	void handleMessage(MessageIndexingInterrupted* message) override;
 
 	void executeParallelIndexerCommands(int threadId, std::shared_ptr<Blackboard> blackboard);
+	// Points the command at its temporary database (<target stem><suffix>.srctrldb) and opens it
+	// the first time it is used.
+	void useThreadDatabase(
+		const std::string& suffix,
+		std::shared_ptr<IndexerCommandCustom> indexerCommand,
+		std::shared_ptr<PersistentStorage>& storage);
 	void runIndexerCommand(
 		std::shared_ptr<IndexerCommandCustom> indexerCommand,
 		std::shared_ptr<Blackboard> blackboard,
