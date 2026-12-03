@@ -126,6 +126,24 @@ target_include_directories(External_lib_clang SYSTEM
 # 'LLVM_LINK_LLVM_DYLIB' is set when LLVM has been build into a single shared library i.e. 'libLLVM'
 # 'CLANG_LINK_CLANG_DYLIB' is set when Clang has been build into a single shared library i.e. 'libclang-cpp'
 
+# LLVM targets: the host's, plus X86 on a non-x86 host when the LLVM has it.
+# The indexer runs only Clang's front end; it needs an LLVM target only to parse
+# MS-style inline assembly (__asm { }), which Clang supports for x86 alone. So x86
+# code with such blocks can be indexed from an ARM64 machine too (issue #2).
+if (NOT LLVM_NATIVE_ARCH IN_LIST LLVM_TARGETS_TO_BUILD)
+	message(FATAL_ERROR "The LLVM in '${LLVM_DIR}' does not include the host target ${LLVM_NATIVE_ARCH} (it has: ${LLVM_TARGETS_TO_BUILD}).")
+endif()
+set(sourcetrailLlvmTargets ${LLVM_NATIVE_ARCH})
+if (NOT LLVM_NATIVE_ARCH STREQUAL "X86")
+	if ("X86" IN_LIST LLVM_TARGETS_TO_BUILD)
+		list(APPEND sourcetrailLlvmTargets X86)
+		target_compile_definitions(External_lib_clang INTERFACE SOURCETRAIL_LLVM_X86_TARGET=1)
+	else()
+		message(WARNING "The LLVM in '${LLVM_DIR}' has no X86 target: MS-style inline assembly (__asm { }) of x86 code will not be parsed.")
+	endif()
+endif()
+message(STATUS "LLVM targets linked: ${sourcetrailLlvmTargets}")
+
 if (LLVM_LINK_LLVM_DYLIB AND CLANG_LINK_CLANG_DYLIB)
 	target_link_libraries(External_lib_clang
 		INTERFACE
@@ -133,13 +151,10 @@ if (LLVM_LINK_LLVM_DYLIB AND CLANG_LINK_CLANG_DYLIB)
 			clang-cpp
 	)
 else()
-	# Only the host target: CxxParser initializes the native target, and the other
-	# backends of a multi-target LLVM (conda-forge: 20) only make the plugin bigger.
-	if (NOT LLVM_NATIVE_ARCH IN_LIST LLVM_TARGETS_TO_BUILD)
-		message(FATAL_ERROR "The LLVM in '${LLVM_DIR}' does not include the host target ${LLVM_NATIVE_ARCH} (it has: ${LLVM_TARGETS_TO_BUILD}).")
-	endif()
+	# Only the targets above: the other backends of a multi-target LLVM
+	# (conda-forge: 20) only make the plugin bigger.
 	llvm_map_components_to_libnames(llvmLibraries 
-		${LLVM_NATIVE_ARCH} 
+		${sourcetrailLlvmTargets} 
 		support 
 		core 
 		libdriver 

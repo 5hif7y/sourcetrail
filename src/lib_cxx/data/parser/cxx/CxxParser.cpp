@@ -98,13 +98,20 @@ void CxxParser::initializeLLVM()
 	static bool initialized = false;
 	if (!initialized)
 	{
-		// Only the host target is linked (cmake/deps/llvm.cmake): the indexer runs the
-		// front end, and needs a target's MC layer only to parse MS-style inline
-		// assembly. The InitializeAll* functions would pull in every target the LLVM
-		// was built with (20 for conda-forge, 70 MB more in the plugin).
+		// Only the host target, plus X86 on a non-x86 host, is linked
+		// (cmake/deps/llvm.cmake): the indexer runs the front end, and needs a target's
+		// MC layer only to parse MS-style inline assembly, which Clang supports for x86
+		// alone. The InitializeAll* functions would pull in every target the LLVM was
+		// built with (20 for conda-forge, 70 MB more in the plugin).
 		llvm::InitializeNativeTarget();
 		llvm::InitializeNativeTargetAsmPrinter();
 		llvm::InitializeNativeTargetAsmParser();
+#if SOURCETRAIL_LLVM_X86_TARGET
+		LLVMInitializeX86TargetInfo();
+		LLVMInitializeX86Target();
+		LLVMInitializeX86TargetMC();
+		LLVMInitializeX86AsmParser();
+#endif
 		initialized = true;
 	}
 }
