@@ -33,14 +33,15 @@ and hash is skipped, so running it again is cheap. `-Only qt,llvm` (`--only`) re
 run to some packages.
 
 Requirements: CMake (also used to unpack), curl, Python 3 (aqtinstall for Qt; JSON on
-Linux), and on Windows Visual Studio 2022 or 2026 with the C++ workload.
+Linux), and on Windows Visual Studio 2022 or 2026 with the C++ workload, from a *Developer
+PowerShell for VS* (Boost is compiled with the newest installed MSVC).
 
 ### What comes from where
 
 | Dependency | Windows | Linux |
 |---|---|---|
-| Boost 1.92.0 | official MSVC binaries (`boost_1_92_0-msvc-14.3-64.exe`), linked statically | official source release built with b2 (date_time, filesystem, locale, program_options, system) |
-| Boost.Locale | **rebuilt** with b2 from the sources of the same installer, against the official ICU (see below) | built with ICU by b2 |
+| Boost 1.92.0 | official source release (`boost-1.92.0-b2-nodocs.tar.xz` from GitHub, 52 MB) built with b2: date_time, filesystem, locale, program_options, system; static, `/MD` and `/MT` | official source release built with b2 (same libraries) |
+| Boost.Locale | built by b2 with the ICU and WinAPI backends, against the official ICU (see below) | built with ICU by b2 |
 | ICU 78.3 | official `icu4c-78.3-Win64-MSVC2022.zip` (DLLs, copied next to the executables) | official `icu4c-78.3-Ubuntu22.04-x64.tgz` |
 | SQLite 3.53.4 | official amalgamation, compiled in the tree | same |
 | tinyxml 2.6.2 | official sources, compiled in the tree with `TIXML_USE_STL` | same |
@@ -51,16 +52,15 @@ Linux), and on Windows Visual Studio 2022 or 2026 with the C++ workload.
 
 Notes:
 
-- **Boost.Locale.** The official Windows binaries build Boost.Locale with the WinAPI backend
-  only. Sourcetrail uses ICU boundary analysis (`utilityString.cpp`), so the script rebuilds
-  that one library with b2 (`cxxstd=17`, required by the ICU 78 headers) and checks that the
-  result references ICU. This takes a few minutes and is the only Boost code compiled.
-- **Deep checkouts.** The Boost installer also ships HTML docs and tests whose relative paths
-  reach about 200 characters, which passes Windows' 260-character limit under a deep checkout
-  (Inno Setup then aborts and rolls back with exit code 5). The script installs into a short
-  directory under `%TEMP%`, rebuilds Boost.Locale there and moves only `boost/` (headers) and
-  `lib64-msvc-*/` (libraries and CMake packages) into `.deps`, which also brings Boost from
-  2.9 GB down to 1.9 GB. The installer log is kept in `.deps/boost-installer.log`.
+- **Boost.** Boost publishes MSVC binaries, but their Boost.Locale has only the WinAPI
+  backend, and Sourcetrail uses ICU boundary analysis (`utilityString.cpp`). So the script
+  builds the five libraries from the official sources with b2 (`cxxstd=17`, required by the
+  ICU 78 headers) and checks that Boost.Locale references ICU. It unpacks and builds in a
+  short directory under `%TEMP%`, because b2's object paths would pass Windows'
+  260-character limit under a deep checkout. Then robocopy moves `boost/` (headers) and
+  `lib/` (libraries and CMake packages) into `.deps`: 209 MB. From an empty `.deps`, Boost
+  takes about 8.5 minutes. The binary installer it replaces took about 37: 18 to download
+  244 MB from SourceForge, 7.5 to install and 19 to rebuild Boost.Locale with ICU (doc 45).
 - **Qt version.** The vcpkg port is at 6.11.2, but aqtinstall 3.3.0 (the newest release)
   cannot read the repository layout of Qt 6.11 yet, so the manifest pins 6.10.3, which
   satisfies the `>= 6.8.3` requirement.
@@ -163,10 +163,11 @@ to them. For the GUI, `windeployqt` (from the official Qt) copies the Qt DLLs an
 
 | Symptom | Cause |
 |---|---|
-| `No suitable build variant has been found` for a Boost library | The compiler tag differs from the binaries (`vc145` against `vc143`). `deps.cmake` sets `Boost_COMPILER` from the `lib64-msvc-14.x` directory; rerun the fetch script. |
-| `'bootstrap.bat' is not recognized` while rebuilding Boost.Locale | `NoDefaultCurrentDirectoryInExePath` is set. The script clears it for b2; if you run b2 yourself, clear it first. |
+| `No suitable build variant has been found` for a Boost library | The compiler tag differs from the libraries (`vc145` against `vc143`). `deps.cmake` sets `Boost_COMPILER` from the name of the libraries in `.deps/windows-x64/boost/lib`; rerun the fetch script. |
+| `'bootstrap.bat' is not recognized` while building Boost | `NoDefaultCurrentDirectoryInExePath` is set. The script clears it for b2; if you run b2 yourself, clear it first. |
 | b2 says `icu : no` | ICU 75+ headers need C++17 (`cxxstd=17`). The script passes it. |
-| `diaguids.lib ... missing` | The DIA SDK is not installed with Visual Studio. |
+| `diaguids.lib ... missing` | The DIA SDK is not installed with Visual Studio, or the build does not run in a *Developer PowerShell for VS* (the conda-forge LLVM points at `$VSINSTALLDIR/DIA SDK`). |
+| The configure step finds `c++.exe` from MinGW or Strawberry Perl | The shell has no Visual Studio environment and another compiler is in `PATH`. Configure from a *Developer PowerShell for VS*. |
 | `The LLVM in ... uses the static CRT (/MT)` | `deps.cmake` points at the official `/MT` LLVM (last run with `-Profile cxx-mt`) and you configured the GUI or Java. Rerun `fetch-prebuilt.ps1 -Profile desktop`. |
 | `SOURCETRAIL_STATIC_CRT=ON builds /MT executables, but the LLVM ... uses /MD` | The reverse: rerun `fetch-prebuilt.ps1 -Profile cxx-mt` before `prebuilt-cxx-mt`. |
 | `sourcetrail_cxx_plugin.dll` fails to load, or the indexer exits at once | `zlib.dll`/`zstd.dll` are missing next to the executable. They are copied by the build from `SOURCETRAIL_LLVM_RUNTIME_DLLS`; reconfigure after fetching. |

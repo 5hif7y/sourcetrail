@@ -1,9 +1,9 @@
 # Boost / External_lib_boost
 #
 # vcpkg/system: BoostConfig.cmake from the vcpkg tree or the system.
-# prebuilt:     BoostConfig.cmake from the official MSVC binaries (Windows) or
-#               from the official source release built by fetch-prebuilt.sh
-#               (Linux/macOS). Boost_DIR comes from .deps/deps.cmake.
+# prebuilt:     BoostConfig.cmake from the official source release built by
+#               scripts/deps/fetch-prebuilt.{ps1,sh} with b2
+#               (Boost.Locale with ICU). Boost_DIR comes from .deps/deps.cmake.
 
 set(Boost_NO_WARN_NEW_VERSIONS ON)
 
@@ -13,7 +13,7 @@ if (isVcpkgBuild OR SOURCETRAIL_DEPS STREQUAL "prebuilt")
 endif()
 
 if (SOURCETRAIL_DEPS STREQUAL "prebuilt")
-	# The official binaries carry static and shared variants for both CRTs.
+	# fetch-prebuilt builds static libraries for both CRTs.
 	# Link Boost statically, so there are no Boost DLLs to deploy, with the CRT
 	# that the rest of the build uses.
 	set(Boost_USE_STATIC_LIBS ON)
@@ -35,6 +35,17 @@ find_package(Boost CONFIG REQUIRED
 		program_options
 )
 message(STATUS "Found Boost ${Boost_VERSION}: ${Boost_INCLUDE_DIRS}") # ${Boost_DIR} contains the path to BoostConfig.cmake|boost-config.cmake.
+
+if (SOURCETRAIL_DEPS STREQUAL "prebuilt" AND DEFINED ICU_ROOT)
+	# fetch-prebuilt builds Boost.Locale with b2 against the official ICU. Its CMake
+	# package links ICU by bare name (icuuc, icuin, icudt), so tell the linker
+	# where those libraries are: lib64 in the Windows zip, lib on Linux.
+	foreach (icuLibDir "${ICU_ROOT}/lib64" "${ICU_ROOT}/lib")
+		if (EXISTS "${icuLibDir}")
+			set_property(TARGET Boost::locale APPEND PROPERTY INTERFACE_LINK_DIRECTORIES "${icuLibDir}")
+		endif()
+	endforeach()
+endif()
 checkVersionRange("Boost" ${Boost_VERSION} ${BOOST_MIN_VERSION} ${BOOST_MAX_VERSION})
 
 add_library(External_lib_boost INTERFACE)

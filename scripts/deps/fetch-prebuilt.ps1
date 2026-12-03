@@ -7,11 +7,13 @@
 	Every package of the platform (windows-x64, or "any") whose "profiles" include
 	the requested profile is downloaded into .deps/_downloads, checked against the
 	SHA-256 of the manifest and unpacked into .deps/windows-x64/<name>. A package
-	that is already unpacked from the same URL and hash is skipped. Qt comes from
-	the official Qt repository through aqtinstall, which checks the hash of every
-	archive itself. The LLVM project publishes only an /MT LLVM for Windows, so the
-	/MD LLVM of the desktop profile (llvm-md) is the conda-forge build of the same
-	release: a list of .conda packages, each checked against its SHA-256.
+	that is already unpacked from the same URL and hash is skipped. Boost is built
+	from its official source release with b2 (Boost.Locale against the ICU entry).
+	Qt comes from the official Qt repository through aqtinstall, which checks the
+	hash of every archive itself. The LLVM project publishes only an /MT LLVM for
+	Windows, so the /MD LLVM of the desktop profile (llvm-md) is the conda-forge
+	build of the same release: a list of .conda packages, each checked against its
+	SHA-256.
 
 	Then configure with the prebuilt presets, for example:
 		cmake --preset prebuilt-embedded
@@ -170,52 +172,75 @@ function Get-Aqt {
 	return $aqt
 }
 
-# The official Boost binaries build Boost.Locale with the WinAPI backend only.
-# Sourcetrail needs the ICU backend (boundary analysis in utilityString.cpp), so
-# rebuild just that library, from the sources the same installer ships, against
-# the official ICU, and put it in place of the official static release libraries
-# (/MD and /MT). b2 uses the newest installed MSVC, i.e. the one that links it.
-function Build-BoostLocaleWithIcu([string]$boostDir, [string]$icuDir) {
+# Boost publishes no MSVC binaries with the ICU backend of Boost.Locale, which
+# Sourcetrail needs (boundary analysis in utilityString.cpp). So build the
+# official source release with b2: only the libraries Sourcetrail links, static,
+# for both CRTs (/MD and /MT), against the ICU entry, with the newest installed
+# MSVC (the one that links them). fetch-prebuilt.sh does the same on Linux.
+#
+# The sources are unpacked and built in a short directory under %TEMP%: b2's
+# object paths are long, and a deep checkout would pass MAX_PATH (260). b2
+# stages the libraries and their CMake packages into the source root, next to
+# the boost/ headers, and robocopy moves both into the deps directory. "b2
+# install" would copy the 16,000 headers one by one: 8 minutes more on Windows.
+function Build-Boost([string]$archive, [string]$destination, [string]$icuDir) {
 	if (-not (Test-Path (Join-Path $icuDir 'include/unicode/uversion.h'))) { throw 'Boost.Locale needs ICU: fetch the icu package first' }
-	$libDir = Get-ChildItem -Directory -Path $boostDir -Filter 'lib64-msvc-*' | Select-Object -First 1
-	$stage = Join-Path $boostDir 'stage-locale-icu'
-	$build = Join-Path $boostDir 'bin.v2'
-	Write-Step 'boost: rebuilding Boost.Locale with the ICU backend'
+	$staging = Join-Path ([IO.Path]::GetTempPath()) "st-boost-$PID"
+	if (Test-Path $staging) { Remove-Item -Recurse -Force $staging }
+	New-Item -ItemType Directory -Force $staging | Out-Null
+	if (Test-Path $destination) { Remove-Item -Recurse -Force $destination }
 	# Boost's batch files call siblings by bare name (call guess_toolset.bat), which
 	# cmd refuses when NoDefaultCurrentDirectoryInExePath is set (some sandboxes and
 	# hardened shells set it). Clear it for bootstrap and b2 only.
 	$savedNoCwd = $env:NoDefaultCurrentDirectoryInExePath
 	Remove-Item Env:\NoDefaultCurrentDirectoryInExePath -ErrorAction SilentlyContinue
-	Push-Location $boostDir
 	try {
-		if (-not (Test-Path 'b2.exe')) {
-			$bootstrap = Start-Process -FilePath cmd.exe -WorkingDirectory $boostDir -NoNewWindow -Wait -PassThru `
-				-ArgumentList '/d', '/c', 'bootstrap.bat > bootstrap.log 2>&1'   # /d: skip a cmd AutoRun that may change directory.
-			if ($bootstrap.ExitCode -ne 0 -or -not (Test-Path (Join-Path $boostDir 'b2.exe'))) { throw "Boost bootstrap failed, see $boostDir/bootstrap.log" }
+		Write-Step "boost: unpacking the sources into $staging"
+		Push-Location $staging
+		try { & cmake -E tar xf $archive } finally { Pop-Location }
+		if ($LASTEXITCODE -ne 0) { throw "Extraction failed: $archive" }
+		$sourceDir = (Get-ChildItem -Directory -Path $staging | Select-Object -First 1).FullName
+		Write-Step 'boost: building date_time, filesystem, locale (ICU), program_options and system with b2'
+		$bootstrap = Start-Process -FilePath cmd.exe -WorkingDirectory $sourceDir -NoNewWindow -Wait -PassThru `
+			-ArgumentList '/d', '/c', 'bootstrap.bat > bootstrap.log 2>&1'   # /d: skip a cmd AutoRun that may change directory.
+		if ($bootstrap.ExitCode -ne 0 -or -not (Test-Path (Join-Path $sourceDir 'b2.exe'))) {
+			Copy-Item -Force (Join-Path $sourceDir 'bootstrap.log') (Join-Path $DepsDir 'boost-bootstrap.log') -ErrorAction SilentlyContinue
+			throw "Boost bootstrap failed, see $DepsDir/boost-bootstrap.log"
 		}
-		# ICU 75+ headers need C++17 and the names are those of the official ICU zip
+		# ICU 75+ headers need C++17, or b2's has_icu check fails and Boost.Locale is
+		# silently built without ICU. The ICU names are those of the official ICU zip
 		# (b2 would look for sicuuc etc. for runtime-link=static).
-		& (Join-Path $boostDir 'b2.exe') -d0 "-j$([Environment]::ProcessorCount)" --with-locale "--stagedir=$stage" "--build-dir=$build" `
-			address-model=64 threading=multi variant=release link=static runtime-link=shared,static `
-			cxxstd=17 boost.locale.icu=on boost.locale.winapi=on "-sICU_PATH=$icuDir" `
-			-sICU_ICUUC_NAME=icuuc -sICU_ICUIN_NAME=icuin -sICU_ICUDT_NAME=icudt
-		if ($LASTEXITCODE -ne 0) { throw 'b2 failed to build Boost.Locale with ICU' }
+		Push-Location $sourceDir
+		try {
+			& (Join-Path $sourceDir 'b2.exe') -d0 "-j$([Environment]::ProcessorCount)" "--stagedir=$sourceDir" "--build-dir=$staging\b" `
+				--with-date_time --with-filesystem --with-locale --with-program_options --with-system `
+				address-model=64 threading=multi variant=release link=static runtime-link=shared,static `
+				cxxstd=17 boost.locale.icu=on boost.locale.winapi=on "-sICU_PATH=$icuDir" `
+				-sICU_ICUUC_NAME=icuuc -sICU_ICUIN_NAME=icuin -sICU_ICUDT_NAME=icudt stage
+			if ($LASTEXITCODE -ne 0) { throw 'b2 failed to build Boost' }
+		} finally { Pop-Location }
+		Write-Step "boost: moving the headers and libraries into $destination"
+		# The CMake packages find the headers at lib/cmake/../../boost, so keep
+		# boost/ and lib/ side by side. robocopy is not limited by MAX_PATH and
+		# copies with several threads; exit codes below 8 are success.
+		foreach ($dir in @('boost', 'lib')) {
+			& robocopy (Join-Path $sourceDir $dir) (Join-Path $destination $dir) /E /MOVE /MT:16 /NFL /NDL /NJH /NJS /NP | Out-Null
+			if ($LASTEXITCODE -ge 8) { throw "robocopy failed ($LASTEXITCODE) moving $dir" }
+		}
+		$global:LASTEXITCODE = 0
+		Copy-Item (Join-Path $sourceDir 'LICENSE_1_0.txt') $destination
 	} finally {
-		Pop-Location
 		if ($null -ne $savedNoCwd) { $env:NoDefaultCurrentDirectoryInExePath = $savedNoCwd }
-	}
-	foreach ($crt in @('mt', 'mt-s')) {
-		$built = Get-ChildItem -Path (Join-Path $stage 'lib') -Filter "libboost_locale-vc*-$crt-x64-*.lib" | Select-Object -First 1
-		if (-not $built) { throw "b2 produced no libboost_locale-*-$crt-x64 library" }
-		$official = Get-ChildItem -Path $libDir.FullName -Filter "libboost_locale-vc*-$crt-x64-*.lib" | Select-Object -First 1
-		Copy-Item -Force $built.FullName $official.FullName
+		Remove-Item -Recurse -Force $staging -ErrorAction SilentlyContinue
 	}
 	# The ICU backend references ICU's C++ API (namespace icu_NN, mangled "@icu_");
-	# the WinAPI-only library does not.
-	$check = Get-ChildItem -Path $libDir.FullName -Filter 'libboost_locale-vc*-mt-x64-*.lib' | Select-Object -First 1
-	$text = [Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes($check.FullName))
-	if (-not $text.Contains('@icu_')) { throw 'the rebuilt Boost.Locale has no ICU backend' }
-	Remove-Item -Recurse -Force $stage, $build -ErrorAction SilentlyContinue
+	# a WinAPI-only Boost.Locale does not.
+	foreach ($crt in @('mt', 'mt-s')) {
+		$built = Get-ChildItem -Path (Join-Path $destination 'lib') -Filter "libboost_locale-vc*-$crt-x64-*.lib" | Select-Object -First 1
+		if (-not $built) { throw "b2 produced no libboost_locale-*-$crt-x64 library" }
+		$text = [Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes($built.FullName))
+		if (-not $text.Contains('@icu_')) { throw "$($built.Name) has no ICU backend" }
+	}
 }
 
 # ICU goes first: Boost.Locale is rebuilt against it.
@@ -269,41 +294,9 @@ foreach ($package in $selected) {
 			New-Item -ItemType Directory -Force (Split-Path $target) | Out-Null
 			Copy-Item -Force $file $target
 		}
-		'inno-installer' {
-			# The official Boost binaries are an Inno Setup installer. Run it
-			# unattended into the deps directory; nothing is registered system-wide
-			# except an uninstall entry for the current user.
-			#
-			# The installer also ships the HTML docs and tests, whose relative paths
-			# reach ~200 characters. Under a deep checkout they pass MAX_PATH (260):
-			# Inno Setup then aborts and rolls everything back (exit 5). So install
-			# into a short staging directory, rebuild Boost.Locale there, and move
-			# only what the build uses (headers, libraries with their CMake
-			# packages, license) into the deps directory.
-			$installer = Get-Download $package
-			if (Test-Path $destination) { Remove-Item -Recurse -Force $destination }
-			$staging = Join-Path ([IO.Path]::GetTempPath()) "st-$($package.name)-$PID"
-			if (Test-Path $staging) { Remove-Item -Recurse -Force $staging }
-			$installLog = Join-Path $DepsDir "$($package.name)-installer.log"
-			Write-Step "$($package.name): installing into $staging"
-			$arguments = @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/SP-', '/CURRENTUSER', "/DIR=$staging", "/LOG=$installLog")
-			$process = Start-Process -FilePath $installer -ArgumentList $arguments -Wait -PassThru
-			if ($process.ExitCode -ne 0) { throw "$($package.name) installer exited with $($process.ExitCode), see $installLog" }
-			try {
-				if ($package.name -eq 'boost') { Build-BoostLocaleWithIcu $staging (Join-Path $platformDir 'icu') }
-				Write-Step "$($package.name): moving the headers and libraries into $destination"
-				New-Item -ItemType Directory -Force $destination | Out-Null
-				$keep = @('boost') + @(Get-ChildItem -Directory -Path $staging -Filter 'lib64-msvc-*' | ForEach-Object Name)
-				foreach ($dir in $keep) {
-					# robocopy moves across volumes and is not limited by MAX_PATH; exit codes below 8 are success.
-					& robocopy (Join-Path $staging $dir) (Join-Path $destination $dir) /E /MOVE /NFL /NDL /NJH /NJS /NP | Out-Null
-					if ($LASTEXITCODE -ge 8) { throw "robocopy failed ($LASTEXITCODE) moving $dir" }
-				}
-				Copy-Item (Join-Path $staging 'LICENSE_1_0.txt') $destination
-				$global:LASTEXITCODE = 0
-			} finally {
-				Remove-Item -Recurse -Force $staging -ErrorAction SilentlyContinue
-			}
+		'boost-source' {
+			$archive = Get-Download $package
+			Build-Boost $archive $destination (Join-Path $platformDir 'icu')
 		}
 		'aqt' {
 			$aqt = Get-Aqt
@@ -325,7 +318,7 @@ foreach ($package in $selected) {
 	}
 	Set-Stamp $destination $stamp
 	$installed[$package.name] = $package
-	Write-Step ("{0} {1}: done in {2:N0} s" -f $package.name, $package.version, ((Get-Date) - $started).TotalSeconds)
+	Write-Step ("{0} {1}: done in {2:F0} s" -f $package.name, $package.version, ((Get-Date) - $started).TotalSeconds)
 }
 
 # Write .deps/deps.cmake from everything that is present, not only what this run
@@ -343,14 +336,14 @@ foreach ($package in $manifestPackages) {
 	$p = ConvertTo-CMakePath $dir
 	switch ($package.name) {
 		'boost' {
-			$config = Get-ChildItem -Directory -Path $dir -Filter 'lib64-msvc-*' | Select-Object -First 1
-			if (-not $config) { throw "No lib64-msvc-* directory in $dir" }
-			$cmakeDir = Get-ChildItem -Directory -Path (Join-Path $config.FullName 'cmake') -Filter 'Boost-*' | Select-Object -First 1
+			$cmakeDir = Get-ChildItem -Directory -Path (Join-Path $dir 'lib/cmake') -Filter 'Boost-*' | Select-Object -First 1
+			if (-not $cmakeDir) { throw "No lib/cmake/Boost-* directory in $dir" }
 			$lines += "set(Boost_DIR `"$(ConvertTo-CMakePath $cmakeDir.FullName)`")"
 			$lines += "set(Boost_ROOT `"$p`")"
-			# lib64-msvc-14.3 holds vc143 libraries; MSVC 14.x is binary compatible,
-			# so let a newer compiler (vc145, VS 2026) use them.
-			$lines += "set(Boost_COMPILER `"vc$($config.Name -replace '^lib64-msvc-(\d+)\.(\d+)$', '$1$2')`")"
+			# The libraries carry the toolset of the MSVC that built them (vc145 for
+			# VS 2026); MSVC 14.x is binary compatible, so let another 14.x link them.
+			$locale = Get-ChildItem -Path (Join-Path $dir 'lib') -Filter 'libboost_locale-vc*.lib' | Select-Object -First 1
+			$lines += "set(Boost_COMPILER `"$($locale.Name -replace '^libboost_locale-(vc\d+)-.*$', '$1')`")"
 		}
 		'icu' { $lines += "set(ICU_ROOT `"$p`")" }
 		'sqlite' {
