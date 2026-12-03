@@ -273,13 +273,37 @@ foreach ($package in $selected) {
 			# The official Boost binaries are an Inno Setup installer. Run it
 			# unattended into the deps directory; nothing is registered system-wide
 			# except an uninstall entry for the current user.
+			#
+			# The installer also ships the HTML docs and tests, whose relative paths
+			# reach ~200 characters. Under a deep checkout they pass MAX_PATH (260):
+			# Inno Setup then aborts and rolls everything back (exit 5). So install
+			# into a short staging directory, rebuild Boost.Locale there, and move
+			# only what the build uses (headers, libraries with their CMake
+			# packages, license) into the deps directory.
 			$installer = Get-Download $package
-			Write-Step "$($package.name): installing into $destination"
 			if (Test-Path $destination) { Remove-Item -Recurse -Force $destination }
-			$arguments = @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/SP-', '/CURRENTUSER', "/DIR=$destination")
+			$staging = Join-Path ([IO.Path]::GetTempPath()) "st-$($package.name)-$PID"
+			if (Test-Path $staging) { Remove-Item -Recurse -Force $staging }
+			$installLog = Join-Path $DepsDir "$($package.name)-installer.log"
+			Write-Step "$($package.name): installing into $staging"
+			$arguments = @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/SP-', '/CURRENTUSER', "/DIR=$staging", "/LOG=$installLog")
 			$process = Start-Process -FilePath $installer -ArgumentList $arguments -Wait -PassThru
-			if ($process.ExitCode -ne 0) { throw "Boost installer exited with $($process.ExitCode)" }
-			if ($package.name -eq 'boost') { Build-BoostLocaleWithIcu $destination (Join-Path $platformDir 'icu') }
+			if ($process.ExitCode -ne 0) { throw "$($package.name) installer exited with $($process.ExitCode), see $installLog" }
+			try {
+				if ($package.name -eq 'boost') { Build-BoostLocaleWithIcu $staging (Join-Path $platformDir 'icu') }
+				Write-Step "$($package.name): moving the headers and libraries into $destination"
+				New-Item -ItemType Directory -Force $destination | Out-Null
+				$keep = @('boost') + @(Get-ChildItem -Directory -Path $staging -Filter 'lib64-msvc-*' | ForEach-Object Name)
+				foreach ($dir in $keep) {
+					# robocopy moves across volumes and is not limited by MAX_PATH; exit codes below 8 are success.
+					& robocopy (Join-Path $staging $dir) (Join-Path $destination $dir) /E /MOVE /NFL /NDL /NJH /NJS /NP | Out-Null
+					if ($LASTEXITCODE -ge 8) { throw "robocopy failed ($LASTEXITCODE) moving $dir" }
+				}
+				Copy-Item (Join-Path $staging 'LICENSE_1_0.txt') $destination
+				$global:LASTEXITCODE = 0
+			} finally {
+				Remove-Item -Recurse -Force $staging -ErrorAction SilentlyContinue
+			}
 		}
 		'aqt' {
 			$aqt = Get-Aqt

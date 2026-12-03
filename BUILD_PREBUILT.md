@@ -55,6 +55,12 @@ Notes:
   only. Sourcetrail uses ICU boundary analysis (`utilityString.cpp`), so the script rebuilds
   that one library with b2 (`cxxstd=17`, required by the ICU 78 headers) and checks that the
   result references ICU. This takes a few minutes and is the only Boost code compiled.
+- **Deep checkouts.** The Boost installer also ships HTML docs and tests whose relative paths
+  reach about 200 characters, which passes Windows' 260-character limit under a deep checkout
+  (Inno Setup then aborts and rolls back with exit code 5). The script installs into a short
+  directory under `%TEMP%`, rebuilds Boost.Locale there and moves only `boost/` (headers) and
+  `lib64-msvc-*/` (libraries and CMake packages) into `.deps`, which also brings Boost from
+  2.9 GB down to 1.9 GB. The installer log is kept in `.deps/boost-installer.log`.
 - **Qt version.** The vcpkg port is at 6.11.2, but aqtinstall 3.3.0 (the newest release)
   cannot read the repository layout of Qt 6.11 yet, so the manifest pins 6.10.3, which
   satisfies the `>= 6.8.3` requirement.
