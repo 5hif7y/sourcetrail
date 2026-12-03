@@ -275,6 +275,22 @@
 			"license": "Apache-2.0 WITH LLVM-exception",
 			"source": "Official LLVM release (GitHub llvm/llvm-project).",
 			"default": true
+		},
+		{
+			"name": "odin",
+			"version": "dev-2026-10",
+			"platform": "windows-x64",
+			"profiles": [
+				"embedded",
+				"desktop",
+				"cxx-mt"
+			],
+			"kind": "zip",
+			"strip": "dist",
+			"url": "https://github.com/odin-lang/Odin/releases/download/dev-2026-10/odin-windows-amd64-dev-2026-10.zip",
+			"sha256": "b6b2e426a8b6f147b74ec7e18bef8df27cf40fe16193159df7ca09a0cc0c2011",
+			"license": "Zlib",
+			"source": "Official Odin compiler release (GitHub odin-lang/Odin), the one the odin-indexer CI job uses. Only a build tool: the build compiles src/odin_indexer with it into app/data/odin/SourcetrailOdinIndexer.exe, the native Odin indexer; nothing of it is linked or shipped."
 		}
 	]
 }

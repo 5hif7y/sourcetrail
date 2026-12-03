@@ -303,6 +303,9 @@ function(copyAppData configDir)
 endfunction()
 forEachBuildConfiguration(copyAppData)
 
+# The native Odin indexer, when an Odin compiler is available.
+include(cmake/odin_indexer.cmake)
+
 if (BUILD_UNIT_TESTS_PACKAGE)
 	# The test data contains symlinked files and directories which are used from 'FilePathTestSuite' 
 	# and 'FileSystemTestSuite'. CMake, as of this writing (2025-03-07), doesn't copy symlinks 

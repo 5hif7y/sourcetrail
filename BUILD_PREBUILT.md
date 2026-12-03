@@ -16,7 +16,7 @@ does not know which one was used. Measured times are in `BUILD_WINDOWS.md` and
 ## 1. Fetch the dependencies
 
 ```powershell
-.\scripts\deps\fetch-prebuilt.ps1                   # embedded: Boost, ICU, SQLite, tinyxml, nlohmann-json
+.\scripts\deps\fetch-prebuilt.ps1                   # embedded: Boost, ICU, SQLite, tinyxml, nlohmann-json, Odin
 .\scripts\deps\fetch-prebuilt.ps1 -Profile desktop  # adds Qt and the /MD LLVM (conda-forge)
 .\scripts\deps\fetch-prebuilt.ps1 -Profile cxx-mt   # embedded + the official /MT LLVM (prebuilt-cxx-mt)
 ```
@@ -49,6 +49,7 @@ PowerShell for VS* (Boost is compiled with the newest installed MSVC).
 | Qt 6.10.3 | official Qt repository through aqtinstall 3.3.0 (`qtbase`, `qtsvg`, `qtimageformats`) | same, `linux_gcc_64` |
 | LLVM 22.1.8, profile `desktop` | `llvm-md`: the **conda-forge** build of the same release (**/MD**), 13 `.conda` packages (`clangdev`, `llvmdev`, `clang-22`, ...), see §3 | official `LLVM-22.1.8-Linux-X64.tar.xz` |
 | LLVM 22.1.8, profile `cxx-mt` | official `clang+llvm-22.1.8-x86_64-pc-windows-msvc.tar.xz` (**/MT**) | - |
+| Odin dev-2026-10 | official `odin-windows-amd64-dev-2026-10.zip`, only to build the native Odin indexer (see below) | - |
 
 Notes:
 
@@ -61,6 +62,14 @@ Notes:
   `lib/` (libraries and CMake packages) into `.deps`: 209 MB. From an empty `.deps`, Boost
   takes about 8.5 minutes. The binary installer it replaces took about 37: 18 to download
   244 MB from SourceForge, 7.5 to install and 19 to rebuild Boost.Locale with ICU (doc 45).
+- **Odin.** The native Odin indexer (`src/odin_indexer`) is an Odin program, so building it
+  needs the Odin compiler. Every Windows profile fetches the official release that the CI
+  uses, and `deps.cmake` sets `SOURCETRAIL_ODIN_COMPILER`. The build then compiles the
+  SourcetrailDB writer DLL (`src/odin_writer`) and the indexer, and puts both into
+  `app/data/odin` (`cmake/odin_indexer.cmake`). Without it the CLI falls back to the Python
+  Odin indexer, which needs Python with the packages of `SourcetrailPythonIndexer/requirements.txt`.
+  Outside the prebuilt profiles, pass `-DSOURCETRAIL_ODIN_COMPILER=<path to odin.exe>`. On
+  Linux the native indexer is not built yet (it links the writer's import library).
 - **Qt version.** The vcpkg port is at 6.11.2, but aqtinstall 3.3.0 (the newest release)
   cannot read the repository layout of Qt 6.11 yet, so the manifest pins 6.10.3, which
   satisfies the `>= 6.8.3` requirement.

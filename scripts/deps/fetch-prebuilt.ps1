@@ -13,7 +13,7 @@
 	hash of every archive itself. The LLVM project publishes only an /MT LLVM for
 	Windows, so the /MD LLVM of the desktop profile (llvm-md) is the conda-forge
 	build of the same release: a list of .conda packages, each checked against its
-	SHA-256.
+	SHA-256. The official Odin compiler only builds the native Odin indexer.
 
 	Then configure with the prebuilt presets, for example:
 		cmake --preset prebuilt-embedded
@@ -350,6 +350,7 @@ foreach ($package in $manifestPackages) {
 			$lines += "set(SOURCETRAIL_SQLITE_AMALGAMATION_DIR `"$p`")"
 			$lines += "set(SOURCETRAIL_SQLITE_VERSION `"$($package.version)`")"
 		}
+		'odin' { $lines += "set(SOURCETRAIL_ODIN_COMPILER `"$p/odin.exe`")" }
 		'tinyxml' { $lines += "set(SOURCETRAIL_TINYXML_SOURCE_DIR `"$p`")" }
 		'nlohmann-json' { $lines += "set(SOURCETRAIL_NLOHMANN_JSON_INCLUDE_DIR `"$p/include`")" }
 		'qt' {

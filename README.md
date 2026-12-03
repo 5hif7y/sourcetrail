@@ -97,6 +97,14 @@ python -m pip install -r bin/app/data/python/SourcetrailPythonIndexer/requiremen
 
 Without them, or with numbat 0.2 or newer, every Python file gets a fatal error that says so.
 
+### Odin indexer
+
+The native Odin indexer (`src/odin_indexer`) is an Odin program. On Windows, the prebuilt
+profiles fetch the official Odin compiler and the build puts the indexer into
+`app/data/odin`. Another build can pass `-DSOURCETRAIL_ODIN_COMPILER=<path to odin.exe>`.
+Without it, the CLI uses the Python fallback above. See
+[BUILD_PREBUILT.md](BUILD_PREBUILT.md).
+
 ## Command line
 
 ```

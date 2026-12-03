@@ -8,7 +8,7 @@ plugin C++ (y el Java si se indexa Java); la GUI es opcional.
 Desde una *Developer PowerShell for VS* (los presets usan Ninja), en la raíz del repo:
 
 ```powershell
-.\scripts\deps\fetch-prebuilt.ps1 -Profile desktop   # Boost, ICU, SQLite, Qt y LLVM 22 /MD de conda-forge
+.\scripts\deps\fetch-prebuilt.ps1 -Profile desktop   # Boost, ICU, SQLite, Qt, LLVM 22 /MD de conda-forge y Odin
 cmake --preset prebuilt-desktop
 cmake --build --preset prebuilt-desktop
 ```
@@ -17,18 +17,19 @@ El build queda en `..\build\prebuilt-desktop\app\` (fuera del repo): `sourcetrai
 `sourcetrail_indexer.exe`, los plugins y `Sourcetrail.exe`. Para la skill:
 `export SOURCETRAIL_CLI=<build>/app/sourcetrail_cli.exe`.
 
-Medido el 2026-12-03 desde un clone nuevo (16 hilos, VS 2026, Release):
+Medido el 2026-12-03 desde un clone nuevo (VS 2026, Release). Boost y Odin, con un `.deps` vacío
+(b2 con 4 hilos), después de cambiar el instalador de Boost (37 min) por el source:
 
 | Paso | Tiempo |
 | --- | --- |
 | `git clone` (sin symlinks) | 31 s |
-| Descarga de Boost (244 MB, SourceForge, espejo lento) | ~18 min |
-| Instalador de Boost + recompilar Boost.Locale con ICU | 7,5 + 19 min |
+| Boost: bajar el source oficial (52 MB, GitHub) y compilarlo con b2 | 8,5 min |
+| Compilador de Odin (149 MB) | 22 s |
 | Qt (aqtinstall) y LLVM de conda-forge (13 paquetes, 1,15 GB) | 55 s y 117 s |
 | Configurar | 31 s |
 | Compilar | 8,6 min |
 
-Ocupa `.deps` 8,2 GB (LLVM 5,9 GB, Boost 1,9 GB) y el build 1,4 GB. Ya bajadas las dependencias,
+Ocupa `.deps` unos 7 GB (LLVM 5,9 GB, Odin 0,4 GB, Boost 0,2 GB) y el build 1,4 GB. Ya bajadas las dependencias,
 otro build es configurar y compilar (~9 min).
 
 Sin la GUI ni C++ (Python, Odin, Rust y C# por indexadores externos): `-Profile embedded` y el
@@ -39,8 +40,10 @@ el LLVM de Windows tiene que ser `/MD`: `BUILD_PREBUILT.md` y `BUILD_WINDOWS.md`
 
 - `git clone --config core.symlinks=true` aborta el checkout sin el Modo Desarrollador: los
   symlinks son sólo datos de test, así que se puede omitir esa opción.
-- Sin el indexador nativo de Odin (`src/odin_indexer/build.ps1`, necesita el compilador de Odin)
-  el CLI usa el indexador de Odin en Python. En odin-sample los dos dan 32 nodos y 42 aristas.
+- El build prebuilt de Windows compila el indexador nativo de Odin: `fetch-prebuilt.ps1` baja el
+  compilador oficial de Odin y el build deja `app/data/odin/SourcetrailOdinIndexer.exe`. En otro
+  build: `-DSOURCETRAIL_ODIN_COMPILER=<odin.exe>`. Sin él el CLI usa el indexador de Odin en
+  Python; en odin-sample los dos dan 32 nodos y 42 aristas.
 - Los indexadores de Python y de Odin en Python necesitan los paquetes de
   `bin/app/data/python/SourcetrailPythonIndexer/requirements.txt` (numbat 0.1.x). Sin ellos cada
   archivo queda con un error fatal que lo dice.

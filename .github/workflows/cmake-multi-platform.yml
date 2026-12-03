@@ -284,6 +284,23 @@ jobs:
           cli=$(find build/prebuilt-embedded -name 'sourcetrail_cli' -o -name 'sourcetrail_cli.exe' | head -n1)
           "$cli" --help
 
+      # The Windows profiles fetch the Odin compiler, so the build has the native
+      # Odin indexer, and odin-sample gives 32 nodes, 42 edges and no errors.
+      - name: Native Odin indexer (Windows)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          cli=$(find build/prebuilt-embedded -name 'sourcetrail_cli.exe' | head -n1)
+          test -f "$(dirname "$cli")/data/odin/SourcetrailOdinIndexer.exe"
+          "$cli" --refresh=all bin/app/user/projects/odin-sample/odin-sample.srctrlprj
+          python - <<'EOF'
+          import sqlite3
+          db = sqlite3.connect("bin/app/user/projects/odin-sample/odin-sample.srctrldb")
+          counts = tuple(db.execute(f"select count(*) from {t}").fetchone()[0] for t in ("node", "edge", "error"))
+          print("odin-sample nodes/edges/errors:", counts)
+          assert counts == (32, 42, 0), counts
+          EOF
+
   # The C++ indexer and inline assembly (src/lib_cxx/tests/inline_asm, issue #2):
   # on an ARM64 host, x86 MS-style __asm blocks need LLVM's X86 target as well as
   # the host's. System libraries and LLVM 22 from apt.llvm.org (all targets).
