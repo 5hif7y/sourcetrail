@@ -180,7 +180,7 @@ from an empty build directory:
 The `/MD` LLVM 22.1.2 (`vcpkg-overlay-ports/llvm`, triplet `x64-windows-release`) took 10,625 s
 to build, on the same machine while other builds were running. Only LLVM's host target (X86) is
 linked and initialized, whatever targets the LLVM was built with (conda-forge: 20, the official
-release: 7); linking all of them made the C++ plugin 124 MB and the `/MT` executables 83 and
+release: 7); on a non-x86 host X86 is added, for MS-style inline assembly (issue #2); linking all of them made the C++ plugin 124 MB and the `/MT` executables 83 and
 81 MB. The `prebuilt-desktop` and `prebuilt-cxx-mt` columns are with host-only linking.
 
 The indexes are the same: with Clang 22, `tictactoe_cpp` gives 381 nodes / 819 edges / 0 errors

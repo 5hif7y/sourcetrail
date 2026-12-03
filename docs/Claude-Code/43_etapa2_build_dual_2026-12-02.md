@@ -320,3 +320,18 @@ Builds desde directorios vacíos: `prebuilt-desktop` tarda 28,7 s + 440,4 s y `p
 - tictactoe: 381/819/0, con el proyecto idéntico a la referencia `/MT` de §9 (236/599/1435).
 - sqlite: 22.802/103.938/311, igual que la referencia, que tenía todos los targets. Mismos nodos, aristas y ubicaciones, salvo un nombre `unnamed at <ruta>` que contiene la carpeta del proyecto.
 - La GUI responde en 2 s.
+
+## 12. Inline assembly en hosts que no son x86 (issue #2, 03/12)
+
+**El problema.** El linkeo sólo del host (§11) dejaba a una máquina ARM64 sin el parser de assembly de X86. Clang necesita un target de LLVM sólo para los bloques `__asm { }` estilo MS, y esos bloques existen sólo para x86. El GNU `asm` no lo necesita: Clang valida las restricciones con `clang::TargetInfo` y no parsea el texto.
+
+**La prueba.** Se agregó el fixture `src/lib_cxx/tests/inline_asm`: siete proyectos, cada uno con su `--target`, que `run.py` indexa y verifica. También un job de CI, `cxx-inline-asm`, en `ubuntu-24.04-arm` y `ubuntu-24.04`, con LLVM 22 de apt.llvm.org. Sin el arreglo, en ARM64 fallaron exactamente los tres casos x86 estilo MS, con "MS-style inline assembly is not available: No available targets are compatible with triple x86_64-pc-windows-msvc19.33.0". Los cuatro restantes pasaron. En x86 pasan los siete.
+
+**El arreglo** (`267c814e`). En un host que no es x86, `llvm.cmake` linkea también X86 si el LLVM lo trae; si no lo trae, avisa. `CxxParser` inicializa X86 bajo `SOURCETRAIL_LLVM_X86_TARGET`. En x86 no cambia nada: el plugin sigue en 51,6 MB, y en Windows pasan el fixture nuevo (7/7) y el de destructores.
+
+**Dos problemas viejos que salieron al compilar el plugin C++ en Linux por primera vez en CI:**
+
+- `utilityPathDetection.cpp` tenía un `make_shared` sin calificar, que en el build unity de GCC era ambiguo con `boost::make_shared` (`0cd5534e`).
+- `setTargetOutputDirectory` fijaba sólo `RUNTIME_OUTPUT_DIRECTORY`. Los `.so` de los plugins quedaban en su carpeta de build, `app/plugins` no existía, y en Linux la CLI corría sin C++ ni Java (`eb422626`). Ya pasaba antes de la etapa 2: las rutas fijas `Release/app` que se reemplazaron también eran sólo `RUNTIME`.
+
+**Hallazgo sin resolver.** El LLVM oficial 22.1.8 de Linux exporta `zstd::libzstd_static`. En una distro que no instala el `libzstd.a` (Arch, en WSL), el configure de `prebuilt-desktop` falla. El CI de Linux sólo corre `prebuilt-embedded`, así que no lo detecta.
