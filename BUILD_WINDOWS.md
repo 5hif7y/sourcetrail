@@ -28,10 +28,13 @@ If you use an external checkout instead of the submodule, set `VCPKG_ROOT` and u
 ### 2. Clone the Repository
 
 ```cmd
-git clone https://github.com/your-org/neo-sourcetrail.git
-cd neo-sourcetrail
-git submodule update --init --recursive
+git clone https://github.com/5hif7y/sourcetrail.git --recurse-submodules
+cd sourcetrail
 ```
+
+`--config core.symlinks=true` also checks out the symlinks of the test data
+(`bin/test/data/FileSystemTestSuite`), but on Windows that needs Developer Mode or an elevated
+shell; without it git aborts the whole checkout.
 
 The `SourcetrailPythonIndexer` sources are part of `bin/app/data/python/`; no extra
 download is needed for the indexer itself.

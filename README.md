@@ -45,6 +45,10 @@ Clone with submodules and symlinks:
 git clone https://github.com/5hif7y/sourcetrail.git --recurse-submodules --config core.symlinks=true
 ```
 
+On Windows, creating symlinks needs Developer Mode (or an elevated shell); without it this
+command aborts the checkout. The symlinks are only test data
+(`bin/test/data/FileSystemTestSuite`), so there you can drop `--config core.symlinks=true`.
+
 Dependencies come from [vcpkg](https://vcpkg.io/). Only the features you enable are built:
 
 | Profile | What you get | Guide |
@@ -59,6 +63,18 @@ cmake --build ../build/vcpkg-release
 
 The C/C++ plugin needs LLVM, which takes hours to build from source the first time. See
 [BUILD_WINDOWS.md](BUILD_WINDOWS.md) for reusing an existing LLVM build with `Clang_DIR`.
+
+To skip compiling the dependencies, build on their official releases instead
+([BUILD_PREBUILT.md](BUILD_PREBUILT.md)). On Windows, from a *Developer PowerShell for VS*:
+
+```
+.\scripts\depsetch-prebuilt.ps1 -Profile desktop
+cmake --preset prebuilt-desktop
+cmake --build --preset prebuilt-desktop
+```
+
+From a fresh clone this took about an hour, most of it downloading Boost from SourceForge and
+rebuilding Boost.Locale with ICU; Sourcetrail itself compiles in about 9 minutes.
 
 ## Command line
 
