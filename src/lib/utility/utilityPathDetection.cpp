@@ -65,7 +65,7 @@ std::shared_ptr<CombinedPathDetector> utility::getCxxVsHeaderPathDetector()
 
 		for (const string &versionRange : VisualStudio::getVersionRanges())
 		{
-			combinedDetector->addDetector(make_shared<CxxVs17ToLatestHeaderPathDetector>(versionRange));
+			combinedDetector->addDetector(std::make_shared<CxxVs17ToLatestHeaderPathDetector>(versionRange));
 		}
 		// Legacy Visual Studio versions:
 
