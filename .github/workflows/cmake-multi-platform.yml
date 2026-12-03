@@ -321,3 +321,19 @@ jobs:
 
       - name: Inline assembly fixtures
         run: python3 src/lib_cxx/tests/inline_asm/run.py "$(find build/cxx -name sourcetrail_cli -type f | head -n1)"
+
+  # The Claude Code skill's helper scripts (compile_commands.json synthesis, issue #3).
+  skill-scripts:
+    name: skill-scripts (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Unit tests
+        run: python -m unittest discover -v -s .claude/skills/sourcetrail/scripts -p "test_*.py"
