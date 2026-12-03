@@ -54,6 +54,8 @@ public:
 	const std::set<StorageComponentAccess>& getComponentAccesses() const override;
 	const std::set<StorageElementComponent>& getElementComponents() const override;
 	const std::vector<StorageError>& getErrors() const override;
+	std::vector<StorageLocalSymbol> getAllStorageLocalSymbols() const override;
+	std::vector<StorageSourceLocation> getAllStorageSourceLocations() const override;
 
 	void startInjection() override;
 	void finishInjection() override;

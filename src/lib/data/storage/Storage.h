@@ -54,6 +54,13 @@ public:
 	virtual const std::set<StorageElementComponent>& getElementComponents() const = 0;
 	virtual const std::vector<StorageError>& getErrors() const = 0;
 
+	// Every row, duplicates included. The sets above compare by data only, so two rows with the
+	// same data collapse into one and the id of the other is lost. Sourcetrail's own storages
+	// never write such rows, but external writers do (numbat writes one source_location per
+	// occurrence), and inject() must map every id the injected occurrences refer to.
+	virtual std::vector<StorageLocalSymbol> getAllStorageLocalSymbols() const;
+	virtual std::vector<StorageSourceLocation> getAllStorageSourceLocations() const;
+
 	void inject(Storage* injected);
 
 private:

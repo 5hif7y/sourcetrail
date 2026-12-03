@@ -208,6 +208,16 @@ const std::set<StorageLocalSymbol>& PersistentStorage::getStorageLocalSymbols() 
 	return m_storageData.locals = utility::toSet(m_sqliteIndexStorage.getAll<StorageLocalSymbol>());
 }
 
+std::vector<StorageLocalSymbol> PersistentStorage::getAllStorageLocalSymbols() const
+{
+	return m_sqliteIndexStorage.getAll<StorageLocalSymbol>();
+}
+
+std::vector<StorageSourceLocation> PersistentStorage::getAllStorageSourceLocations() const
+{
+	return m_sqliteIndexStorage.getAll<StorageSourceLocation>();
+}
+
 const std::set<StorageSourceLocation>& PersistentStorage::getStorageSourceLocations() const
 {
 	return m_storageData.locations = utility::toSet(

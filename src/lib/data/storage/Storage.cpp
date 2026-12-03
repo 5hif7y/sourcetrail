@@ -5,6 +5,18 @@
 
 Storage::Storage() = default;
 
+std::vector<StorageLocalSymbol> Storage::getAllStorageLocalSymbols() const
+{
+	const std::set<StorageLocalSymbol>& symbols = getStorageLocalSymbols();
+	return std::vector<StorageLocalSymbol>(symbols.begin(), symbols.end());
+}
+
+std::vector<StorageSourceLocation> Storage::getAllStorageSourceLocations() const
+{
+	const std::set<StorageSourceLocation>& locations = getStorageSourceLocations();
+	return std::vector<StorageSourceLocation>(locations.begin(), locations.end());
+}
+
 void Storage::inject(Storage* injected)
 {
 	std::lock_guard<std::mutex> lock(m_dataMutex);
@@ -134,24 +146,36 @@ void Storage::inject(Storage* injected)
 	{
 		// TRACE("inject local symbols");
 
-		const std::set<StorageLocalSymbol>& symbols = injected->getStorageLocalSymbols();
+		// Map every injected row, also those whose name repeats (see getAllStorageLocalSymbols).
+		const std::vector<StorageLocalSymbol> allSymbols = injected->getAllStorageLocalSymbols();
+		const std::set<StorageLocalSymbol> symbols(allSymbols.begin(), allSymbols.end());
 		std::vector<Id> symbolIds = addLocalSymbols(symbols);
 
+		std::map<std::string, Id> nameToOwnId;
 		auto it = symbols.begin();
-		for (size_t i = 0; i < symbols.size(); i++)
+		for (size_t i = 0; i < symbols.size() && i < symbolIds.size(); i++, it++)
 		{
 			if (symbolIds[i])
 			{
-				injectedIdToOwnElementId.emplace(it->id, symbolIds[i]);
+				nameToOwnId.emplace(it->name, symbolIds[i]);
 			}
-			it++;
+		}
+		for (const StorageLocalSymbol& symbol: allSymbols)
+		{
+			auto own = nameToOwnId.find(symbol.name);
+			if (own != nameToOwnId.end())
+			{
+				injectedIdToOwnElementId.emplace(symbol.id, own->second);
+			}
 		}
 	}
 
 	{
 		// TRACE("inject locations");
 
-		const std::set<StorageSourceLocation>& oldLocations = injected->getStorageSourceLocations();
+		// All rows, duplicates included: addSourceLocations() maps rows with equal data to one
+		// own location, and every injected id must be mapped for its occurrences.
+		const std::vector<StorageSourceLocation> oldLocations = injected->getAllStorageSourceLocations();
 		std::vector<StorageSourceLocation> locations;
 		locations.reserve(oldLocations.size());
 
