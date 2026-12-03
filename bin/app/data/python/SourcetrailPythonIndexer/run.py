@@ -24,7 +24,10 @@ def _daemon_enabled():
 
 
 def _daemon_address(database_path):
-	digest = hashlib.sha1(os.path.abspath(database_path).encode('utf-8')).hexdigest()[:16]
+	# One daemon per database, interpreter and indexer: a daemon left by a run with another
+	# Python (another venv, another numbat) must not serve this one.
+	key = '\n'.join([os.path.abspath(database_path), os.path.abspath(sys.executable), os.path.abspath(__file__)])
+	digest = hashlib.sha1(key.encode('utf-8')).hexdigest()[:16]
 	if os.name == 'nt':
 		address, family = '\\\\.\\pipe\\sourcetrail-py-' + digest, 'AF_PIPE'
 	else:

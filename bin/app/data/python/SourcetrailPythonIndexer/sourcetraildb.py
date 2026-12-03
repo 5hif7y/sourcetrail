@@ -1,3 +1,25 @@
+import os
+
+
+def _check_numbat():
+	# numbat 0.2.x writes a `hover_display` column that the Sourcetrail v25 schema does not have:
+	# every write fails and the index comes out empty without an error. Stop with the fix instead.
+	requirements = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'requirements.txt')
+	install = 'python -m pip install -r "' + requirements + '"'
+	try:
+		from importlib.metadata import PackageNotFoundError, version
+	except ImportError:
+		return
+	try:
+		installed = version('numbat')
+	except PackageNotFoundError:
+		raise ImportError('The Sourcetrail Python and Odin indexers need numbat 0.1.x, which is not installed. Run: ' + install)
+	if not installed.startswith('0.1.'):
+		raise ImportError('numbat ' + installed + ' is not supported (it writes a column the Sourcetrail database does not have); the indexers need numbat 0.1.x. Run: ' + install)
+
+
+_check_numbat()
+
 import numbat.api as numbat
 from numbat.api import NodeType, EdgeType, SymbolType
 

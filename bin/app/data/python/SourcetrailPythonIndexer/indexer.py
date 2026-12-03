@@ -60,7 +60,21 @@ def isValidEnvironment(environmentPath):
 	return ''
 
 
+_environments = {}
+
+
 def getEnvironment(environmentPath = None):
+	# Every environment starts its own Python subprocess, which lives as long as the environment.
+	# The daemon indexes many files in one process, so a new environment per file left one
+	# subprocess per file running until the daemon exited. Reuse one per environment path.
+	environment = _environments.get(environmentPath)
+	if environment is None:
+		environment = _createEnvironment(environmentPath)
+		_environments[environmentPath] = environment
+	return environment
+
+
+def _createEnvironment(environmentPath = None):
 	if environmentPath is not None:
 		try:
 			environment = jedi.create_environment(environmentPath, False)
