@@ -52,9 +52,13 @@ endfunction()
 function(setTargetOutputDirectory targetName relativeSubPath)
 	makeBuildConfigurationPath("${relativeSubPath}" multiConfigPath)
 
+	# RUNTIME: executables and Windows DLLs. LIBRARY: shared libraries elsewhere
+	# (the plugins' .so on Linux, which otherwise stayed in their own build
+	# directory, so app/plugins was empty and the CLI ran without C++ and Java).
 	set_target_properties(${targetName}
 		PROPERTIES
 			RUNTIME_OUTPUT_DIRECTORY "${multiConfigPath}"
+			LIBRARY_OUTPUT_DIRECTORY "${multiConfigPath}"
 			PDB_OUTPUT_DIRECTORY     "${multiConfigPath}"
 	)
 endfunction()
