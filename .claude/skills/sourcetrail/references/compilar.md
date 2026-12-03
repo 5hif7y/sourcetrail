@@ -1,31 +1,57 @@
-# Compilar el fork rápido
+# Compilar el fork
 
-Fork: rama `modernized` de `5hif7y/sourcetrail`.
+Repo: `5hif7y/sourcetrail`, rama `master`. Lo que necesita la skill es `sourcetrail_cli` con el
+plugin C++ (y el Java si se indexa Java); la GUI es opcional.
 
+## El camino rápido: releases oficiales (`prebuilt`)
 
-El indexador C++ necesita un LLVM/Clang 21 con CRT dinámica (`/MD`), igual que el resto del fork.
-El LLVM oficial de Windows es `/MT` y hace caer el CLI al indexar (destructores de `locale` entre
-DLLs con CRT distintas). La caché binaria de vcpkg ya tiene el LLVM correcto: el paquete
-`llvm:x64-windows@21.1.2` (con el overlay del fork, `ONLY_STATIC_LIBRARY` y `ONLY_DYNAMIC_CRT`).
-Compilarlo de cero son horas; extraerlo de la caché, minutos. Cambiar de triplet cambia el ABI de
-vcpkg y obliga a recompilarlo.
+Desde una *Developer PowerShell for VS* (los presets usan Ninja), en la raíz del repo:
 
-| Paso | Tiempo medido (2026-10-20) |
-| --- | --- |
-| Extraer el zip de LLVM de `%LOCALAPPDATA%\vcpkg\archives` (sin `debug/`) | 7,4 min |
-| Configurar con dependencias `x64-windows-release` ya instaladas | 40 s |
-| `sourcetrail_cli` + plugin C++ | 205 s |
-| `Sourcetrail_indexer` (proceso hijo que indexa) | 7 s |
-
-Configuración usada (Git Bash, con `MSYS_NO_PATHCONV=1`):
-
-```sh
-cmake -S <fork> -B <build> -G "Visual Studio 18 2026" -A x64 \
-  -DCMAKE_TOOLCHAIN_FILE=<vcpkg>/scripts/buildsystems/vcpkg.cmake -DVCPKG_MANIFEST_MODE=OFF \
-  -DVCPKG_TARGET_TRIPLET=x64-windows-release -DBUILD_CXX_LANGUAGE_PACKAGE=ON \
-  -DLLVM_DIR=<llvm>/share/llvm -DClang_DIR=<llvm>/lib/cmake/clang
-cmake --build <build> --config Release --target sourcetrail_cli Sourcetrail_lib_cxx Sourcetrail_indexer --parallel
+```powershell
+.\scripts\deps\fetch-prebuilt.ps1 -Profile desktop   # Boost, ICU, SQLite, Qt y LLVM 22 /MD de conda-forge
+cmake --preset prebuilt-desktop
+cmake --build --preset prebuilt-desktop
 ```
 
-Sin `Sourcetrail_indexer` el CLI termina con `0/N source files indexed` y el error
-`Cannot start indexer process because executable is missing` en el log.
+El build queda en `..\build\prebuilt-desktop\app\` (fuera del repo): `sourcetrail_cli.exe`,
+`sourcetrail_indexer.exe`, los plugins y `Sourcetrail.exe`. Para la skill:
+`export SOURCETRAIL_CLI=<build>/app/sourcetrail_cli.exe`.
+
+Medido el 2026-12-03 desde un clone nuevo (16 hilos, VS 2026, Release):
+
+| Paso | Tiempo |
+| --- | --- |
+| `git clone` (sin symlinks) | 31 s |
+| Descarga de Boost (244 MB, SourceForge, espejo lento) | ~18 min |
+| Instalador de Boost + recompilar Boost.Locale con ICU | 7,5 + 19 min |
+| Qt (aqtinstall) y LLVM de conda-forge (13 paquetes, 1,15 GB) | 55 s y 117 s |
+| Configurar | 31 s |
+| Compilar | 8,6 min |
+
+Ocupa `.deps` 8,2 GB (LLVM 5,9 GB, Boost 1,9 GB) y el build 1,4 GB. Ya bajadas las dependencias,
+otro build es configurar y compilar (~9 min).
+
+Sin la GUI ni C++ (Python, Odin, Rust y C# por indexadores externos): `-Profile embedded` y el
+preset `prebuilt-embedded`, unos 2 minutos de compilación. Detalle de los dos caminos y de por qué
+el LLVM de Windows tiene que ser `/MD`: `BUILD_PREBUILT.md` y `BUILD_WINDOWS.md` del repo.
+
+## Problemas conocidos en Windows
+
+- `git clone --config core.symlinks=true` aborta el checkout sin el Modo Desarrollador: los
+  symlinks son sólo datos de test, así que se puede omitir esa opción.
+- Sin el indexador nativo de Odin (`src/odin_indexer/build.ps1`, necesita el compilador de Odin)
+  el CLI usa el indexador de Odin en Python, que da otro grafo (odin-sample: 32/61 aristas en
+  serie contra 32/42 del nativo).
+- Con más de un hilo, los indexadores externos (Python, Odin en Python) pierden aristas
+  (tutorial-py 394 en serie contra ~250-280; odin-sample 61 contra 53): para medir, `--threads=1`.
+- Sin `sourcetrail_indexer.exe` junto al CLI, éste termina con `0/N source files indexed` y
+  `Cannot start indexer process because executable is missing` en el log.
+
+## Comprobar el build
+
+```sh
+pwsh src/lib_cxx/tests/dtor_cfg/run.ps1 -Cli <build>/app/sourcetrail_cli.exe   # PASS
+```
+
+Los proyectos de ejemplo están en `<build>/app/user/projects/`. Con Clang 22: `tictactoe_cpp`
+381 nodos / 819 aristas / 0 errores, `tutorial-py` 103/394/0 con `--threads=1`.

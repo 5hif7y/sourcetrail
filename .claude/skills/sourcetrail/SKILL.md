@@ -5,8 +5,9 @@ description: Relaciones del código desde una base .srctrldb de Sourcetrail, sea
   símbolos que pedirían recorrer muchos archivos con Grep - quién llama a una función, a quién
   llama, quién usa un campo o un tipo, quién hereda o sobrescribe, qué miembros tiene una clase -
   y para consultar la base con SQL. Si el proyecto no tiene base, armarla con el indexador de
-  Sourcetrail. No usar para ubicar una declaración, buscar texto ni entender un flujo: ahí Grep y
-  Read.
+  Sourcetrail; en C y C++ sin compile_commands.json (toolchain distinto, Keil, IAR, Visual
+  Studio sin MSBuild, código que no compila) synth_cdb.py lo arma. No usar para ubicar una
+  declaración, buscar texto ni entender un flujo: ahí Grep y Read.
 ---
 
 # Sourcetrail
@@ -91,4 +92,5 @@ Scripts en Git Bash:
   `scripts/synth_cdb.py` o `srctrl-index synth` ([indexar](references/indexar.md)).
 - Unreal Engine sin UBT ni UHT: [unreal](references/unreal.md).
 - Tablas, tipos de nodo y arista, formato de los nombres, SQL de ejemplo: [esquema](references/esquema.md).
-- Compilar el fork rápido (LLVM `/MD` de la caché de vcpkg): [compilar](references/compilar.md).
+- Compilar el fork sobre los releases oficiales (prebuilt), tiempos y problemas conocidos:
+  [compilar](references/compilar.md).

@@ -586,6 +586,11 @@ def cmd_refine(args):
 # ---------------------------------------------------------------- main
 
 def main(argv=None):
+    # The help and the reports are Spanish text. Git Bash and pipes on Windows read UTF-8,
+    # but Python writes the ANSI code page there unless told otherwise.
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="replace")
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     sub = parser.add_subparsers(dest="command", required=True)
 
