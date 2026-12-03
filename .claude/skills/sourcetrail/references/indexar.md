@@ -8,6 +8,7 @@ para cualquier lenguaje.
 | Lenguaje | Qué necesita el indexador | Comando |
 | --- | --- | --- |
 | C y C++ | un `compile_commands.json` (los flags de cada archivo) | `srctrl-index cdb <json> <carpeta> <nombre> --headers <src>` |
+| C y C++ sin build que lo exporte | la carpeta de fuentes; el JSON lo arma `synth_cdb.py` | `srctrl-index synth <fuentes> <carpeta> <nombre> [-- <opciones>]` |
 | Python | la carpeta de fuentes | `srctrl-index src python <fuentes> <carpeta> <nombre>` |
 | Odin | la carpeta de fuentes | `srctrl-index src odin <fuentes> <carpeta> <nombre>` |
 | Rust | la carpeta de `Cargo.toml`, `rust-analyzer` y `scip2sourcetrail` | `srctrl-index src rust <crate> <carpeta> <nombre>` |
@@ -30,8 +31,11 @@ Sourcetrail indexa C y C++ con Clang, con los mismos flags con los que se compil
 | CMake (Ninja o Makefiles) | `cmake -S . -B build -G Ninja -DCMAKE_EXPORT_COMPILE_COMMANDS=ON`; queda en `build/` |
 | CMake con Visual Studio | el generador VS no lo exporta: configurar aparte con `-G Ninja` desde un "Developer Command Prompt" |
 | Meson | `build/compile_commands.json`, siempre |
-| Make u otro | `bear -- make` (Linux/MSYS2) o `compiledb make` |
-| MSBuild (`.vcxproj`) | la extensión "Clang Power Tools" |
+| Make u otro | `bear -- make` (Linux/MSYS2), `compiledb make`, o sin compilar: `synth_cdb.py make` |
+| MSBuild (`.vcxproj`, `.sln`, `.slnx`) | `synth_cdb.py vcxproj`, sin MSBuild; o la extensión "Clang Power Tools" |
+| Keil MDK (`.uvprojx`), IAR (`.ewp`) | `synth_cdb.py keil` / `synth_cdb.py iar` |
+| Un log de build (`make V=1`, `ninja -v`) | `synth_cdb.py log <archivo> --dir <carpeta>` |
+| Nada de lo anterior (código que no compila, árbol suelto) | `srctrl-index synth` (abajo) |
 | Unreal Engine | `scripts/unreal_cdb.py` ([unreal](unreal.md)) |
 
 - No hace falta compilar: alcanza con el JSON y los encabezados generados (protobuf, Qt `moc`,
@@ -101,3 +105,48 @@ programa es un `.exe`, y una base pedida como `C:/...` se busca en `/mnt/c/...`.
   ([compilar](compilar.md)). Con `0/0`, el proyecto no tenía fuentes o no se pudo leer.
 - Errores fatales de includes en C/C++: falta un `-I` o un encabezado generado. Las relaciones de
   las unidades que sí compilaron quedan igual.
+
+## C y C++ sin `compile_commands.json`: `synth_cdb.py`
+
+`scripts/synth_cdb.py` arma el JSON cuando no hay un build que lo exporte: código legado o
+incompleto, toolchains de fabricante, proyectos de Visual Studio sin la extensión, carpetas sin
+build. Sin JSON, el grupo "Empty C++ Source Group" le da los mismos flags a todos los archivos y
+los `#include "a/b.h"` que dependen de un `-I` fallan.
+
+- **`tree <raíz>`:** una entrada por fuente. Los `-I` salen de resolver cada `#include` contra el
+  árbol: el que existe junto al archivo que lo incluye no necesita nada, y `a/b.h` agrega la carpeta
+  de la que cuelga. Si hay varios candidatos, gana el más cercano al archivo, y queda en el informe.
+  Lo que no está en el árbol (sistema, SDK, encabezados que genera el build) se lista como
+  `external`.
+  - `--preset`: `msvc` (por defecto en Windows), `msvc-x86`, `clang`, `gcc-linux`,
+    `arm-none-eabi`, `keil-armcc`, `keil-armclang`, `iar-arm`. Los de Keil e IAR anulan o traducen
+    sus palabras clave (`__irq`, `__packed`, `__no_init`, ...). La sintaxis `@ dirección` de IAR no
+    tiene traducción: Clang da error en esas líneas.
+  - Otras opciones: `--target`, `-D`, `-I` (SDK, generados), `--std-c`/`--std-cxx` (`c17`/`c++20`
+    por defecto), `--exclude`, `--ext` e `--index-headers` (bibliotecas sólo de encabezados).
+- **Importadores**, que toman los flags reales:
+  - `vcxproj` (`.vcxproj`, `.sln`, `.slnx`, con `--config`/`--platform`): incluye las hojas `.props`
+    locales y los ajustes por archivo. Las macros que no resuelve (`$(VC_IncludePath)`) se omiten y
+    se listan.
+  - `keil` y `iar`.
+  - `make <carpeta>`: corre `make -nwk`, que no compila pero sí evalúa `$(shell ...)`.
+  - `log`.
+  - `ninja` (`ninja -t compdb`).
+- **`refine <json> --db <base> --root <raíz>`:** lee los `'x.h' file not found` de una base ya
+  indexada (por ejemplo, un `#include MACRO`), busca esos encabezados en el árbol y agrega sus
+  carpetas. `srctrl-index synth` hace una vuelta sola y reindexa si agregó algo.
+
+Ejemplo: `srctrl-index synth firmware/ idx fw -- --preset keil-armcc -D STM32F407xx`. Los informes
+quedan en `idx/synth-report.json` y `idx/refine-report.json`.
+
+Medido (2026-12-03):
+
+- `tictactoe_cpp`: con `--std-cxx c++20`, el JSON sintetizado da la misma base que el proyecto de
+  referencia (381/819/0, mismos nodos, aristas y ubicaciones).
+- `sqlite` (árbol completo de fuentes): 260 errores contra 311 del grupo vacío. Los `file not
+  found` que quedan son encabezados que genera el build (`sqlite3.h`, `opcodes.h`) o POSIX.
+- `vcxproj` contra el JSON que exporta CMake para el mismo proyecto: mismos `-I` en los 4 archivos.
+  Los `-D` difieren sólo en `CMAKE_INTDIR`, que CMake pone únicamente en la solución de Visual
+  Studio.
+- `make` (Makefiles de CMake, `VERBOSE=1`): mismos `-I` y `-D` en los 4 archivos.
+- Keil e IAR sólo se probaron con muestras escritas a mano: falta un proyecto real.

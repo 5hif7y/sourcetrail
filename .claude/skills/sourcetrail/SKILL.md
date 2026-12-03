@@ -87,6 +87,8 @@ Scripts en Git Bash:
 ## Mapa
 
 - Armar una base por lenguaje, y cómo obtener un `compile_commands.json`: [indexar](references/indexar.md).
+- C y C++ sin `compile_commands.json` (código sin build, Keil, IAR, Visual Studio sin MSBuild):
+  `scripts/synth_cdb.py` o `srctrl-index synth` ([indexar](references/indexar.md)).
 - Unreal Engine sin UBT ni UHT: [unreal](references/unreal.md).
 - Tablas, tipos de nodo y arista, formato de los nombres, SQL de ejemplo: [esquema](references/esquema.md).
 - Compilar el fork rápido (LLVM `/MD` de la caché de vcpkg): [compilar](references/compilar.md).
