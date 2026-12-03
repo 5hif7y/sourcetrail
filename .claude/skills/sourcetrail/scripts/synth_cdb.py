@@ -305,7 +305,7 @@ def read_vcxproj(path, config, platform, solution_dir):
             if tag == "Import":
                 target = expand(element.get("Project", ""), macros, set())
                 if "\0" not in target and target.lower().endswith(".props"):
-                    target = os.path.join(here, target)
+                    target = os.path.join(here, target.replace("\\", "/"))
                     if os.path.isfile(target):
                         visit(target, os.path.dirname(norm(target)))
             elif tag == "ImportGroup":
@@ -313,7 +313,7 @@ def read_vcxproj(path, config, platform, solution_dir):
                     if imp.tag.replace(MSB, "") == "Import" and condition_matches(imp.get("Condition"), config, platform):
                         target = expand(imp.get("Project", ""), macros, set())
                         if "\0" not in target and target.lower().endswith(".props"):
-                            target = os.path.join(here, target)
+                            target = os.path.join(here, target.replace("\\", "/"))
                             if os.path.isfile(target):
                                 visit(target, os.path.dirname(norm(target)))
             elif tag == "PropertyGroup":
@@ -363,7 +363,7 @@ def read_vcxproj(path, config, platform, solution_dir):
             value = expand(value, macros, unknown)
             if "\0" in value:
                 continue  # $(VC_IncludePath), $(WindowsSDK_IncludePath), ...: los pone Clang o no están
-            value = norm(os.path.join(here, value))
+            value = norm(os.path.join(here, value.replace("\\", "/")))
             if value not in result:
                 result.append(value)
         return result
@@ -375,7 +375,8 @@ def read_vcxproj(path, config, platform, solution_dir):
     base += [x for p in paths(settings["ForcedIncludeFiles"]) for x in ("-include", p)]
     entries = []
     for include, extra_inc, extra_def in sources:
-        source = norm(os.path.join(project_dir, expand(include, macros, unknown).replace("\0", "")))
+        # Los proyectos usan "\" como separador: en Linux no lo es.
+        source = norm(os.path.join(project_dir, expand(include, macros, unknown).replace("\0", "").replace("\\", "/")))
         language = language_of(source)
         if language is None:
             continue
@@ -435,7 +436,8 @@ def cmd_keil(args):
     defines = [d for d in re.split(r"[,\s]+", (controls.findtext("Define") if controls is not None else "") or "") if d]
     misc = shlex.split((controls.findtext("MiscControls") if controls is not None else "") or "")
     cpu = cpu_flag(target.findtext("./TargetOption/TargetCommonOption/Cpu"))
-    base = PRESETS[preset] + cpu + [f"-I{norm(os.path.join(here, i))}" for i in includes] + [f"-D{d}" for d in defines]
+    include_dirs = [norm(os.path.join(here, i.replace("\\", "/"))) for i in includes]
+    base = PRESETS[preset] + cpu + [f"-I{i}" for i in include_dirs] + [f"-D{d}" for d in defines]
     base += [m for m in misc if m.startswith(("-D", "-I", "-std", "--c99", "-x"))]
     entries = []
     for f in target.findall("./Groups/Group/Files/File"):
