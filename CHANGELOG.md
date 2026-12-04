@@ -2,6 +2,25 @@
 
 Design notes for each change are in `docs/Claude-Code` (in Spanish).
 
+#### 2026.12
+- Build: two ways to get the dependencies, from source with vcpkg (now a submodule pinned to
+  the `vcpkg.json` baseline) or on their official releases (`SOURCETRAIL_DEPS=prebuilt`,
+  `scripts/deps/fetch-prebuilt`, presets `prebuilt-*`); the `/MD` LLVM for Windows comes from
+  conda-forge and Boost is built from its official sources
+- C/C++: LLVM/Clang 22 is the minimum; only the host target of LLVM is linked, plus X86 on
+  other hosts for MS-style inline assembly; fixed a lifetime bug in the diagnostics consumer
+- Odin: the build compiles the native indexer when an Odin compiler is available; inclusive
+  end columns
+- External indexers (Python, Odin, Rust, C#): duplicate edges are merged and no occurrences
+  are lost, so the counts no longer depend on the thread count; a failing indexer command
+  records a fatal error on its file
+- Python: clear error when numbat is missing or not 0.1.x; one daemon per interpreter
+- Rust and C# (SCIP): integration tests as crates, traits resolved by symbol, C# `#if` and
+  interpolated strings, the index's position encoding
+- Agents: `synth_cdb.py` and `srctrl-index synth` build a `compile_commands.json` for C/C++
+  without a build system
+- Repository: `master` is the only branch; Peter Most's later fixes adapted
+
 #### 2026.11
 - Writer: C ABI v2 (`sodb_symbol_ex`, signatures, qualifiers, ambiguous references, locals,
   `sodb_last_error`), with bindings for Rust and C#
