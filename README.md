@@ -73,8 +73,10 @@ On Linux: `scripts/deps/fetch-prebuilt.sh --profile desktop`, then the same two 
 commands. Use `embedded` instead of `desktop` for the CLI alone. The build lands in
 `../build/prebuilt-desktop/app`.
 
-From a fresh clone on Windows this took about an hour, most of it fetching and preparing Boost;
-Sourcetrail itself compiles in about 9 minutes, and later builds only take those minutes.
+From a fresh clone on a 4-core Windows desktop this took 22 to 51 minutes, depending on what
+else the machine was running. Most of the difference is Boost, built from source: 8.5 to 31
+minutes there, 19 on the Windows CI runner. Sourcetrail itself compiles in 9 to 13 minutes, and
+later builds only take those minutes.
 
 ### Complete: every dependency from source with vcpkg
 

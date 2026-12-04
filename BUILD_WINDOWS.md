@@ -168,17 +168,19 @@ The **modular** build compiles only Sourcetrail, on the official releases of its
 (`SOURCETRAIL_DEPS=prebuilt`, `scripts/deps/fetch-prebuilt.ps1`, presets `prebuilt-*`); see
 [BUILD_PREBUILT.md](BUILD_PREBUILT.md).
 
-Measured on 2026-12-02 on one machine (16 threads, VS 2026 / MSVC 14.51, Ninja, Release), each
-from an empty build directory:
+Measured on 2026-12-02 on one machine (Intel i5-7400, 4 cores / 4 threads, VS 2026 / MSVC 14.51,
+Ninja, Release), each from an empty build directory. The Boost and disk cells of the prebuilt
+path were measured again on 2026-12-03/04, after Boost moved from the binary installer to a
+source build:
 
 **Embedded profile** (CLI only):
 
 | | vcpkg, cold binary cache | vcpkg, warm binary cache | prebuilt, first fetch | prebuilt, deps already fetched |
 |---|---:|---:|---:|---:|
-| Dependencies | 77 ports from source, inside configure | restored from the binary cache, inside configure | Boost installer 1068 s, Boost.Locale rebuild with ICU 411 s, ICU/SQLite/tinyxml/json < 5 s (plus downloads: 244 MB from SourceForge, slow mirror) | `fetch-prebuilt.ps1`: all "up to date", ~2 s |
+| Dependencies | 77 ports from source, inside configure | restored from the binary cache, inside configure | Boost from source with b2 508 s (1650 to 1835 s with other processes using half the CPU), Odin compiler 22 s, ICU/SQLite/tinyxml/json < 5 s. The binary installer took 1068 s, plus 411 s to rebuild Boost.Locale with ICU | `fetch-prebuilt.ps1`: all "up to date", ~2 s |
 | Configure | 3098 s | 58.5 s | 36.9 s | 9.4 s |
 | Build | 125.0 s | 117.1 s | 119.8 s | 119.8 s |
-| Disk, dependencies | `vcpkg_installed` 0.94 GB + vcpkg `buildtrees` 7.0 GB | `vcpkg_installed` 0.94 GB | `.deps` 3.0 GB (Boost 2.9 GB: every library and variant of the official binaries) + 0.27 GB of archives | same |
+| Disk, dependencies | `vcpkg_installed` 0.94 GB + vcpkg `buildtrees` 7.0 GB | `vcpkg_installed` 0.94 GB | `.deps` 0.7 GB (Odin compiler 0.42 GB, Boost 0.17 GB, ICU 0.09 GB) + 0.22 GB of archives (the binary installer left 2.9 GB of Boost) | same |
 | Disk, build directory | 1.3 GB (with `vcpkg_installed`) | 1.3 GB | 0.26 GB | 0.26 GB |
 | `app/` | 38 MB (ICU linked statically into the 38.9 MB CLI) | 38 MB | 42 MB (3.0 MB CLI + ICU DLLs) | 42 MB |
 

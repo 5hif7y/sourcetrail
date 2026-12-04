@@ -17,13 +17,13 @@ El build queda en `..\build\prebuilt-desktop\app\` (fuera del repo): `sourcetrai
 `sourcetrail_indexer.exe`, los plugins y `Sourcetrail.exe`. Para la skill:
 `export SOURCETRAIL_CLI=<build>/app/sourcetrail_cli.exe`.
 
-Medido el 2026-12-03 desde un clone nuevo (VS 2026, Release). Boost y Odin, con un `.deps` vacío
+Medido el 2026-12-03 desde un clone nuevo (i5-7400 de 4 hilos, VS 2026, Release). Boost y Odin, con un `.deps` vacío
 (b2 con 4 hilos), después de cambiar el instalador de Boost (37 min) por el source:
 
 | Paso | Tiempo |
 | --- | --- |
 | `git clone` (sin symlinks) | 31 s |
-| Boost: bajar el source oficial (52 MB, GitHub) y compilarlo con b2 | 8,5 min |
+| Boost: bajar el source oficial (52 MB, GitHub) y compilarlo con b2 | 8,5 min (27-31 con la máquina cargada; 19 en el runner de Windows del CI) |
 | Compilador de Odin (149 MB) | 22 s |
 | Qt (aqtinstall) y LLVM de conda-forge (13 paquetes, 1,15 GB) | 55 s y 117 s |
 | Configurar | 31 s |

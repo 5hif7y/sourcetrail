@@ -61,9 +61,12 @@ Notes:
   ICU 78 headers) and checks that Boost.Locale references ICU. It unpacks and builds in a
   short directory under `%TEMP%`, because b2's object paths would pass Windows'
   260-character limit under a deep checkout. Then robocopy moves `boost/` (headers) and
-  `lib/` (libraries and CMake packages) into `.deps`: 209 MB. From an empty `.deps`, Boost
-  takes about 8.5 minutes. The binary installer it replaces took about 37: 18 to download
-  244 MB from SourceForge, 7.5 to install and 19 to rebuild Boost.Locale with ICU (doc 45).
+  `lib/` (libraries and CMake packages) into `.deps`: 181 MB. From an empty `.deps`, Boost
+  is the longest step of the fetch: 1151 s on the Windows CI runner (1074 s of it in b2);
+  on a 4-core i5-7400, 8.5 minutes, or 27 to 31 with other processes using half the CPU.
+  The binary installer it replaces took about 37 minutes on that desktop (18 to download
+  244 MB from SourceForge, 7.5 to install and 19 to rebuild Boost.Locale with ICU, doc 45)
+  and left 2.9 GB in `.deps`.
 - **Odin.** The native Odin indexer (`src/odin_indexer`) is an Odin program, so building it
   needs the Odin compiler. Every Windows profile fetches the official release that the CI
   uses, and `deps.cmake` sets `SOURCETRAIL_ODIN_COMPILER`. The build then compiles the

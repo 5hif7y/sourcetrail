@@ -26,8 +26,12 @@ vacío, `prebuilt-desktop`, con otras sesiones usando la máquina):
 | Compilar | 782 s |
 | **Total** | **~51 min** |
 
-Boost tardó 27,5 min contra los 8,5 min que midió la etapa 2. Esta vez la máquina estaba cargada,
-así que hay que repetir la medición antes de cambiar la cifra del README.
+Boost tardó 27,5 min contra los 8,5 min que midió la etapa 2. Esta vez la máquina estaba cargada.
+Se repitió el 04/12 borrando Boost de `.deps` y su descarga: 1.835 s, con `mirai-import` usando
+la mitad de la CPU. La máquina es un i5-7400 de 4 núcleos y 4 hilos, no de 16 como decían los docs
+de build y los docs 43 y 45 (corregidos). El runner de Windows del CI tarda 1.151 s: 59 s en
+descomprimir, 1.074 s en b2 y 17 s en mover. Los docs de build dan ahora las tres cifras y el
+README, entre 22 y 51 min para un clone nuevo.
 
 **Pruebas sobre ese build**, todas bien:
 
@@ -65,9 +69,9 @@ así que hay que repetir la medición antes de cambiar la cifra del README.
 
 | Dónde | Qué dice | Qué es hoy |
 |---|---|---|
-| `README.md:76` | clone nuevo "about an hour", casi todo Boost | ~51 min medido con carga (§1); hay que remedir |
+| `README.md:76` | clone nuevo "about an hour", casi todo Boost | 22 a 51 min según la carga; Boost de 8,5 a 31 min (§1) |
 | `BUILD_WINDOWS.md:140-141` | numbat 0.2 "produce no nodes" | error fatal por archivo, con el comando `pip` |
-| `BUILD_WINDOWS.md:165-168`, `BUILD_EMBEDDED.md:49-53` | instalador de Boost de SourceForge, `.deps` de 3 GB | Boost desde el source, 209 MB |
+| `BUILD_WINDOWS.md:165-168`, `BUILD_EMBEDDED.md:49-53` | instalador de Boost de SourceForge, `.deps` de 3 GB | Boost desde el source, 181 MB |
 | `BUILD_WINDOWS.md:76` | JDK 17+ | JDK 21 |
 | `BUILD_WINDOWS.md:16-22,31` | inicializar el submódulo vcpkg | no hay submódulo (§2.1) |
 | `BUILD_EMBEDDED.md:83` | copia `fallback`, `license`, `python`, `java` | también `odin` |

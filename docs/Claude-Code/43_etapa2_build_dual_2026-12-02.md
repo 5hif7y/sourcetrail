@@ -122,7 +122,7 @@ Cada uno tiene su commit.
 
 ## 6. Medidas
 
-Windows: 16 hilos, VS 2026 (MSVC 14.51), Ninja, Release, cada medida desde un directorio de build vacío. Las primeras medidas de `prebuilt-embedded` (325 s de build) y de `prebuilt-cxx-mt` se tomaron con carga concurrente en la máquina, así que se repitieron con la máquina tranquila; las tablas muestran las repetidas.
+Windows: i5-7400 de 4 hilos (decía 16 por error; corregido en el doc 47), VS 2026 (MSVC 14.51), Ninja, Release, cada medida desde un directorio de build vacío. Las primeras medidas de `prebuilt-embedded` (325 s de build) y de `prebuilt-cxx-mt` se tomaron con carga concurrente en la máquina, así que se repitieron con la máquina tranquila; las tablas muestran las repetidas.
 
 **Perfil embedded.**
 
