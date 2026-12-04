@@ -78,6 +78,6 @@ cualquier cantidad de hilos. Ya no hace falta `--threads=1` para medir.
   actualiza (la de `src/lib` sí): la copia parece colgar de que se reenlace un ejecutable. Hubo
   que copiarla a mano para probar. Va a la etapa 2.
 - **Tests unitarios con `prebuilt`.** `BUILD_UNIT_TESTS_PACKAGE=ON` no configura: falta GTest en
-  `fetch-prebuilt` y los datos de test usan symlinks. El test nuevo lo corre `root-ctest` (vcpkg)
-  en el CI.
+  `fetch-prebuilt` y los datos de test usan symlinks. **Corrección (doc 47):** el CI tampoco lo corre, porque `root-ctest` configura con `BUILD_UNIT_TESTS_PACKAGE=OFF`; el test nuevo no se ejecuta en ningún lado. Decía: "lo corre `root-ctest` (vcpkg)
+  en el CI".
 - La CLI sigue saliendo con 0 aunque haya errores fatales (etapa 4, códigos de salida).

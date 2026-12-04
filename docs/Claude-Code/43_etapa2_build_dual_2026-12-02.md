@@ -12,8 +12,8 @@ Fecha: 02/12/2026. Rama `feat/build-prebuilt`, que salió de `modernized` en `8f
 - **S1 pasó el gate.** La CLI y el indexador se compilan `/MT` con el LLVM oficial 21.1.8.
   - tictactoe da 384/822/0 y sqlite da 22.808/103.944.
   - En los dos casos la base tiene **el mismo contenido** que la del build `/MD` de vcpkg: nodos, aristas y ubicaciones.
-  - El 383/819 del plan es de octubre. Hoy el build de vcpkg también da 384/822 (ver §4).
-- **GUI con Qt oficial:** compila y arranca. El binario quedó listo para el recorrido manual del doc 37 §1.3 (§6).
+  - El 383/819 del plan es de octubre. Hoy el build de vcpkg también da 384/822 (ver §3).
+- **GUI con Qt oficial:** compila y arranca. El binario quedó listo para el recorrido manual del doc 37 §1.3 (§7).
 - **CI:** el job `prebuilt-embedded` pasa en Linux y en Windows.
 - **Ocho problemas preexistentes** salieron a la luz y se arreglaron, cada uno en su commit (§5).
 
