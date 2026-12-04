@@ -6,8 +6,8 @@ inheritance across the whole project.
 
 This tree turns Sourcetrail into a **modular indexing engine**:
 
-* **Headless first.** The default build is a small command-line tool (`sourcetrail_cli`,
-  about 2 MB) with no Qt, no LLVM and no Java. The desktop GUI is an opt-in profile.
+* **Headless first.** The default build is a small command-line tool (`sourcetrail_cli`)
+  with no Qt, no LLVM and no Java. The desktop GUI is an opt-in profile.
 * **Plugins.** Languages and services are plugins over a small core
   (`src/lib/plugin`): reversible registrations, a C ABI for dynamic plugins, and runtime
   profiles.
@@ -61,7 +61,7 @@ There are two profiles and two ways to get the dependencies:
 Only Sourcetrail is compiled; Boost, ICU, Qt, LLVM and the rest are downloaded and checked
 against the SHA-256 in `deps/prebuilt.json` ([BUILD_PREBUILT.md](BUILD_PREBUILT.md)). On
 Windows, from a *Developer PowerShell for VS* (Visual Studio 2022 or 2026 with the C++
-workload, CMake, Python 3):
+workload, CMake, Python 3; the desktop profile also needs JDK 21 and Maven for the Java plugin):
 
 ```
 .\scripts\deps\fetch-prebuilt.ps1 -Profile desktop
@@ -78,13 +78,17 @@ Sourcetrail itself compiles in about 9 minutes, and later builds only take those
 
 ### Complete: every dependency from source with vcpkg
 
+vcpkg comes as a submodule (the `--recurse-submodules` of the clone above, or
+`git submodule update --init vcpkg`), pinned to the baseline of `vcpkg.json`:
+
 ```
 cmake --preset vcpkg-release
 cmake --build ../build/vcpkg-release
 ```
 
-The C/C++ plugin needs LLVM, which takes hours to build from source the first time. See
-[BUILD_EMBEDDED.md](BUILD_EMBEDDED.md) and [BUILD_WINDOWS.md](BUILD_WINDOWS.md).
+`vcpkg-release-desktop` is the desktop profile. The C/C++ plugin needs LLVM, which takes hours to
+build from source the first time. See [BUILD_WINDOWS.md](BUILD_WINDOWS.md) and
+[BUILD_EMBEDDED.md](BUILD_EMBEDDED.md).
 
 ### Python indexer
 
@@ -105,18 +109,33 @@ profiles fetch the official Odin compiler and the build puts the indexer into
 Without it, the CLI uses the Python fallback above. See
 [BUILD_PREBUILT.md](BUILD_PREBUILT.md).
 
+### Rust and C# indexers
+
+Rust and C# are indexed through SCIP: `rust-analyzer scip` or `scip-dotnet` writes the index and
+`scip2sourcetrail` converts it. That converter is a Rust program built apart from CMake (it needs
+cargo) and deployed next to the executables:
+
+```
+.\src\scip2sourcetrail\build.ps1 -AppDir ..\build\prebuilt-desktop\app
+```
+
+`rust-analyzer` or `scip-dotnet` must be on the `PATH` when indexing.
+
 ## Command line
 
 ```
 sourcetrail_cli [--refresh=all|updated] [--threads=N] [--java-heap=MB] [--python-shallow] project.srctrlprj
 ```
 
-`--refresh=updated` (the default) reindexes only changed files. Resource limits and
+`--refresh=updated` (the default) reindexes changed files and the files that had errors. The CLI
+exits with 0 even when files fail to index: check the error count it prints, or the `error` table
+of the database. Resource limits and
 environment variables are described in [BUILD_EMBEDDED.md](BUILD_EMBEDDED.md).
 
 ## Documentation
 
-* [User documentation (version 2021.4)](DOCUMENTATION.md)
+* [User documentation](DOCUMENTATION.md): Coati's manual of version 2021.4, from before this
+  fork; the build and language sections above replace its installation chapters
 * [Architecture and indexing flow](docs/Claude-Code/01_arquitectura_y_flujo_de_indexado.md)
 * [Writing an indexer](docs/Claude-Code/02_como_escribir_un_indexer.md)
 * [Plugin architecture](docs/Claude-Code/21_arquitectura_plugin_cordis_2026-10-18.md)

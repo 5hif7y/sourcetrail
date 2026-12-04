@@ -1,6 +1,6 @@
 # Embedded / low-resource profile
 
-Neo-Sourcetrail builds a headless CLI by default: no Qt GUI, no LLVM/C++ indexer and no
+Sourcetrail builds a headless CLI by default: no Qt GUI, no LLVM/C++ indexer and no
 Java indexer. The desktop application is opt-in.
 
 ## Build
@@ -17,7 +17,7 @@ small CLI linked against a static core (no `Sourcetrail_lib.dll` in the default 
 
 The embedded profile is size-oriented by default (`SOURCETRAIL_EMBEDDED=ON`: MSVC
 `/O1`, GCC/Clang `-Os` + section GC). Pass `-DSOURCETRAIL_EMBEDDED=OFF` for the
-speed-oriented `/O2`/`-O3` build; the `desktop-*` presets do this.
+speed-oriented `/O2`/`-O3` build; the `*-desktop` presets (`vcpkg-release-desktop`, `prebuilt-desktop`) do this.
 
 To add a language plugin without the GUI:
 
@@ -80,7 +80,7 @@ sourcetrail_cli.exe --refresh=updated --threads=1 --java-heap=512 --python-shall
 
 ## Data deployment
 
-Only `fallback`, `license`, `python` and (when enabled) `java` are copied. Color schemes,
+Only `fallback`, `license`, `python`, `odin` (when the native Odin indexer was built) and (when enabled) `java` are copied. Color schemes,
 fonts, syntax rules, the GUI templates and the tutorial projects are not copied. Set
 `-DCOPY_SAMPLE_PROJECTS=ON` if you want the tutorials in the app data.
 

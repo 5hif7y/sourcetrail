@@ -1,50 +1,56 @@
-# Building Neo-Sourcetrail on Windows
+# Building Sourcetrail on Windows
 
-This guide explains how to build the Neo-Sourcetrail project on Windows using MSVC (Microsoft Visual C++) and vcpkg.
+This guide is the **complete** build: vcpkg compiles every dependency from source, which takes
+hours the first time when LLVM and Qt are included. To compile only Sourcetrail on the official
+releases of its libraries, see [BUILD_PREBUILT.md](BUILD_PREBUILT.md) (the comparison of both
+ways is at the end of this guide).
 
 ## Prerequisites
 
-1. **Visual Studio 2022 or newer** (2026 is supported) with the "Desktop development with C++" workload installed.
-2. **CMake** (version 3.27 or higher; required by `cmake_minimum_required`).
-3. **Git**.
-4. **vcpkg** (C++ Library Manager).
+1. **Visual Studio 2022 or newer** (2026 is supported) with the "Desktop development with C++"
+   workload. Run the commands from a *Developer PowerShell for VS*: the presets use Ninja.
+2. **CMake** 3.27 or higher, and **Git**.
+3. **Python 3** with the Python indexer's packages (step 5).
+4. For the desktop profile (GUI and Java plugin): **JDK 21** (`CMakeLists.txt` requires
+   `find_package(Java 21)`) and **Maven**, which builds `java-indexer.jar`.
+5. For Rust and C# projects: **Rust** (cargo) to build `scip2sourcetrail`, plus `rust-analyzer`
+   or `scip-dotnet` on the `PATH` (step 6).
+
+vcpkg itself comes as a submodule of the repository, pinned to the same commit as the
+`builtin-baseline` of `vcpkg.json`.
 
 ## Step-by-Step Guide
 
-### 1. Install vcpkg
-
-If you use the bundled submodule, initialize it; otherwise clone and bootstrap vcpkg yourself:
-
-```cmd
-git submodule update --init --recursive
-cd vcpkg
-.\bootstrap-vcpkg.bat
-```
-
-Make sure the `vcpkg` executable is in your PATH, or note its installation directory.
-If you use an external checkout instead of the submodule, set `VCPKG_ROOT` and use the
-`vcpkg-external-release` preset (or pass `-DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake"`).
-
-### 2. Clone the Repository
+### 1. Clone the repository with its submodule
 
 ```cmd
 git clone https://github.com/5hif7y/sourcetrail.git --recurse-submodules
 cd sourcetrail
 ```
 
+A clone made without `--recurse-submodules` gets vcpkg with `git submodule update --init vcpkg`.
+The vcpkg toolchain bootstraps `vcpkg.exe` by itself on the first configure.
+
 `--config core.symlinks=true` also checks out the symlinks of the test data
 (`bin/test/data/FileSystemTestSuite`), but on Windows that needs Developer Mode or an elevated
 shell; without it git aborts the whole checkout.
 
-The `SourcetrailPythonIndexer` sources are part of `bin/app/data/python/`; no extra
-download is needed for the indexer itself.
+To use another vcpkg checkout instead of the submodule, set `VCPKG_ROOT` and use the
+`vcpkg-external-release` (or `vcpkg-external-release-desktop`) preset.
 
-### 3. Configure the Project with CMake
+### 2. Configure
 
-Neo-Sourcetrail uses `vcpkg.json` (manifest mode) to manage dependencies automatically.
+The presets build into `../build/<preset>` (next to the repository, not inside it):
 
 ```cmd
-cmake -B build -S . -DCMAKE_TOOLCHAIN_FILE="[path_to_vcpkg]/scripts/buildsystems/vcpkg.cmake"
+cmake --preset vcpkg-release           # embedded: the CLI and the external indexers
+cmake --preset vcpkg-release-desktop   # desktop: GUI, C/C++ and Java plugins
+```
+
+Without presets, pass the toolchain yourself:
+
+```cmd
+cmake -B build -S . -DCMAKE_TOOLCHAIN_FILE="vcpkg/scripts/buildsystems/vcpkg.cmake"
 ```
 
 **The default is the embedded/headless profile**: CLI only, no Qt GUI, no C++ indexer
@@ -60,7 +66,7 @@ Dependencies are split into **vcpkg manifest features**:
 To build the full desktop application (GUI + C++ + Java + tests):
 
 ```cmd
-cmake -B build -S . -DCMAKE_TOOLCHAIN_FILE="[path_to_vcpkg]/scripts/buildsystems/vcpkg.cmake" ^
+cmake -B build -S . -DCMAKE_TOOLCHAIN_FILE="vcpkg/scripts/buildsystems/vcpkg.cmake" ^
   -DBUILD_GUI=ON ^
   -DBUILD_CXX_LANGUAGE_PACKAGE=ON ^
   -DBUILD_JAVA_LANGUAGE_PACKAGE=ON ^
@@ -73,7 +79,7 @@ Other useful options:
 |---|---|---|
 | `BUILD_GUI` | `OFF` | Build the Qt GUI (`Sourcetrail.exe`). |
 | `BUILD_CXX_LANGUAGE_PACKAGE` | `OFF` | Build the C/C++ indexer (installs LLVM; hours from source). |
-| `BUILD_JAVA_LANGUAGE_PACKAGE` | `OFF` | Build the Java indexer (requires JDK 17+ and Maven). |
+| `BUILD_JAVA_LANGUAGE_PACKAGE` | `OFF` | Build the Java indexer (requires JDK 21 and Maven). |
 | `BUILD_UNIT_TESTS_PACKAGE` | `OFF` | Build the unit tests (requires `BUILD_GUI=ON`; installs Catch2/GoogleTest). |
 | `COPY_SAMPLE_PROJECTS` | `OFF` | Copy the tutorial projects into the app data. |
 | `SOURCETRAIL_SHARED_CORE` | `OFF` | Shared core for plugins; forced `ON` when CXX or Java is enabled. |
@@ -87,7 +93,7 @@ Building LLVM through vcpkg takes hours. An LLVM/Clang that is already built can
 explicitly, and it then takes precedence over the vcpkg path:
 
 ```cmd
-cmake -B build -S . -DCMAKE_TOOLCHAIN_FILE="[path_to_vcpkg]/scripts/buildsystems/vcpkg.cmake" ^
+cmake -B build -S . -DCMAKE_TOOLCHAIN_FILE="vcpkg/scripts/buildsystems/vcpkg.cmake" ^
   -DBUILD_CXX_LANGUAGE_PACKAGE=ON ^
   -DLLVM_DIR="[llvm]/share/llvm" -DClang_DIR="[llvm]/lib/cmake/clang"
 ```
@@ -104,49 +110,56 @@ and makes vcpkg rebuild LLVM from source.
 The C++ indexer runs in a child process: build the `Sourcetrail_indexer` target too, or indexing
 reports `0/N source files indexed`.
 
-### 4. Build the Project
+### 3. Build
 
 ```cmd
-cmake --build build --config Release --parallel
+cmake --build ../build/vcpkg-release
 ```
 
-The default `ALL` target of the embedded profile builds only the headless pieces. To
-build explicitly:
+(`../build/vcpkg-release-desktop` for the desktop preset; `cmake --build build --config Release
+--parallel` for a build directory configured without presets.) The default `ALL` target of the
+embedded profile builds only the headless pieces; `--target sourcetrail_cli` builds just the CLI.
+The GUI target (`Sourcetrail`) only exists when `BUILD_GUI=ON`, and the language plugins only
+exist when their options are enabled.
+
+### 4. Run
+
+With the presets the executables are in `../build/<preset>/app`; with the Visual Studio generator,
+in `build/Release/app` (or `build/Debug/app`):
 
 ```cmd
-cmake --build build --config Release --target sourcetrail_cli --parallel
+..\build\vcpkg-release\app\sourcetrail_cli.exe project.srctrlprj
+..\build\vcpkg-release-desktop\app\Sourcetrail.exe
 ```
 
-The GUI target (`Sourcetrail`) only exists when `BUILD_GUI=ON`, and the language plugins
-only exist when their options are enabled.
+### 5. Python indexing
 
-### 5. Running the Application
-
-The built executables are located in `build/Release/app` (or `build/Debug/app`):
-
-```cmd
-.\build\Release\app\sourcetrail_cli.exe
-```
-
-With `BUILD_GUI=ON` the GUI is also available:
-
-```cmd
-.\build\Release\app\Sourcetrail.exe
-```
-
-### 6. Python indexing
-
-The Python source group needs `jedi`, `parso` and `numbat` available to the `python`
-executable used to run the indexer. Install the pinned versions; numbat 0.2.x is not
-compatible and makes Python indexing produce no nodes:
+The Python source group (and the Python fallback of the Odin indexer) runs on the `python` of the
+`PATH`, which needs `jedi`, `parso` and `numbat` at the pinned versions:
 
 ```cmd
 python -m pip install -r bin\app\data\python\SourcetrailPythonIndexer\requirements.txt
 ```
 
+Without them, or with numbat 0.2.x (it writes a column the Sourcetrail database does not have),
+every Python file gets a fatal error that says so and gives this command.
+
 The indexer is deployed to `app/data/python/SourcetrailPythonIndexer` and is found
 automatically. You can override its location with the `SourcetrailPythonIndexer`
 environment variable pointing to the `SourcetrailPythonIndexer` directory.
+
+### 6. Rust and C# (SCIP)
+
+The Rust and C# source groups run `rust-analyzer scip` or `scip-dotnet` and convert the index with
+`scip2sourcetrail`, a Rust program that is built apart from CMake and deployed next to the
+executables:
+
+```powershell
+.\src\scip2sourcetrail\build.ps1 -AppDir ..\build\vcpkg-release\app
+```
+
+It needs cargo; `rust-analyzer` (Rust projects) or `scip-dotnet` (C# projects) must be on the
+`PATH` when indexing.
 
 ## Complete build (vcpkg) or modular build (official releases)
 

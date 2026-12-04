@@ -35,6 +35,8 @@ run to some packages.
 Requirements: CMake (also used to unpack), curl, Python 3 (aqtinstall for Qt; JSON on
 Linux), and on Windows Visual Studio 2022 or 2026 with the C++ workload, from a *Developer
 PowerShell for VS* (Boost is compiled with the newest installed MSVC).
+The desktop profile also needs **JDK 21** (`find_package(Java 21)`) and **Maven** for the Java
+plugin; Rust and C# projects need `scip2sourcetrail` (see `BUILD_WINDOWS.md`, step 6).
 
 ### What comes from where
 
@@ -165,7 +167,7 @@ On Linux there is no CRT split: `prebuilt-desktop` uses the official LLVM direct
 
 ## 4. Running
 
-The executables are in `build/<preset>/app`. With `prebuilt`, the ICU DLLs are copied next
+The executables are in `../build/<preset>/app`, next to the repository. With `prebuilt`, the ICU DLLs are copied next
 to them. For the GUI, `windeployqt` (from the official Qt) copies the Qt DLLs and plugins.
 
 ## 5. Troubleshooting
