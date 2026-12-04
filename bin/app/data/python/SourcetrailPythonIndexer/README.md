@@ -1,29 +1,27 @@
 # SourcetrailPythonIndexer
-Python Indexer for [Sourcetrail](https://www.sourcetrail.com/) based on [jedi](https://github.com/davidhalter/jedi), [parso](https://github.com/davidhalter/parso) and [SourcetrailDB](https://github.com/CoatiSoftware/SourcetrailDB)
+Python Indexer for Sourcetrail based on [jedi](https://github.com/davidhalter/jedi), [parso](https://github.com/davidhalter/parso) and [numbat](https://github.com/quarkslab/numbat), which writes the Sourcetrail database.
 
-
-## CI Pipelines
-Windows: [![Build status](https://ci.appveyor.com/api/projects/status/4vo082swmhmny1a1/branch/master?svg=true)](https://ci.appveyor.com/project/mlangkabel/sourcetrailpythonindexer/branch/master)
-
-Linux and macOS: [![Build Status](https://travis-ci.org/CoatiSoftware/SourcetrailPythonIndexer.svg?branch=master)](https://travis-ci.org/CoatiSoftware/SourcetrailPythonIndexer)
+This is the copy that ships with the [5hif7y/sourcetrail](https://github.com/5hif7y/sourcetrail) fork. It started from [CoatiSoftware/SourcetrailPythonIndexer](https://github.com/CoatiSoftware/SourcetrailPythonIndexer) and was changed for the fork: `sourcetraildb.py` is a shim over numbat instead of the SourcetrailDB bindings, and `run.py` keeps a daemon per database and interpreter so that jedi's caches stay warm between files. The build copies it to `app/data/python/SourcetrailPythonIndexer`, where the Python source group finds it.
 
 ## Description
-The SourcetrailPythonIndexer project is a Sourcetrail language extension that brings Python support to Sourcetrail. This project is still in a prototype state, but you can already run it on your Python code!
+The SourcetrailPythonIndexer brings Python support to Sourcetrail: definitions, calls, field and type usages, inheritance, imports and local variables.
 
 !["find field references"](images/readme/field_references.png "find field references")
 
 
 ## Requirements
 * [Python 3](https://www.python.org)
-* [jedi 0.17.2](https://pypi.org/project/jedi/0.17.2)
-* [parso 0.7.0](https://pypi.org/project/parso/0.7.0)
-* [SourcetrailDB](https://github.com/CoatiSoftware/SourcetrailDB) Python bindings
+* The packages pinned in `requirements.txt`: jedi 0.20.0, parso 0.8.7 and numbat 0.1.0
+
+numbat 0.2.x writes a column that the Sourcetrail database does not have, so the indexer refuses it with an error that gives the command below.
 
 
 ## Setup
-* Check out this repository
-* Install jedi by running `pip install jedi`
-* Download the SourcetrailDB Python bindings for your specific Python version [here](https://github.com/CoatiSoftware/SourcetrailDB/releases) and extract both the `_sourcetraildb.pyd` (`_sourcetraildb.so` on unix) and the `sourcetraildb.py` files to the root of the checked out repository
+Install the pinned packages into the `python` that Sourcetrail will find on the `PATH`:
+
+```
+python -m pip install -r requirements.txt
+```
 
 
 ## Running the Source Code
@@ -85,49 +83,11 @@ optional arguments:
 ```
 
 
-## Running the Release
-
-The availble [release packages](https://github.com/CoatiSoftware/SourcetrailPythonIndexer/releases) already contain a functional Python enviroment and all the dependencies. To index an arbitrary Python source file just execute the command:
-
-```
-$ path/to/SourcetrailPythonIndexer index --source-file-path=path/to/your/python/file.py --database-file-path=path/to/output/database/file.srctrldb
-```
-
-
-## Executing the Tests
-To run the tests for this project, execute the command:
-```
-$ python test.py
-$ python test_shallow.py
-```
-
-
-## Contributing
-If you like this project and want to get involved, there are lots of ways you can help:
-
-* __Spread the word.__ The more people want this project to grow, the greater the motivation for the developers to get things done.
-* __Test the indexer.__ Run it on your own source code. There are still things that are not handled at all or edge cases that have not been considered yet. If you find anything, just create an issue here. Best, include some sample code snippet that illustrates the issue, so we can use it as a basis to craft a test case for our continuous integration and no one will ever break that case again.
-* __Write some code.__ Don't be shy here. You can implement whole new features or fix some bugs, but you can also do some refactoring if you think that it benefits the readability or the maintainability of the code. Still, no matter if you just want to work on cosmetics or implement new features, it would be best if you create an issue here on the issue tracker before you actually start handing in pull requests, so that we can discuss those changes first and thus raise the probability that those changes will get pulled quickly.
-
-To create a pull request, follow these steps:
-* Fork the Repo on GitHub.
-* Make your commits.
-* If you added functionality or fixed a bug, please add a test.
-* Add your name to the "Code Contributors" section in AUTHORS.txt file.
-* Push to your fork and submit a pull request.
-
-
 ## Sourcetrail Integration
-To run the lastest release of the Python indexer from within your Sourcetrail installation, follow these steps:
-* download the latest [Release](https://github.com/CoatiSoftware/SourcetrailPythonIndexer/releases) for your OS and extract the package to a directory of your choice
-* make sure that you are running Sourcetrail 2018.4.45 or a later version
-* add a new "Custom Command Source Group" to a new or to an existing Sourcetrail project
-* paste the following string into the source group's "Custom Command" field: `path/to/SourcetrailPythonIndexer index --source-file-path=%{SOURCE_FILE_PATH} --database-file-path=%{DATABASE_FILE_PATH}`
-* add your Python files (or the folders that contain those files) to the "Files & Directories to Index" list
-* add a ".py" entry to the "Source File Extensions" list (including the dot)
-* confirm the settings and start the indexing process
+Sourcetrail has a built-in "Python Source Group": add one to a project, list the files or folders to index and start indexing. The command-line tool indexes the same project with `sourcetrail_cli project.srctrlprj`. Each file runs `python -X utf8 run.py index …`; set the `SourcetrailPythonIndexer` environment variable to use a copy of the indexer in another directory.
 
-!["pick custom sourcegroup"](images/readme/pick_custom_sourcegroup.png "pick custom sourcegroup")!["fill custom sourcegroup"](images/readme/fill_custom_sourcegroup.png "fill custom sourcegroup")
+Bugs and changes go to the [fork's issue tracker](https://github.com/5hif7y/sourcetrail/issues).
+
 
 
 ## Features
