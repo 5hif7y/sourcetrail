@@ -273,8 +273,10 @@ function(copyAppData configDir)
 	copyDirectory("bin/app/data/fallback/" "${appDir}/data/fallback/")
 	copyDirectory("bin/app/data/license/" "${appDir}/data/license/")
 
-	# The native Odin indexer is built by src/odin_indexer/build.ps1. Copy it
-	# when it has been produced; the Python indexer remains the fallback.
+	# A native Odin indexer built by hand with src/odin_indexer/build.ps1 lands in
+	# bin/app/data/odin: copy it when present. With SOURCETRAIL_ODIN_COMPILER,
+	# cmake/odin_indexer.cmake builds it straight into app/data/odin instead. The
+	# Python indexer remains the fallback.
 	if (EXISTS "${CMAKE_SOURCE_DIR}/bin/app/data/odin")
 		copyDirectory("bin/app/data/odin/" "${appDir}/data/odin/")
 	endif()

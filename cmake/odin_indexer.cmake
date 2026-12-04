@@ -6,7 +6,8 @@
 # dependencies include the "odin" entry of deps/prebuilt.json, or
 # -DSOURCETRAIL_ODIN_COMPILER=<path to odin.exe>. The result goes into
 # <config>/app/data/odin, where the CLI and the GUI look for it. Without it they
-# fall back to the Python Odin indexer, which gives another graph.
+# fall back to the Python Odin indexer (same counts on odin-sample since the
+# duplicate edges of external indexers are merged, doc 46).
 #
 # Windows only: the indexer links the writer's import library
 # (sourcetrail_odin_writer.lib), like src/odin_indexer/build.ps1.
