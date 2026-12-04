@@ -2,6 +2,15 @@
 
 Documentation for version 2021.4
 
+> **About this fork.** This is Coati Software's manual for Sourcetrail 2021.4, kept for its
+> description of the user interface. Some of it no longer applies to this fork:
+>
+> * **Installation:** there are no installers; build it as the [README](README.md#building) says.
+> * **Languages:** besides C/C++ (now Clang 22), Java and Python, the fork indexes Odin, Rust and
+>   C#, which this manual does not describe; see the [README](README.md).
+> * **The update check and Coati's support services** (such as sending logs to Coati) do not
+>   exist anymore.
+
 # Welcome
 
 This document is the official documentation of Sourcetrail and explains everything you need to know about working with the software.
@@ -52,7 +61,7 @@ After launching Sourcetrail you will see the [Start Window](#start-window). From
 
 > **Tasks:**
 > * Click **New Project** to create a new project.
-> * or select one from the **Recent Projects** _(ex: TicTacToe)_ and continue with the [UI Intro](#ui-intro)
+> * or select one from the **Recent Projects** _(ex: TicTacToe)_ and continue with the [UI Intro](#user-interface)
 
 <img src="docs/documentation/start_window.png" height="600" alt="Start Window">
 
@@ -90,19 +99,19 @@ Exporting a Compilation Database:
 * For **Make** projects use [Bear](https://github.com/rizsotto/Bear). Bear generates a `compile_commands.json` file during a simulated build process. Bear has been tested on FreeBSD, GNU/Linux and OS X.
 * From **Qt Creator since version 4.8** by selecting the "Generate Compilation Database" from the "Build" menu.
 
-If you managed to export a `compile_commands.json` file, then please continue at [Create a Source Group from Compilation Database](#create-a-project-from-compilation-database) and come back after you finished creating the project.
+If you managed to export a `compile_commands.json` file, then please continue at [Create a Source Group from Compilation Database](#cc-source-group-from-compilation-database) and come back after you finished creating the project.
 
 <img src="docs/documentation/project_setup_wizard_start_cdb.png" height="600" alt="Project Setup Wizard Start CDB">
 
 **Are you using Visual Studio?**
 
-If you are using Visual Studio you can continue at [Source Group creation from Visual Studio](#create-a-project-from-visual-studio) and export a Compilation Database with our [Visual Studio Plugin](#visual-studio).
+If you are using Visual Studio you can continue at [Source Group creation from Visual Studio](#cc-source-group-from-visual-studio) and export a Compilation Database with our [Visual Studio Plugin](#visual-studio).
 
 <img src="docs/documentation/project_setup_wizard_start_vs.png" height="600" alt="Project Setup Wizard Start VS">
 
 **Create Empty**
 
-If neither of the above options apply to your project, please continue at [create an empty C/C++ Source Group](#create-an-empty-cxx-project) and return here once the project is created.
+If neither of the above options apply to your project, please continue at [create an empty C/C++ Source Group](#empty-cc-source-group) and return here once the project is created.
 
 <img src="docs/documentation/project_setup_wizard_source_group_type.png" height="600" alt="Project Setup Wizard Source Group Type">
 
@@ -110,19 +119,19 @@ If neither of the above options apply to your project, please continue at [creat
 
 **Are you using Gradle?**
 
-If you are using Gradle you can continue at [Source Group creation from Gradle](#create-a-project-from-gradle-configuration) to automatically setup your Source Group using your Gradle build configuration.
+If you are using Gradle you can continue at [Source Group creation from Gradle](#java-source-group-from-gradle) to automatically setup your Source Group using your Gradle build configuration.
 
 <img src="docs/documentation/project_setup_wizard_start_java_gradle.png" height="600" alt="Project Setup Wizard Start Java Gradle">
 
 **Are you using Maven?**
 
-If you are using Maven please continue at [Source Group creation from Maven](#create-a-project-from-maven-configuration) to automatically setup your Source Group using your Maven build configuration.
+If you are using Maven please continue at [Source Group creation from Maven](#java-source-group-from-maven) to automatically setup your Source Group using your Maven build configuration.
 
 <img src="docs/documentation/project_setup_wizard_start_java_maven.png" height="600" alt="Project Setup Wizard Start Java Maven">
 
 **Create Empty**
 
-If you do not have your project configured using Gradle or Maven, please continue at [Create an Empty Java Source Group](#create-an-empty-java-project) and come back here as soon as the project is created.
+If you do not have your project configured using Gradle or Maven, please continue at [Create an Empty Java Source Group](#empty-java-source-group) and come back here as soon as the project is created.
 
 <img src="docs/documentation/project_setup_wizard_start_java_empty.png" height="600" alt="Project Setup Wizard Start Java Empty">
 
@@ -130,7 +139,7 @@ If you do not have your project configured using Gradle or Maven, please continu
 
 **Create empty**
 
-If you want to browse your Python source code with Sourcetrail, please continue at [Create an Empty Python Source Group](#create-an-empty-python-project) and come back here as soon as the project is created.
+If you want to browse your Python source code with Sourcetrail, please continue at [Create an Empty Python Source Group](#empty-python-source-group) and come back here as soon as the project is created.
 
 <img src="docs/documentation/project_setup_wizard_start_python_empty.png" height="600" alt="Project Setup Wizard Start Python Empty">
 
@@ -159,7 +168,7 @@ If the indexing yields errors, the status view will be shown with a list of erro
 
 ## User Interface
 
-As mentioned earlier, Sourcetrail's user interface is split into three main views. Their arrangement can be adjusted as preferred and can also be detached from the main window and split into different screens (see [Window Widgets](#widget-windows)).
+As mentioned earlier, Sourcetrail's user interface is split into three main views. Their arrangement can be adjusted as preferred and can also be detached from the main window and split into different screens (see [Window Widgets](#subwindows)).
 
 All three views display information about the currently selected symbol:
 
@@ -167,7 +176,7 @@ All three views display information about the currently selected symbol:
 
 ### 1. Search Field
 
-The [Search Field](#search-bar) allows for easy access to all indexed symbols. Use it to find all classes and functions you wish to investigate. In addition, it also holds the UI buttons for navigating [back & forward](#back-&-forward) as well as [refreshing](#refresh).
+The [Search Field](#search-bar) allows for easy access to all indexed symbols. Use it to find all classes and functions you wish to investigate. In addition, it also holds the UI buttons for navigating [back & forward](#back-forward-and-history) as well as [refreshing](#refresh).
 
 <img src="docs/documentation/search_view.png" width="750" alt="Search View">
 
@@ -458,7 +467,7 @@ The Preferences window lets you define settings for all projects. You can open t
 | Font Size | Set the font size used throughout the UI. It can also be changed with the actions in the [View Menu](#view)
 | Tab Width | Define the space width of tabs in the code view.
 | Text Encoding | Define the Text Encoding used for displaying your source code.
-| Color scheme | Choose which color scheme Sourcetrail should display. The color schemes are located in [data](#datafolder)/color_schemes/
+| Color scheme | Choose which color scheme Sourcetrail should display. The color schemes are located in [data](#data-folder)/color_schemes/
 | Animations | Define if animations are used within the user interface.
 | Built-In Types | Define whether built-in types such as int or bool are shown when referenced in the graph view.
 | Directory in File Title | Enable display of the parent directory of a code file relative to the project file.
@@ -567,37 +576,37 @@ This dialog is shown after indexing was stopped, giving you information about in
 ### Edit
 
 * **Refresh**
-    * Shortcut: [Refresh](#shorcuts)
+    * Shortcut: [Refresh](#shortcuts)
     * Refresh will check all indexed source files for updates and reindex the ones that changed and their depending ones.
 * **Full Refresh**
-    * Shortcut: [Full Refresh](#shorcuts)
+    * Shortcut: [Full Refresh](#shortcuts)
     * Full Refresh will reindex the whole project.
 * **Find Symbol**
-    * Shortcut: [Find Symbol](#shorcuts)
+    * Shortcut: [Find Symbol](#shortcuts)
     * This option will put the focus into the search field, so you can start typing your search query. Alternatively you can click the search field.
 * **Find Text**
-    * Shortcut: [Find Text](#shorcuts)
+    * Shortcut: [Find Text](#shortcuts)
     * This option will put the focus into the search field and start a new full text search query
 * **Find On-Screen**
-    * Shortcut: [Find On-Screen](#shorcuts)
+    * Shortcut: [Find On-Screen](#shortcuts)
     * Display the [On-Screen Search Bar](#on-screen-search-bar) to search visible contents of the [Graph View](#graph-view) and [Code View](#code-view)
 * **Next Reference**
-    * Shortcut: [Next Reference](#shorcuts)
+    * Shortcut: [Next Reference](#shortcuts)
     * Use this option to iterate to the next source location of the active symbol in the code view.
 * **Previous Reference**
-    * Shortcut: [Previous Reference](#shorcuts)
+    * Shortcut: [Previous Reference](#shortcuts)
     * Use this option to iterate to the previous source location of the active symbol in the code view.
 * **Next Local Reference**
-    * Shortcut: [Next Local Reference](#shorcuts)
+    * Shortcut: [Next Local Reference](#shortcuts)
     * Use this option to iterate to the next source location of the active local symbol or edge in the code view.
 * **Previous Local Reference**
-    * Shortcut: [Previous Local Reference](#shorcuts)
+    * Shortcut: [Previous Local Reference](#shortcuts)
     * Use this option to iterate to the previous source location of the active local symbol or edge in the code view.
 * **To overview**
-    * Shortcut: [To overview](#shorcuts)
+    * Shortcut: [To overview](#shortcuts)
     * This option will display the overview of the project.
 * **Preferences**
-    * Shortcut: [Preferences](#shorcuts)
+    * Shortcut: [Preferences](#shortcuts)
     * Opens the [Preferences Window](#preferences-window).
 
 ### View
@@ -613,17 +622,17 @@ This dialog is shown after indexing was stopped, giving you information about in
 * **Show Start Window**
     * Shows the [Start Window](#start-window).
 * **Show Title Bars**
-    * Toggle the visibility of the bars above each [Window Widget](#widget-windows).
+    * Toggle the visibility of the bars above each [Window Widget](#subwindows).
 * **Reset window layout**
     * Resets all the dock widgets to their original layout.
 * **Search Window**
-    * Toggle the visibility of the Search Window. This can also be done by closing the Search Window on clicking the "x" icon in it's title bar. (See [Window Widgets](#widget-windows))
+    * Toggle the visibility of the Search Window. This can also be done by closing the Search Window on clicking the "x" icon in it's title bar. (See [Window Widgets](#subwindows))
 * **Graph Window**
-    * Toggle the visibility of the Graph Window. This can also be done by closing the Graph Window on clicking the "x" icon in it's title bar. (See [Window Widgets](#widget-windows))
+    * Toggle the visibility of the Graph Window. This can also be done by closing the Graph Window on clicking the "x" icon in it's title bar. (See [Window Widgets](#subwindows))
 * **Code Window**
-    * Toggle the visibility of the Code Window. This can also be done by closing the Code Window on clicking the "x" icon in it's title bar. (See [Window Widgets](#widget-windows))
+    * Toggle the visibility of the Code Window. This can also be done by closing the Code Window on clicking the "x" icon in it's title bar. (See [Window Widgets](#subwindows))
 * **Status Window**
-    * Toggle the visibility of the Status Window. This can also be done by closing the Status Window on clicking the "x" icon in it's title bar. (See [Window Widgets](#widget-windows))
+    * Toggle the visibility of the Status Window. This can also be done by closing the Status Window on clicking the "x" icon in it's title bar. (See [Window Widgets](#subwindows))
 * **Larger Font**
     * Shortcut: [Larger Font](#shortcuts)
     * Increase the font size within the Main Window's user interface.
@@ -671,9 +680,9 @@ This dialog is shown after indexing was stopped, giving you information about in
 * **License**
     * Opens a window containing the Sourcetrail license and all 3rd party licenses.
 * **Show Data Folder**
-    * Opens the file explorer showing the [data folder](#datafolder).
+    * Opens the file explorer showing the [data folder](#data-folder).
 * **Show Log Folder**
-    * Opens the file explorer in the directory [data](#datafolder)/logs where all log files are saved to. You can enable file logging in the [Preferences Window](#preferences-window).
+    * Opens the file explorer in the directory [data](#data-folder)/logs where all log files are saved to. You can enable file logging in the [Preferences Window](#preferences-window).
 
 
 ### Shortcuts
@@ -769,7 +778,7 @@ The graph view visualizes the currently selected symbol and all its relationship
 * **Back:** Go back in history.
 * **Forward:** Go forward in history.
 * **Show Definition:** Show the definition of the node under the mouse cursor in the [Code View](#code-view).
-* **Show Definition in IDE:** Show the definition of the node under the mouse cursor using the connected [Code Editor Plugin](#code-editor-plugin).
+* **Show Definition in IDE:** Show the definition of the node under the mouse cursor using the connected [Code Editor Plugin](#code-editor-plugins).
 * **Expand Node:** Expand node under mouse cursor.
 * **Collapse Node:** Collapse node under mouse cursor.
 * **Hide Node:** Hide node under mouse cursor.
@@ -975,7 +984,7 @@ The Search View contains the search field and some other related user interface 
 
 ### Back, Forward and History
 
-The left `Backward` button lets you undo your last navigation actions (see [Back](#back)) and the right `Forward` button lets you redo your undone navigation actions again (see [Forward](#forward)). Both buttons are only enabled when the respective actions are available at the moment.
+The left `Backward` button lets you undo your last navigation actions (see [Back](#back-forward-and-history)) and the right `Forward` button lets you redo your undone navigation actions again (see [Forward](#back-forward-and-history)). Both buttons are only enabled when the respective actions are available at the moment.
 
 The middle button shows a list of the recently active symbol stack. Select a symbol to activate it.
 
@@ -1018,7 +1027,7 @@ The search bar allows you to enter search requests to find one of Sourcetrail's 
 
 **Interactions:**
 
-* Focus the search field by clicking it or using the [Find Symbol](#find-symbol) action.
+* Focus the search field by clicking it or using the [Find Symbol](#search-bar) action.
 * Enter your search request by typing on your keyboard.
 * By pressing enter or clicking on the search icon on the right you send your request.
 * The search field allows for most interactions known from other text fields such as moving the cursor, copy&paste and text selection.
@@ -1053,7 +1062,7 @@ Search for a certain string in all indexed files by putting `?` at the front of 
 
 **Interactions:**
 
-* Start a query with `?` or use the [Find Text](#find-text) action to do a case-insensitive full text search.
+* Start a query with `?` or use the [Find Text](#full-text-search) action to do a case-insensitive full text search.
 * Start a query with `??` to do a case-sensitive full text search.
 
 ### Bookmarking Buttons
@@ -1262,7 +1271,7 @@ If you are using Visual Studio you can export a Compilation Database with our [V
 
 * Clicking `Create CDB` will communicate to the [Visual Studio Plugin](#visual-studio) that a project should be exported as Compilation Database. Please have a look at the [Visual Studio Plugin](#visual-studio) for more details on the steps within Visual Studio.
 
-> After finishing the export process within Visual Studio the Source Group setup uses the same steps as creating a Source Group directly [from Compilation Database](#create-a-project-from-compilation-database).
+> After finishing the export process within Visual Studio the Source Group setup uses the same steps as creating a Source Group directly [from Compilation Database](#cc-source-group-from-compilation-database).
 
 ## C/C++ Source Group from Code::Blocks
 
@@ -1383,7 +1392,7 @@ Incoming messages are in the form:
 
 ## From Sourcetrail
 
-If you want your editor to open a file at a specific location from within Sourcetrail, you can achieve this by either selecting the option `Set IDE Cursor` from the right-click menu in the <a href="#CodeView">Code View]() or by simply clicking into a line in the [Code View](#code-view) while holding down the `Ctrl` or `Cmd` key.
+If you want your editor to open a file at a specific location from within Sourcetrail, you can achieve this by either selecting the option `Set IDE Cursor` from the right-click menu in the [Code View](#code-view) or by simply clicking into a line in the [Code View](#code-view) while holding down the `Ctrl` or `Cmd` key.
 
 <img src="docs/documentation/plugin_use_in_sourcetrail.png" width="600" alt="Plugin Use In Sourcetrail">
 
@@ -1584,7 +1593,7 @@ In the Compilation Database wizard you can select projects you want to include i
 | Cancel | Aborts the process and closes the wizard.
 | Create | Creates the Compilation Database using the specified options. Note that at least one project has to be selected to start creating.
 
-Once the Compilation Database was successfully created it can be found in the specified target directory. From this Compilation Database you can create a Sourcetrail project as [described above](#create-a-project-from-compilation-database).
+Once the Compilation Database was successfully created it can be found in the specified target directory. From this Compilation Database you can create a Sourcetrail project as [described above](#cc-source-group-from-compilation-database).
 
 **Settings**
 Network settings and logging options can be changed in the plugin's Tools/Options entry.
@@ -1607,7 +1616,7 @@ Logs will be created in `..\AppData\Local\Coati Software\Plugins\VS` folder. A n
 
 !["VS Log Folder"](docs/documentation/vs_log_folder.png "VS Log Folder")
 
-Note that the logs will include project names and file names as well as directories specific to your project. If you wish to keep this information secret you can enable [log obfuscation](#vs-plugin-option-obfuscation).
+Note that the logs will include project names and file names as well as directories specific to your project. If you wish to keep this information secret you can enable [log obfuscation](#visual-studio).
 Project- and file names as well as directories will be replaced by an alphanumeric sequence. The sequence has the form `a0, b0, c0,..., a1, b1, c1,...`. Note that after switching on obfuscation, already logged data **will not be obfuscated retroactively**. No log files will be send to Coati Software automatically. You can check any file you may want to send us for sensible information before sending it.
 A dictionary, mapping obfuscated names to original names, will be created in your log folder if log obfuscation is switched on. When during the support process we refer to project items by their obfuscated name you can still make sense of it. **Do not send the dictionary to anybody else**.
 
@@ -1670,6 +1679,6 @@ Yes. Sourcetrail keeps the data completely offline and unless disabled, will onl
 Sourcetrail does two things with the data collected during indexing:
 
 1. The data is stored in the `.srctrldb` file which is in the same directory as the `.srctrlprj` file. This database file is used by Sourcetrail to serve its purpose of letting you navigate your source code and also allowing Sourcetrail to re-open the project without re-indexing the source code each time.
-1. If logging is enabled, some of the data gets logged into a log file saved in [data](#datafolter)/logs. These logs can be useful to us for fixing bugs. We may ask for log information on bug reports, but you should only provide it, if your source code is not confidential.
+1. If logging is enabled, some of the data gets logged into a log file saved in [data](#data-folder)/logs. These logs can be useful to us for fixing bugs. We may ask for log information on bug reports, but you should only provide it, if your source code is not confidential.
 
 **Note:** The ` .srctrldb ` file is actually a ` .sqlite ` database file and can be inspected using the [DB Browser for SQLite](https://sqlitebrowser.org/).
