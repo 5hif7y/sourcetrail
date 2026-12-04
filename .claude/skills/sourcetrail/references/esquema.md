@@ -26,7 +26,7 @@ Tablas de Sourcetrail, verificadas en `src/lib/data/storage/sqlite/SqliteIndexSt
   2 qualifier, 3 local_symbol, 4 signature, 5 comment, 6 error, 9 unsolved.
 - `serialized_name` (`src/lib/data/name/NameHierarchy.cpp`): `<delim>\tm` y por cada nivel
   `<nombre>\ts<prefijo>\tp<postfijo>`, niveles unidos por `\tn`. `<delim>` es el separador del
-  lenguaje: `::` en C++, `.` en Python, Java y Odin. El prefijo es el tipo de retorno y el
+  lenguaje: `::` en C++ y Rust, `.` en Python, Java, Odin y C#. El prefijo es el tipo de retorno y el
   postfijo la lista de parámetros; un `main` de C/C++ viene como `.:main:.<archivo>`. `srctrl` lo
   traduce en la tabla temporal `sym(id, kind, qname, sig)`, disponible también en `sql`: `qname`
   une los nombres de los niveles con ese separador, sin firmas, y `sig` es el postfijo del último.

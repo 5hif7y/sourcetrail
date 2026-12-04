@@ -9,14 +9,15 @@ para cualquier lenguaje.
 | --- | --- | --- |
 | C y C++ | un `compile_commands.json` (los flags de cada archivo) | `srctrl-index cdb <json> <carpeta> <nombre> --headers <src>` |
 | C y C++ sin build que lo exporte | la carpeta de fuentes; el JSON lo arma `synth_cdb.py` | `srctrl-index synth <fuentes> <carpeta> <nombre> [-- <opciones>]` |
-| Python | la carpeta de fuentes | `srctrl-index src python <fuentes> <carpeta> <nombre>` |
+| Python | la carpeta de fuentes y los paquetes de `requirements.txt` del indexador (numbat 0.1.x) | `srctrl-index src python <fuentes> <carpeta> <nombre>` |
 | Odin | la carpeta de fuentes | `srctrl-index src odin <fuentes> <carpeta> <nombre>` |
 | Rust | la carpeta de `Cargo.toml`, `rust-analyzer` y `scip2sourcetrail` | `srctrl-index src rust <crate> <carpeta> <nombre>` |
 | C# | la carpeta de la `.sln`/`.csproj`, `scip-dotnet` y `scip2sourcetrail` | `srctrl-index src csharp <proyecto> <carpeta> <nombre>` |
 | Java | un proyecto Maven o Gradle | desde la interfaz de Sourcetrail |
 
-Probado (2026-10-21) con el CLI de este repo: los tres comandos dan
-`callers` correctos sobre un proyecto chico de cada lenguaje.
+Probado con el CLI de este repo: `cdb`, `src python` y `src odin` el 2026-10-21, con `callers`
+correctos sobre un proyecto chico de cada lenguaje; `synth` el 2026-12-04 sobre las fuentes de
+tictactoe, con la misma base que el proyecto configurado a mano (381 nodos, 0 errores).
 
 - La base queda en `<carpeta>/<nombre>.srctrldb`. Agregar la carpeta al `.gitignore`.
 - `--threads N`: hilos del indexador (4 por defecto).
@@ -101,7 +102,7 @@ programa es un `.exe`, y una base pedida como `C:/...` se busca en `/mnt/c/...`.
 
 - `srctrl-index` falla con "la base no tiene archivos indexados" si el CLI dejó una base vacía
   (necesita `sqlite3` para contarlos). Con `0/N source files indexed` y "Cannot start indexer
-  process because executable is missing" en el log, falta `Sourcetrail_indexer.exe` junto al CLI
+  process because executable is missing" en el log, falta `sourcetrail_indexer.exe` junto al CLI
   ([compilar](compilar.md)). Con `0/0`, el proyecto no tenía fuentes o no se pudo leer.
 - Errores fatales de includes en C/C++: falta un `-I` o un encabezado generado. Las relaciones de
   las unidades que sí compilaron quedan igual.

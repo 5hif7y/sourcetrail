@@ -29,7 +29,8 @@ Scripts en Git Bash:
   decodificados. Usa `SRCTRL_SQLITE`, un `sqlite3.exe` copiado al lado o el `sqlite3` del PATH.
 - `scripts/srctrl-index`: un atajo para correr el indexador sin la interfaz; escribe el
   `.srctrlprj` y llama al CLI, que sale de `SOURCETRAIL_CLI` o del PATH
-  (`<build>/Release/app/sourcetrail_cli.exe` al compilar este repo; [armar la base](references/indexar.md)).
+  (`<build>/app/sourcetrail_cli.exe` con los presets de este repo, `<build>/Release/app` con el
+  generador de Visual Studio; [armar la base](references/indexar.md)).
 
 ## Flujo
 
