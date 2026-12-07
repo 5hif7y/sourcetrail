@@ -19,6 +19,7 @@ does not know which one was used. Measured times are in `BUILD_WINDOWS.md` and
 .\scripts\deps\fetch-prebuilt.ps1                   # embedded: Boost, ICU, SQLite, tinyxml, nlohmann-json, Odin
 .\scripts\deps\fetch-prebuilt.ps1 -Profile desktop  # adds Qt and the /MD LLVM (conda-forge)
 .\scripts\deps\fetch-prebuilt.ps1 -Profile cxx-mt   # embedded + the official /MT LLVM (prebuilt-cxx-mt)
+.\scripts\deps\fetch-prebuilt.ps1 -Profile desktop -Tests  # also googletest and Catch2 (unit tests)
 ```
 
 ```bash
@@ -30,7 +31,8 @@ The script downloads into `.deps/_downloads`, checks every archive against the S
 `deps/prebuilt.json`, unpacks into `.deps/<platform>/<name>` and writes `.deps/deps.cmake`,
 which the configure step includes. A package that is already unpacked from the same URL
 and hash is skipped, so running it again is cheap. `-Only qt,llvm` (`--only`) restricts a
-run to some packages.
+run to some packages. `-Tests` adds googletest and Catch2, built from their official source
+releases into `.deps`, for `-DBUILD_UNIT_TESTS_PACKAGE=ON` (section 2).
 
 Requirements: CMake (also used to unpack), curl, Python 3 (aqtinstall for Qt; JSON on
 Linux), and on Windows Visual Studio 2022 or 2026 with the C++ workload, from a *Developer
@@ -42,7 +44,7 @@ plugin; Rust and C# projects need `scip2sourcetrail` (see `BUILD_WINDOWS.md`, st
 
 | Dependency | Windows | Linux |
 |---|---|---|
-| Boost 1.92.0 | official source release (`boost-1.92.0-b2-nodocs.tar.xz` from GitHub, 52 MB) built with b2: date_time, filesystem, locale, program_options, system; static, `/MD` and `/MT` | official source release built with b2 (same libraries) |
+| Boost 1.92.0 | official source release (`boost-1.92.0-b2-nodocs.tar.xz` from GitHub, 52 MB) built with b2: date_time, filesystem, locale, program_options, system; static, `/MD` (also `/MT` with `-Profile cxx-mt`) | official source release built with b2 (same libraries) |
 | Boost.Locale | built by b2 with the ICU and WinAPI backends, against the official ICU (see below) | built with ICU by b2 |
 | ICU 78.3 | official `icu4c-78.3-Win64-MSVC2022.zip` (DLLs, copied next to the executables) | official `icu4c-78.3-Ubuntu22.04-x64.tgz` |
 | SQLite 3.53.4 | official amalgamation, compiled in the tree | same |
@@ -66,7 +68,9 @@ Notes:
   on a 4-core i5-7400, 8.5 minutes, or 27 to 31 with other processes using half the CPU.
   The binary installer it replaces took about 37 minutes on that desktop (18 to download
   244 MB from SourceForge, 7.5 to install and 19 to rebuild Boost.Locale with ICU, doc 45)
-  and left 2.9 GB in `.deps`.
+  and left 2.9 GB in `.deps`. Those times are for `/MD` and `/MT`. Since 2026-12-07 only
+  `-Profile cxx-mt` builds the `/MT` libraries; `/MD` alone took 1314 s instead of 1835 s on
+  the same loaded machine. A Boost built for both CRTs also serves the other profiles.
 - **Odin.** The native Odin indexer (`src/odin_indexer`) is an Odin program, so building it
   needs the Odin compiler. Every Windows profile fetches the official release that the CI
   uses, and `deps.cmake` sets `SOURCETRAIL_ODIN_COMPILER`. The build then compiles the
@@ -101,6 +105,19 @@ cmake --build build --config Release --parallel
 
 `SOURCETRAIL_DEPS=prebuilt` refuses the vcpkg toolchain file, and fails with a hint if
 `.deps/deps.cmake` is missing.
+
+**Unit tests** (`src/test`, `src/test_aidkit`) need the GUI build, googletest and Catch2:
+
+```powershell
+.\scripts\deps\fetch-prebuilt.ps1 -Profile desktop -Tests
+cmake --preset prebuilt-desktop -DBUILD_UNIT_TESTS_PACKAGE=ON
+cmake --build --preset prebuilt-desktop
+ctest --test-dir ../build/prebuilt-desktop --output-on-failure
+```
+
+The test data in `bin/test/data` has symbolic links: clone with Developer Mode on and
+`core.symlinks=true`, or the file system tests fail. The `prebuilt-desktop` CI job runs them
+on Windows.
 
 ## 3. The C++ indexer and LLVM's CRT on Windows
 

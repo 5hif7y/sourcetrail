@@ -304,6 +304,54 @@ jobs:
           assert counts == (32, 42, 0), counts
           EOF
 
+  # The desktop profile on the official releases (official Qt, the /MD LLVM of
+  # conda-forge): the GUI, the C/C++ and Java plugins and the unit tests
+  # (src/test, src/test_aidkit), with googletest and Catch2 from -Tests. The test
+  # data has symbolic links, so git creates them as links (the runner is admin).
+  prebuilt-desktop:
+    name: prebuilt-desktop (windows-latest)
+    runs-on: windows-latest
+
+    steps:
+      - name: Check out symbolic links as links
+        run: git config --global core.symlinks true
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Cache .deps
+        uses: actions/cache@v4
+        with:
+          path: |
+            .deps
+            !.deps/_downloads
+          key: prebuilt-desktop-tests-${{ runner.os }}-${{ hashFiles('deps/prebuilt.json', 'scripts/deps/*') }}
+
+      - name: Fetch the official releases
+        shell: pwsh
+        run: ./scripts/deps/fetch-prebuilt.ps1 -Profile desktop -Tests
+
+      - name: Configure
+        run: >
+          cmake -S . -B build/prebuilt-desktop
+          -DCMAKE_BUILD_TYPE=Release
+          -DSOURCETRAIL_DEPS=prebuilt
+          -DSOURCETRAIL_EMBEDDED=OFF
+          -DBUILD_GUI=ON
+          -DBUILD_CXX_LANGUAGE_PACKAGE=ON
+          -DBUILD_JAVA_LANGUAGE_PACKAGE=ON
+          -DBUILD_UNIT_TESTS_PACKAGE=ON
+
+      - name: Build
+        run: cmake --build build/prebuilt-desktop --config Release --parallel
+
+      - name: Test
+        run: ctest --test-dir build/prebuilt-desktop -C Release --output-on-failure
+
   # The C++ indexer and inline assembly (src/lib_cxx/tests/inline_asm, issue #2):
   # on an ARM64 host, x86 MS-style __asm blocks need LLVM's X86 target as well as
   # the host's. System libraries and LLVM 22 from apt.llvm.org (all targets).

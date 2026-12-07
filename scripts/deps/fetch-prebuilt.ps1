@@ -24,6 +24,10 @@
 	/MD LLVM from conda-forge) or cxx-mt (embedded plus the official /MT LLVM, for the
 	prebuilt-cxx-mt preset). deps.cmake points at the LLVM of the requested profile.
 
+.PARAMETER Tests
+	Also fetch the tests profile: googletest and Catch2, built from their official
+	source releases, for -DBUILD_UNIT_TESTS_PACKAGE=ON (with -Profile desktop).
+
 .PARAMETER Only
 	Restrict the run to these package names (e.g. -Only qt,llvm-md).
 
@@ -47,6 +51,7 @@ param(
 	[ValidateSet('embedded', 'desktop', 'cxx-mt')]
 	[Alias('Profile')]
 	[string]$BuildProfile = 'embedded',
+	[switch]$Tests,
 	[string[]]$Only = @(),
 	[string]$DepsDir = '',
 	[string]$LlvmVersion = '',
@@ -126,7 +131,28 @@ function Set-Stamp([string]$destination, [string]$stamp) {
 function Get-PackageStamp($package) {
 	$hash = $package.sha256
 	if ($package.kind -eq 'conda') { $hash = (@($package.conda_packages) | ForEach-Object { $_.sha256 }) -join ',' }
-	return "$($package.version) $($package.url) $hash"
+	$stamp = "$($package.version) $($package.url) $hash"
+	if ($package.kind -eq 'boost-source') { $stamp += " crt=$((Get-BoostCrts) -join ',')" }
+	return $stamp
+}
+
+# The CRTs Boost is built for: shared (/MD) always, static (/MT) only for the
+# cxx-mt profile, whose CLI and indexer link it. b2 takes about half the time
+# for one CRT.
+function Get-BoostCrts {
+	if ($BuildProfile -eq 'cxx-mt') { return @('md', 'mt') }
+	return @('md')
+}
+
+# A package is up to date when its stamp matches. A Boost built for both CRTs
+# also serves the profiles that need only /MD.
+function Test-PackageStamp($package, [string]$destination) {
+	$stamp = Get-PackageStamp $package
+	if (Test-Stamp $destination $stamp) { return $true }
+	if ($package.kind -eq 'boost-source') {
+		return (Test-Stamp $destination (($stamp -replace ' crt=[a-z,]+$', '') + ' crt=md,mt'))
+	}
+	return $false
 }
 
 # A conda package (.conda) is a zip holding pkg-*.tar.zst (the files) and
@@ -175,7 +201,7 @@ function Get-Aqt {
 # Boost publishes no MSVC binaries with the ICU backend of Boost.Locale, which
 # Sourcetrail needs (boundary analysis in utilityString.cpp). So build the
 # official source release with b2: only the libraries Sourcetrail links, static,
-# for both CRTs (/MD and /MT), against the ICU entry, with the newest installed
+# for /MD, and also /MT for the cxx-mt profile (Get-BoostCrts), against the ICU entry, with the newest installed
 # MSVC (the one that links them). fetch-prebuilt.sh does the same on Linux.
 #
 # The sources are unpacked and built in a short directory under %TEMP%: b2's
@@ -185,6 +211,9 @@ function Get-Aqt {
 # install" would copy the 16,000 headers one by one: 8 minutes more on Windows.
 function Build-Boost([string]$archive, [string]$destination, [string]$icuDir) {
 	if (-not (Test-Path (Join-Path $icuDir 'include/unicode/uversion.h'))) { throw 'Boost.Locale needs ICU: fetch the icu package first' }
+	$crts = Get-BoostCrts
+	$runtimeLink = (@($crts | ForEach-Object { @{ md = 'shared'; mt = 'static' }[$_] })) -join ','
+	$localeTags = @($crts | ForEach-Object { @{ md = 'mt'; mt = 'mt-s' }[$_] })
 	$staging = Join-Path ([IO.Path]::GetTempPath()) "st-boost-$PID"
 	if (Test-Path $staging) { Remove-Item -Recurse -Force $staging }
 	New-Item -ItemType Directory -Force $staging | Out-Null
@@ -214,7 +243,7 @@ function Build-Boost([string]$archive, [string]$destination, [string]$icuDir) {
 		try {
 			& (Join-Path $sourceDir 'b2.exe') -d0 "-j$([Environment]::ProcessorCount)" "--stagedir=$sourceDir" "--build-dir=$staging\b" `
 				--with-date_time --with-filesystem --with-locale --with-program_options --with-system `
-				address-model=64 threading=multi variant=release link=static runtime-link=shared,static `
+				address-model=64 threading=multi variant=release link=static "runtime-link=$runtimeLink" `
 				cxxstd=17 boost.locale.icu=on boost.locale.winapi=on "-sICU_PATH=$icuDir" `
 				-sICU_ICUUC_NAME=icuuc -sICU_ICUIN_NAME=icuin -sICU_ICUDT_NAME=icudt stage
 			if ($LASTEXITCODE -ne 0) { throw 'b2 failed to build Boost' }
@@ -235,11 +264,43 @@ function Build-Boost([string]$archive, [string]$destination, [string]$icuDir) {
 	}
 	# The ICU backend references ICU's C++ API (namespace icu_NN, mangled "@icu_");
 	# a WinAPI-only Boost.Locale does not.
-	foreach ($crt in @('mt', 'mt-s')) {
+	foreach ($crt in $localeTags) {
 		$built = Get-ChildItem -Path (Join-Path $destination 'lib') -Filter "libboost_locale-vc*-$crt-x64-*.lib" | Select-Object -First 1
 		if (-not $built) { throw "b2 produced no libboost_locale-*-$crt-x64 library" }
 		$text = [Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes($built.FullName))
 		if (-not $text.Contains('@icu_')) { throw "$($built.Name) has no ICU backend" }
+	}
+}
+
+# A small CMake project (googletest, Catch2): configure, build and install it
+# into the deps directory, Release, /MD, with Ninja (Developer PowerShell).
+function Build-CMakePackage($package, [string]$archive, [string]$destination) {
+	$staging = Join-Path ([IO.Path]::GetTempPath()) "st-$($package.name)-$PID"
+	if (Test-Path $staging) { Remove-Item -Recurse -Force $staging }
+	New-Item -ItemType Directory -Force $staging | Out-Null
+	if (Test-Path $destination) { Remove-Item -Recurse -Force $destination }
+	try {
+		Write-Step "$($package.name): unpacking and building into $destination"
+		Push-Location $staging
+		try { & cmake -E tar xf $archive } finally { Pop-Location }
+		if ($LASTEXITCODE -ne 0) { throw "Extraction failed: $archive" }
+		$source = Join-Path $staging $package.strip
+		$build = Join-Path $staging 'b'
+		# Ninja needs the compiler on PATH (Developer PowerShell); elsewhere, such as
+		# a CI runner, CMake's default Visual Studio generator finds MSVC itself.
+		$generator = @()
+		if ((Get-Command ninja -ErrorAction SilentlyContinue) -and (Get-Command cl -ErrorAction SilentlyContinue)) { $generator = @('-G', 'Ninja') }
+		$cmakeArgs = @('-S', $source, '-B', $build) + $generator + @('-DCMAKE_BUILD_TYPE=Release',
+			'-DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreadedDLL', "-DCMAKE_INSTALL_PREFIX=$destination") + @($package.cmake_args)
+		# CMake warns on stderr; judge it by its exit code (see the aqt step).
+		$ErrorActionPreference = 'Continue'
+		$out = & cmake @cmakeArgs 2>&1 | ForEach-Object { "$_" }
+		if ($LASTEXITCODE -ne 0) { $out; throw "Configuring $($package.name) failed" }
+		$out = & cmake --build $build --config Release --target install 2>&1 | ForEach-Object { "$_" }
+		if ($LASTEXITCODE -ne 0) { $out; throw "Building $($package.name) failed" }
+	} finally {
+		$ErrorActionPreference = 'Stop'
+		Remove-Item -Recurse -Force $staging -ErrorAction SilentlyContinue
 	}
 }
 
@@ -266,7 +327,7 @@ if ($LlvmVersion -and -not ($manifestPackages | Where-Object { $_.name -eq 'llvm
 
 $matching = @($manifestPackages | Where-Object {
 	($_.platform -eq $platform -or $_.platform -eq 'any') -and
-	($_.profiles -contains $BuildProfile) -and
+	(($_.profiles -contains $BuildProfile) -or ($Tests -and $_.profiles -contains 'tests')) -and
 	($Only.Count -eq 0 -or $Only -contains $_.name)
 })
 $selected = @($matching | Where-Object { $_.name -eq 'icu' }) + @($matching | Where-Object { $_.name -ne 'icu' })
@@ -276,7 +337,7 @@ foreach ($package in $selected) {
 	$destination = Join-Path $platformDir $package.name
 	$stamp = Get-PackageStamp $package
 	$started = Get-Date
-	if (Test-Stamp $destination $stamp) {
+	if (Test-PackageStamp $package $destination) {
 		Write-Step "$($package.name) $($package.version): up to date"
 		$installed[$package.name] = $package
 		continue
@@ -294,6 +355,10 @@ foreach ($package in $selected) {
 			New-Item -ItemType Directory -Force (Split-Path $target) | Out-Null
 			Copy-Item -Force $file $target
 		}
+		'cmake-source' {
+			$archive = Get-Download $package
+			Build-CMakePackage $package $archive $destination
+		}
 		'boost-source' {
 			$archive = Get-Download $package
 			Build-Boost $archive $destination (Join-Path $platformDir 'icu')
@@ -307,7 +372,12 @@ foreach ($package in $selected) {
 			if ($spec.archives) { $aqtArgs += @('--archives') + $spec.archives }
 			if ($spec.modules) { $aqtArgs += @('--modules') + $spec.modules }
 			Push-Location $DepsDir   # aqt writes aqtinstall.log into the current directory.
-			try { & $aqt @aqtArgs } finally { Pop-Location }
+			# aqt logs to stderr. When the caller redirects the script's output, Windows
+			# PowerShell 5.1 turns each stderr line into an error, which 'Stop' would make
+			# fatal: judge aqt by its exit code alone.
+			$savedPreference = $ErrorActionPreference
+			$ErrorActionPreference = 'Continue'
+			try { & $aqt @aqtArgs 2>&1 | ForEach-Object { "$_" } } finally { $ErrorActionPreference = $savedPreference; Pop-Location }
 			if ($LASTEXITCODE -ne 0) { throw 'aqt install-qt failed' }
 		}
 		'conda' {
@@ -332,7 +402,7 @@ $lines = @(
 foreach ($package in $manifestPackages) {
 	$dir = Join-Path $platformDir $package.name
 	$stamp = Get-PackageStamp $package
-	if (-not (Test-Stamp $dir $stamp)) { continue }
+	if (-not (Test-PackageStamp $package $dir)) { continue }
 	$p = ConvertTo-CMakePath $dir
 	switch ($package.name) {
 		'boost' {
@@ -351,6 +421,7 @@ foreach ($package in $manifestPackages) {
 			$lines += "set(SOURCETRAIL_SQLITE_VERSION `"$($package.version)`")"
 		}
 		'odin' { $lines += "set(SOURCETRAIL_ODIN_COMPILER `"$p/odin.exe`")" }
+		{ $_ -in 'googletest', 'catch2' } { $lines += "list(APPEND CMAKE_PREFIX_PATH `"$p`")" }
 		'tinyxml' { $lines += "set(SOURCETRAIL_TINYXML_SOURCE_DIR `"$p`")" }
 		'nlohmann-json' { $lines += "set(SOURCETRAIL_NLOHMANN_JSON_INCLUDE_DIR `"$p/include`")" }
 		'qt' {

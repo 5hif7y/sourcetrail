@@ -1,5 +1,5 @@
 {
-	"$comment": "Official releases used by SOURCETRAIL_DEPS=prebuilt, plus one exception: the /MD LLVM for Windows (llvm-md) comes from conda-forge, because the LLVM project only publishes an /MT build. scripts/deps/fetch-prebuilt.{ps1,sh} download each entry of the requested platform and profile into .deps/<platform>/, check the SHA-256 and write .deps/deps.cmake. Versions follow the ports pinned by the vcpkg checkout used for the complete build (Boost 1.92.0, ICU 78.3, SQLite 3.53.4, nlohmann-json 3.12.0, LLVM 22.x). Qt is 6.10.3 instead of the 6.11.2 of the vcpkg port: aqtinstall 3.3.0, the newest release, cannot read the repository layout of Qt 6.11 yet. Profiles: embedded, desktop (adds Qt and an /MD LLVM) and, on Windows, cxx-mt (the official /MT LLVM for SOURCETRAIL_STATIC_CRT). Several entries of one package and platform are allowed: the scripts take the one with \"default\": true unless -LlvmVersion / --llvm-version (LLVM) names another version.",
+	"$comment": "Official releases used by SOURCETRAIL_DEPS=prebuilt, plus one exception: the /MD LLVM for Windows (llvm-md) comes from conda-forge, because the LLVM project only publishes an /MT build. scripts/deps/fetch-prebuilt.{ps1,sh} download each entry of the requested platform and profile into .deps/<platform>/, check the SHA-256 and write .deps/deps.cmake. Versions follow the ports pinned by the vcpkg checkout used for the complete build (Boost 1.92.0, ICU 78.3, SQLite 3.53.4, nlohmann-json 3.12.0, LLVM 22.x). Qt is 6.10.3 instead of the 6.11.2 of the vcpkg port: aqtinstall 3.3.0, the newest release, cannot read the repository layout of Qt 6.11 yet. Profiles: embedded, desktop (adds Qt and an /MD LLVM) and, on Windows, cxx-mt (the official /MT LLVM for SOURCETRAIL_STATIC_CRT). The tests profile (googletest and Catch2, fetched with -Tests on top of another profile) is only for BUILD_UNIT_TESTS_PACKAGE. Several entries of one package and platform are allowed: the scripts take the one with \"default\": true unless -LlvmVersion / --llvm-version (LLVM) names another version.",
 	"schema": 1,
 	"packages": [
 		{
@@ -11,13 +11,13 @@
 				"desktop",
 				"cxx-mt"
 			],
-			"crt": "MD and MT (static and shared libraries for both)",
+			"crt": "MD, plus MT for the cxx-mt profile (static libraries)",
 			"compiler": "built by the script with the newest installed MSVC (b2)",
 			"kind": "boost-source",
 			"url": "https://github.com/boostorg/boost/releases/download/boost-1.92.0/boost-1.92.0-b2-nodocs.tar.xz",
 			"sha256": "ea7b982002cc9dfbe59b0b217b206f470dc75f3de0bb2973d844118934d82411",
 			"license": "BSL-1.0",
-			"source": "Official source release (the GitHub release of boostorg/boost without docs, 52 MB, against 244 MB of the binary installer on SourceForge). Boost publishes no MSVC binaries with the ICU backend of Boost.Locale, so the script builds date_time, filesystem, locale (ICU and WinAPI backends, against the ICU entry), program_options and system with b2, static, for /MD and /MT."
+			"source": "Official source release (the GitHub release of boostorg/boost without docs, 52 MB, against 244 MB of the binary installer on SourceForge). Boost publishes no MSVC binaries with the ICU backend of Boost.Locale, so the script builds date_time, filesystem, locale (ICU and WinAPI backends, against the ICU entry), program_options and system with b2, static, for /MD (and /MT for the cxx-mt profile)."
 		},
 		{
 			"name": "boost",
@@ -291,6 +291,45 @@
 			"sha256": "b6b2e426a8b6f147b74ec7e18bef8df27cf40fe16193159df7ca09a0cc0c2011",
 			"license": "Zlib",
 			"source": "Official Odin compiler release (GitHub odin-lang/Odin), the one the odin-indexer CI job uses. Only a build tool: the build compiles src/odin_indexer with it into app/data/odin/SourcetrailOdinIndexer.exe, the native Odin indexer; nothing of it is linked or shipped."
+		},
+		{
+			"name": "googletest",
+			"version": "1.17.0",
+			"platform": "windows-x64",
+			"profiles": [
+				"tests"
+			],
+			"crt": "MD",
+			"kind": "cmake-source",
+			"strip": "googletest-1.17.0",
+			"cmake_args": [
+				"-Dgtest_force_shared_crt=ON",
+				"-DBUILD_GMOCK=ON"
+			],
+			"url": "https://github.com/google/googletest/releases/download/v1.17.0/googletest-1.17.0.tar.gz",
+			"sha256": "65fab701d9829d38cb77c14acdc431d2108bfdbf8979e40eb8ae567edf10b27c",
+			"license": "BSD-3-Clause",
+			"source": "Official source release (GitHub google/googletest), built and installed by the script with CMake. Only for BUILD_UNIT_TESTS_PACKAGE (fetch-prebuilt.ps1 -Tests); nothing of it is shipped."
+		},
+		{
+			"name": "catch2",
+			"version": "3.8.1",
+			"platform": "windows-x64",
+			"profiles": [
+				"tests"
+			],
+			"crt": "MD",
+			"kind": "cmake-source",
+			"strip": "Catch2-3.8.1",
+			"cmake_args": [
+				"-DBUILD_TESTING=OFF",
+				"-DCATCH_INSTALL_DOCS=OFF",
+				"-DCATCH_INSTALL_EXTRAS=ON"
+			],
+			"url": "https://github.com/catchorg/Catch2/archive/refs/tags/v3.8.1.tar.gz",
+			"sha256": "18b3f70ac80fccc340d8c6ff0f339b2ae64944782f8d2fca2bd705cf47cadb79",
+			"license": "BSL-1.0",
+			"source": "Official source release (GitHub catchorg/Catch2, tag v3.8.1), built and installed by the script with CMake. Only for BUILD_UNIT_TESTS_PACKAGE (fetch-prebuilt.ps1 -Tests); nothing of it is shipped."
 		}
 	]
 }
