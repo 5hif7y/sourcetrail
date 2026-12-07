@@ -191,13 +191,16 @@ jobs:
     runs-on: ${{ matrix.os }}
 
     steps:
+      # vcpkg is a submodule pinned at the builtin-baseline of vcpkg.json:
+      # run-vcpkg uses the checked-out submodule as it is.
       - uses: actions/checkout@v4
+        with:
+          submodules: true
 
       - name: Setup vcpkg
         uses: lukka/run-vcpkg@v11
         with:
           vcpkgJsonGlob: 'vcpkg.json'
-          vcpkgGitCommitId: '469a0504e4a6ebf6173d1c0f51a7fa34c382fd43'
 
       - name: Configure
         shell: bash
