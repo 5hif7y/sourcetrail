@@ -49,3 +49,4 @@ src/odin_writer/bindings/csharp/smoke/obj/
 /bin/test/data/ConfigManagerTestSuite/temp.xml
 /bin/test/data/SourceGroupTestSuite/cxx_codeblocks/input/project.cbp
 /bin/test/data/UtilityMavenTestSuite/effective-pom.xml
+/bin/test/data/SourceGroupTestSuite/java_maven/input/sourcetrail_dependencies/
