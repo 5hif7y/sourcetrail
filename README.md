@@ -45,6 +45,13 @@ Clone with submodules and symlinks:
 git clone https://github.com/5hif7y/sourcetrail.git --recurse-submodules --config core.symlinks=true
 ```
 
+The submodules are vcpkg and the language plugins, each in its own repository:
+`plugins/odin` ([sourcetrail-plugin-odin](https://github.com/5hif7y/sourcetrail-plugin-odin)),
+`plugins/scip` ([sourcetrail-plugin-scip](https://github.com/5hif7y/sourcetrail-plugin-scip), Rust
+and C#) and `plugins/python` ([sourcetrail-plugin-python](https://github.com/5hif7y/sourcetrail-plugin-python)).
+The build needs the plugins; a clone made without `--recurse-submodules` gets them with
+`git submodule update --init plugins/odin plugins/scip plugins/python`.
+
 On Windows, creating symlinks needs Developer Mode (or an elevated shell); without it this
 command aborts the checkout. The symlinks are only test data
 (`bin/test/data/FileSystemTestSuite`), so there you can drop `--config core.symlinks=true`.

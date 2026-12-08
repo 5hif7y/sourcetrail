@@ -384,9 +384,13 @@ add_subdirectory(src/lib)
 # Language plugins with their own repository, checked out as submodules under
 # plugins/. Each provides a sourcetrail_plugin_<id> library with its manifest;
 # src/builtin_plugins passes them to the Bootstrap of every program.
-add_subdirectory(plugins/odin)
-add_subdirectory(plugins/scip)
-add_subdirectory(plugins/python)
+foreach(plugin odin scip python)
+	if (NOT EXISTS "${CMAKE_SOURCE_DIR}/plugins/${plugin}/CMakeLists.txt")
+		message(FATAL_ERROR "The plugin submodule plugins/${plugin} is missing. Run: "
+			"git submodule update --init plugins/odin plugins/scip plugins/python")
+	endif()
+	add_subdirectory(plugins/${plugin})
+endforeach()
 add_subdirectory(src/builtin_plugins)
 if (BUILD_GUI)
 	add_subdirectory(src/lib_presentation)

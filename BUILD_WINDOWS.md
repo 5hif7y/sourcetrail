@@ -21,14 +21,16 @@ vcpkg itself comes as a submodule of the repository, pinned to the same commit a
 
 ## Step-by-Step Guide
 
-### 1. Clone the repository with its submodule
+### 1. Clone the repository with its submodules
 
 ```cmd
 git clone https://github.com/5hif7y/sourcetrail.git --recurse-submodules
 cd sourcetrail
 ```
 
-A clone made without `--recurse-submodules` gets vcpkg with `git submodule update --init vcpkg`.
+A clone made without `--recurse-submodules` gets vcpkg with `git submodule update --init vcpkg`,
+and the language plugins (`plugins/odin`, `plugins/scip`, `plugins/python`, each in its own
+repository) with `git submodule update --init plugins/odin plugins/scip plugins/python`.
 The vcpkg toolchain bootstraps `vcpkg.exe` by itself on the first configure.
 
 `--config core.symlinks=true` also checks out the symlinks of the test data
