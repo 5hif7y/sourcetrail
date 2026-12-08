@@ -89,3 +89,29 @@ Cada una es una serie de commits chicos. Después de cada subetapa corren los ga
   los `supports` de cada módulo de fábrica, que son de un solo tipo.
 - Test: `language_registry` (independiente, también en CI) suma el registro: 13 tipos, el
   flag del proxy, nombres legados y un tipo dinámico que se registra y se quita.
+- Verificado: 774 de 784 unit tests pasan; 5 se saltean por diseño y 5 de Gradle fallan sólo
+  acá, por el JDK 25 local, igual que en el doc 48. Gates con `--threads=1`: tictactoe
+  381/819/0, odin-sample 32/42/0 y tutorial-py 103/177/0, idénticos a las bases de referencia.
+  tutorial-py necesita un Python con `jedi`; para el gate se usó un venv aparte
+  (`build/pyidx-venv`) con el `requirements.txt` del indexador, sin tocar el Python del sistema.
+
+### 3c. Servicios: primero la configuración de indexado
+
+- **Cómo llegan los servicios a los plugins.** Los plugins `cxx` y `java` son DLLs que linkean
+  el core por la ABI de C++, así que llaman funciones exportadas del core. Un servicio es,
+  entonces, una función exportada del core que lo resuelve en el contexto de `globalHost()`
+  (el del core). La C ABI v1 no necesita cambiar.
+- `Context::find<T>(key)` (nuevo): como `require`, pero devuelve `nullptr` en vez de lanzar, y
+  comparte la propiedad con quien lo provee.
+- `IndexingSettings`: la interfaz con lo que el indexado lee (encoding, tab, logging, hilos,
+  multiproceso, rutas de headers y frameworks, Java, JRE y Maven). `ApplicationSettings` la
+  implementa. `st::services::indexingSettings()` devuelve la que un programa haya provisto con
+  la clave `indexing-settings`, o `ApplicationSettings` si nadie la proveyó (GUI y tests).
+- Pasan al servicio: `PersistentStorage` (4 usos), `Project` (4), y en los plugins
+  `SourceGroupCxxCdb`, `SourceGroupCxxEmpty`, `SourceGroupCxxCodeblocks`, `CodeblocksProject`,
+  `ASTConsumer`, `CxxParser`, `IncludeProcessing`, `JavaEnvironmentFactory`, `JavaParser`,
+  `SourceGroupJavaMaven` y `utilityJava`. Los plugins de lenguaje ya no nombran
+  `ApplicationSettings`.
+- Para qué sirve ya: la CLI de la etapa 4 podrá indexar con la configuración de sus opciones,
+  sin leer ni escribir el `ApplicationSettings.xml` del usuario. Eso también permite que los
+  tests dejen de escribir la ruta de Java en ese archivo (efecto lateral del doc 48).
