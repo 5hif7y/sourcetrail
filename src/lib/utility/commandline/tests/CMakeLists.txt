@@ -9,7 +9,8 @@ enable_testing()
 add_executable(cli_options_test
 	CliOptionRegistryTest.cpp
 	../CliOptionRegistry.cpp
-	../../../project/CliPlugin.cpp)
+	../../../project/CliPlugin.cpp
+	../../../plugin/PluginHost.cpp)
 
 target_include_directories(cli_options_test PRIVATE
 	..

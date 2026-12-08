@@ -472,7 +472,8 @@ if (BUILD_PLUGIN_CONTEXT_TESTS)
 	target_compile_features(plugin_context_test PRIVATE cxx_std_17)
 	add_test(NAME plugin_context COMMAND plugin_context_test)
 
-	add_executable(plugin_host_test src/lib/plugin/tests/PluginHostTest.cpp)
+	add_executable(plugin_host_test src/lib/plugin/tests/PluginHostTest.cpp
+		src/lib/plugin/PluginHost.cpp)
 	target_include_directories(plugin_host_test PRIVATE src/lib/plugin)
 	target_compile_features(plugin_host_test PRIVATE cxx_std_17)
 	add_test(NAME plugin_host COMMAND plugin_host_test)
@@ -486,7 +487,8 @@ if (BUILD_PLUGIN_CONTEXT_TESTS)
 	target_compile_features(sticky_test_plugin PRIVATE cxx_std_17)
 	target_compile_definitions(sticky_test_plugin PRIVATE TEST_PLUGIN_STICKY=1)
 
-	add_executable(plugin_abi_test src/lib/plugin/tests/PluginABITest.cpp)
+	add_executable(plugin_abi_test src/lib/plugin/tests/PluginABITest.cpp
+		src/lib/plugin/PluginHost.cpp)
 	target_include_directories(plugin_abi_test PRIVATE src/lib/plugin)
 	target_compile_features(plugin_abi_test PRIVATE cxx_std_17)
 	target_link_libraries(plugin_abi_test PRIVATE ${CMAKE_DL_LIBS})
@@ -560,7 +562,8 @@ if (BUILD_PLUGIN_CONTEXT_TESTS)
 	add_executable(cli_options_test
 		src/lib/utility/commandline/tests/CliOptionRegistryTest.cpp
 		src/lib/utility/commandline/CliOptionRegistry.cpp
-		src/lib/project/CliPlugin.cpp)
+		src/lib/project/CliPlugin.cpp
+		src/lib/plugin/PluginHost.cpp)
 	target_include_directories(cli_options_test PRIVATE
 		src/lib/utility/commandline
 		src/lib/project
