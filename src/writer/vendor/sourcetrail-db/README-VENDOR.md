@@ -44,3 +44,8 @@ To build against a standalone checkout instead:
 # or
 cmake -S src/odin_writer -B build/odin_writer -DSOURCETRAILDB_DIR=<path>
 ```
+- `filecontent` was created with `id INTERGER` (a typo upstream) and without a
+  primary key; the Sourcetrail core creates `id INTEGER` with `PRIMARY KEY(id)`.
+  The table now matches the core (stage 3, doc 49). Each file's content is
+  inserted once, after the check that the file is new, so the key never
+  conflicts.

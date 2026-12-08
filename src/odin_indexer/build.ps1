@@ -38,6 +38,8 @@ $indexerExe = Join-Path $indexerBuild "SourcetrailOdinIndexer.exe"
 Write-Host "Building Odin indexer with $odinExe"
 & $odinExe build $PSScriptRoot "-out:$indexerExe"
 if ($LASTEXITCODE -ne 0) { throw "odin build failed" }
+# Next to the exe too, so that tests/run_tests.ps1 never runs a stale writer.
+Copy-Item $writerDll (Join-Path $indexerBuild "sourcetrail_writer.dll") -Force
 
 $deployDirs = @(
 	"bin\app\data\odin",

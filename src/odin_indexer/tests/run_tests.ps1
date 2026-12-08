@@ -17,7 +17,9 @@ $Indexer = (Resolve-Path $Indexer).Path
 
 $writerDll = Join-Path $repo "build\writer\bin\sourcetrail_writer.dll"
 $indexerDll = Join-Path (Split-Path $Indexer -Parent) "sourcetrail_writer.dll"
-if (-not (Test-Path $indexerDll) -and (Test-Path $writerDll)) {
+# Refresh the copy when the writer was rebuilt: a stale writer would test the old schema.
+if ((Test-Path $writerDll) -and (-not (Test-Path $indexerDll) -or
+		(Get-Item $writerDll).LastWriteTime -gt (Get-Item $indexerDll).LastWriteTime)) {
 	Copy-Item $writerDll $indexerDll -Force
 }
 if (-not (Test-Path $indexerDll)) {

@@ -482,8 +482,9 @@ void DatabaseStorage::setupTables()
 
 	executeStatement(
 		"CREATE TABLE IF NOT EXISTS filecontent("
-		"	id INTERGER, "
+		"	id INTEGER, "
 		"	content TEXT, "
+		"	PRIMARY KEY(id), "
 		"	FOREIGN KEY(id) REFERENCES file(id)"
 		"	ON DELETE CASCADE "
 		"	ON UPDATE CASCADE"

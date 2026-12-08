@@ -304,6 +304,18 @@ jobs:
           assert counts == (32, 42, 0), counts
           EOF
 
+      # The schema lives in the core and in the vendored writer: a database the
+      # writer creates (the Odin indexer, run directly) must match the core's.
+      - name: Writer schema matches the core (Windows)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          cli=$(find build/prebuilt-embedded -name 'sourcetrail_cli.exe' | head -n1)
+          indexer="$(dirname "$cli")/data/odin/SourcetrailOdinIndexer.exe"
+          file=$(ls bin/app/user/projects/odin-sample/src/*.odin | head -n1)
+          "$indexer" index --source-file-path="$file" --database-file-path=build/writer-schema.srctrldb
+          python scripts/check_writer_schema.py bin/app/user/projects/odin-sample/odin-sample.srctrldb build/writer-schema.srctrldb
+
   # The desktop profile on the official releases (official Qt, the /MD LLVM of
   # conda-forge): the GUI, the C/C++ and Java plugins and the unit tests
   # (src/test, src/test_aidkit), with googletest and Catch2 from -Tests. The test
