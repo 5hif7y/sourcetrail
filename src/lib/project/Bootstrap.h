@@ -36,10 +36,25 @@ struct BootstrapOptions
 	// Runs after the dynamic plugins and before the built-in ones, for the
 	// plugins that a program links statically (the C/C++ plugin of the CLI).
 	std::function<void()> registerStaticPlugins;
+
+	// A named profile (see definePluginProfiles) that blocks plugins by id.
+	// Empty: every plugin loads. SOURCETRAIL_PROFILE overrides it, and
+	// SOURCETRAIL_DISABLE_PLUGINS=id,id overrides both.
+	std::string profile;
 };
 
+// The named profiles:
+//  - desktop:  everything.
+//  - embedded: the composition of the embedded build (no C/C++, Java or Qt UI
+//              plugins), to try it with a desktop build.
+//  - agent:    headless with every language: no Qt UI and no CLI proxy.
+// A plugin that a program links statically (the C/C++ plugin of the embedded
+// CLI) does not go through the host, so no profile blocks it.
+void definePluginProfiles();
+
 // The single start sequence of the CLI, the desktop app, the API and the
-// indexer process. It loads every plugin once; calling it again does nothing.
+// indexer process. It selects the profile and loads every plugin once; calling
+// it again does nothing.
 void bootstrap(const BootstrapOptions& options);
 
 // A plugin whose only effect is adding a source group factory module; the

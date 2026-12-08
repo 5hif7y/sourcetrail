@@ -1,5 +1,6 @@
 #include "Bootstrap.h"
 
+#include <cstdlib>
 #include <utility>
 
 #include "OdinPlugin.h"
@@ -9,6 +10,7 @@
 #include "SourceGroupFactoryModuleCustom.h"
 #include "SourceGroupFactoryModuleProxy.h"
 #include "SourceGroupFactoryModulePython.h"
+#include "logging.h"
 
 namespace st::plugin
 {
@@ -58,6 +60,48 @@ PluginManifest makeProxyPluginManifest()
 		});
 }
 
+void definePluginProfiles()
+{
+	PluginProfileRegistry& profiles = PluginProfileRegistry::instance();
+	profiles.define({"desktop", {}});
+	profiles.define({"embedded", {"cxx", "java", "ui"}});
+	profiles.define({"agent", {"ui", "cli-proxy"}});
+}
+
+namespace
+{
+void selectProfile(const BootstrapOptions& options)
+{
+	definePluginProfiles();
+	PluginProfileRegistry& profiles = PluginProfileRegistry::instance();
+
+	std::string name = options.profile;
+	const char* environment = std::getenv("SOURCETRAIL_PROFILE");
+	if (environment && *environment)
+	{
+		name = environment;
+	}
+	if (!name.empty())
+	{
+		if (profiles.setActive(name))
+		{
+			LOG_INFO("Plugin profile: " + name);
+		}
+		else
+		{
+			LOG_WARNING("Unknown plugin profile \"" + name + "\"; loading every plugin.");
+		}
+	}
+
+	// Defines and activates the "environment" profile when the variable is set.
+	profiles.loadFromEnvironment();
+	if (profiles.active() == "environment")
+	{
+		LOG_INFO("Plugin profile from SOURCETRAIL_DISABLE_PLUGINS");
+	}
+}
+}	 // namespace
+
 void bootstrap(const BootstrapOptions& options)
 {
 	static bool started = false;
@@ -66,6 +110,8 @@ void bootstrap(const BootstrapOptions& options)
 		return;
 	}
 	started = true;
+
+	selectProfile(options);
 
 	PluginManager* pluginManager = PluginManager::getInstance();
 	if (options.pluginDirectory.empty())

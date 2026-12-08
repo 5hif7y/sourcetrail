@@ -133,6 +133,13 @@ void PluginManager::loadPlugins(const std::string& directoryPath)
 			LOG_INFO("Plugin already loaded: " + path);
 			continue;
 		}
+		if (error.rfind("plugin is disabled by profile", 0) == 0)
+		{
+			// Not a failure: the active profile (SOURCETRAIL_PROFILE,
+			// SOURCETRAIL_DISABLE_PLUGINS) leaves this plugin out.
+			LOG_INFO("Skipped plugin " + path + ": " + error);
+			continue;
+		}
 		if (!isMissingDescriptor(error))
 		{
 			LOG_ERROR("Failed to load plugin " + path + ": " + error);

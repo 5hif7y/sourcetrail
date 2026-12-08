@@ -6,6 +6,7 @@
 #include "ApplicationSettings.h"
 #include "IndexingProgress.h"
 #include "IndexingSettings.h"
+#include "Bootstrap.h"
 #include "PluginHost.h"
 
 namespace
@@ -127,4 +128,29 @@ TEST_CASE("indexing settings come from the provider or from ApplicationSettings"
 	REQUIRE(
 		st::services::indexingSettings().get() ==
 		static_cast<const IndexingSettings*>(ApplicationSettings::getInstance().get()));
+}
+
+TEST_CASE("named plugin profiles block plugins by id")
+{
+	st::plugin::definePluginProfiles();
+	st::plugin::PluginProfileRegistry& profiles = st::plugin::PluginProfileRegistry::instance();
+	const std::string previous = profiles.active();
+
+	REQUIRE(profiles.setActive("agent"));
+	REQUIRE_FALSE(profiles.allows("ui"));
+	REQUIRE_FALSE(profiles.allows("cli-proxy"));
+	REQUIRE(profiles.allows("cxx"));
+	REQUIRE(profiles.allows("python"));
+
+	REQUIRE(profiles.setActive("embedded"));
+	REQUIRE_FALSE(profiles.allows("cxx"));
+	REQUIRE_FALSE(profiles.allows("java"));
+	REQUIRE(profiles.allows("odin"));
+
+	REQUIRE(profiles.setActive("desktop"));
+	REQUIRE(profiles.allows("ui"));
+
+	REQUIRE_FALSE(profiles.setActive("no-such-profile"));
+
+	profiles.setActive(previous);
 }
