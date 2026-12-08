@@ -12,6 +12,8 @@ SqliteBookmarkStorage::SqliteBookmarkStorage(const FilePath& dbFilePath): Sqlite
 {
 }
 
+SqliteBookmarkStorage::~SqliteBookmarkStorage() = default;
+
 size_t SqliteBookmarkStorage::getStaticVersion() const
 {
 	return s_storageVersion;

@@ -18,6 +18,8 @@ class PersistentStorage
 {
 public:
 	PersistentStorage(const FilePath& dbPath, const FilePath& bookmarkPath);
+	// Out of line, like ~SqliteIndexStorage: it destroys the SQLite storages.
+	~PersistentStorage() override;
 
 	std::pair<Id, bool> addNode(const StorageNodeData& data) override;
 	std::vector<Id> addNodes(const std::vector<StorageNode>& nodes) override;

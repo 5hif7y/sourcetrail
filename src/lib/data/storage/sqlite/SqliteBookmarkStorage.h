@@ -12,6 +12,8 @@ class SqliteBookmarkStorage: public SqliteStorage
 {
 public:
 	SqliteBookmarkStorage(const FilePath& dbFilePath);
+	// Out of line, like ~SqliteIndexStorage.
+	~SqliteBookmarkStorage() override;
 
 	size_t getStaticVersion() const override;
 

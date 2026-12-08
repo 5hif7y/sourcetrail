@@ -40,6 +40,10 @@ public:
 	};
 
 	SqliteIndexStorage(const FilePath& dbFilePath);
+	// Out of line, in the core: destroying the storage finalizes its SQLite statements,
+	// and an inline destructor would run them on the SQLite copy of the executable that
+	// includes this header, not on the core's (a crash when the core is a DLL).
+	~SqliteIndexStorage() override;
 
 	size_t getStaticVersion() const override;
 

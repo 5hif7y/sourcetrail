@@ -50,6 +50,8 @@ PersistentStorage::PersistentStorage(const FilePath& dbPath, const FilePath& boo
 	m_commandIndex.finishSetup();
 }
 
+PersistentStorage::~PersistentStorage() = default;
+
 std::pair<Id, bool> PersistentStorage::addNode(const StorageNodeData& data)
 {
 	return std::make_pair(m_sqliteIndexStorage.addNode(data), true);
