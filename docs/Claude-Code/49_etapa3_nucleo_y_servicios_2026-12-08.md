@@ -66,10 +66,9 @@ Cada una es una serie de commits chicos. Después de cada subetapa corren los ga
   Se borraron `ensureOdinPluginLoaded` y `ensureScipPluginLoaded`.
 - El proceso indexador (`src/indexer/main.cpp`) era un cuarto arranque que el plan no
   contaba; también pasa por `bootstrap`.
-- **Riesgo anotado.** `globalHost()` y `PluginProfileRegistry::instance()` son `inline` con un
-  `static` adentro: en Windows cada módulo (exe, DLL del core, plugin) tiene su propia copia.
-  Hoy todo el que los usa vive en el core, así que hay una sola. El Bootstrap vive en el core
-  por eso mismo.
+- **Riesgo anotado, y resuelto en la 3c.** `globalHost()` y `PluginProfileRegistry::instance()`
+  eran `inline` con un `static` adentro: en Windows cada módulo (exe, DLL del core, plugin) tenía
+  su propia copia. Ver "Un solo host por proceso" abajo.
 
 ### 3b. Registro de tipos de source group
 
@@ -115,3 +114,78 @@ Cada una es una serie de commits chicos. Después de cada subetapa corren los ga
 - Para qué sirve ya: la CLI de la etapa 4 podrá indexar con la configuración de sus opciones,
   sin leer ni escribir el `ApplicationSettings.xml` del usuario. Eso también permite que los
   tests dejen de escribir la ruta de Java en ese archivo (efecto lateral del doc 48).
+
+### 3c, segunda parte: progreso del indexado y un solo host por proceso
+
+- **Un solo host por proceso.** `globalHost()` y `PluginProfileRegistry::instance()` pasaron a
+  `PluginHost.cpp`, exportadas del core (`SOURCETRAIL_PLUGIN_HOST_API`, en `PluginExport.h`
+  para que los tests independientes de plugins no necesiten el resto del core). Antes, con la
+  definición `inline`, había un defecto que ya existía: `UiPlugin` (`lib_gui`, linkeado en
+  el exe) cargaba su plugin en el host del exe y no en el del core, donde están los demás. Y
+  un servicio que proveyera un programa no le llegaba al core. El test `ServicesTestSuite`
+  lo comprueba: provee desde el exe de test y lo lee la DLL del core.
+- **`IndexingProgress`** (`data/indexer/`): `started`, `progress(percent)` y
+  `finished(IndexingSummary)`. El resumen trae el resultado (`Indexed`, `NothingToRefresh`,
+  `NoSourceGroups`, `Failed`), archivos indexados y totales, errores (total y fatales), si se
+  interrumpió, el tiempo y el texto de estado. Lo reportan `Project` (inicio, y "nada que
+  refrescar" o "ningún source group cargó"), `TaskBuildIndex` y `TaskExecuteCustomCommands`
+  (progreso) y `TaskFinishParsing` (fin, o falla por excepción). Sin un receptor provisto, no
+  hace nada. La CLI lo va a usar en la etapa 4 para sus códigos de salida; hoy sigue
+  devolviendo 0.
+- **Queda para después:** `StorageProvider` (el esquema v25 en un solo lugar) va con el writer
+  en la 3f; `QueryService` y `CommandRegistry` se diseñan con la CLI de la etapa 4, que es quien
+  los usa.
+- Verificado: los tests nuevos pasan, los gates no cambian y la GUI arranca en offscreen
+  (`QT_QPA_PLATFORM=offscreen`, sin ventana) y sigue viva a los 12 s.
+
+### 3g. Bugs de indexado externo: ya estaban cerrados
+
+El plan los listaba como pendientes, pero los dos se arreglaron el 03/12 (doc 46):
+
+- **Aristas perdidas en Python paralelo.** tutorial-py da hoy 103/177/0 y 276 ocurrencias con 1,
+  2 y 4 hilos, idéntico en los tres casos. La pérdida venía de fallas silenciosas del indexador
+  (jedi o numbat ausentes) que el doc 46 hizo visibles y corrigió.
+- **Ocurrencias perdidas en `Storage::inject`** ("New occurrence location id could not be
+  found"). Lo arregló `e499576a`: `inject` comparaba filas por contenido y no mapeaba los ids de
+  las repetidas. Tiene test de regresión en `SqliteIndexStorageTestSuite`
+  ("storage inject keeps the occurrences of rows an external writer repeats").
+
+### 3f. Perfiles con nombre y el writer
+
+- **Perfiles.** El Bootstrap define `desktop` (todo), `embedded` (sin `cxx`, `java` ni `ui`, la
+  composición del build embebido) y `agent` (sin `ui` ni `cli-proxy`, con todos los lenguajes).
+  Se eligen con `BootstrapOptions::profile` o `SOURCETRAIL_PROFILE`; `SOURCETRAIL_DISABLE_PLUGINS`
+  sigue mandando sobre los dos. **Defecto previo:** `SOURCETRAIL_DISABLE_PLUGINS` estaba
+  documentada pero no hacía nada, porque nadie llamaba a `loadFromEnvironment()`. Un plugin
+  que el perfil deja afuera ahora se registra como "Skipped", no como ERROR. Un plugin linkeado
+  estático (el `cxx` de la CLI embebida) no pasa por el host y ningún perfil lo bloquea.
+  Verificado: con `SOURCETRAIL_PROFILE=embedded`, la CLI de escritorio salta `cxx` y `java`, y
+  tictactoe da 0 nodos, como corresponde a esa composición.
+- **Los perfiles quedan en C++, no en JSON.** El core no incluye nlohmann (§1); un archivo de
+  perfiles tiene sentido cuando la CLI de la etapa 4, que sí usa JSON, permita elegirlos.
+- **Writer renombrado.** `src/odin_writer` → `src/writer`, `sourcetrail_odin_writer` →
+  `sourcetrail_writer` (DLL, `.lib`, header, target y directorio de build `build/writer`).
+  Lo usan Odin, Rust (`scip2sourcetrail`) y C# (`Sodb.cs`). Actualizados: CMake
+  (`cmake/odin_indexer.cmake`), `build.ps1` y `run_tests.ps1` de Odin, `main.odin`, `build.rs`,
+  `writer.rs`, `build.ps1` de SCIP, `Sodb.cs`, el `.csproj` de prueba, el CI, `README.md`,
+  `BUILD_PREBUILT.md` y `.gitignore`. Compatibilidad por un release: el header
+  `sourcetrail_odin_writer.h` incluye el nuevo, y el target de CMake `sourcetrail_odin_writer`
+  es un alias. Los docs históricos conservan el nombre viejo.
+- **El esquema, comparado.** `scripts/check_writer_schema.py` compara tablas, columnas (nombre,
+  tipo, NOT NULL, clave primaria) y `storage_version` de una base del core con una del writer.
+  **Encontró una diferencia real:** el writer creaba `filecontent` con `id INTERGER` (errata de
+  SourcetrailDB) y sin `PRIMARY KEY`; el core usa `id INTEGER` con `PRIMARY KEY(id)`. El writer
+  vendorizado ahora la crea igual que el core (anotado en `README-VENDOR.md`); como inserta el
+  contenido de cada archivo una sola vez, la clave no choca. Un paso nuevo del CI
+  (`prebuilt-embedded`, Windows) corre el indexador Odin directo sobre odin-sample y compara su
+  base con la del core.
+- **Defecto previo en los scripts de Odin.** `build.ps1` no copiaba la DLL del writer junto al
+  exe de `build/odin_indexer`, y `run_tests.ps1` sólo la copiaba si faltaba: después de cambiar
+  el writer, los tests locales corrían con la DLL vieja (así pasaron, en falso, con la errata
+  todavía en la DLL). Ahora `build.ps1` la copia siempre y `run_tests.ps1` la refresca si el
+  writer es más nuevo.
+- **No unificado:** el esquema sigue escrito en dos lugares (`SqliteIndexStorage` y el
+  `DatabaseStorage` vendorizado). Unificarlo exige que los dos usen el mismo DDL; queda como
+  pendiente, con el chequeo del CI como red mientras tanto.
+- Verificado: ABI del writer 1/1, Odin 11/11, `scip2sourcetrail` 37/37 (24 + 11 + 2), gates
+  381/819/0, 32/42/0 (1 y 4 hilos) y 103/177/0.
