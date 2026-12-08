@@ -70,7 +70,8 @@ Notes:
   244 MB from SourceForge, 7.5 to install and 19 to rebuild Boost.Locale with ICU, doc 45)
   and left 2.9 GB in `.deps`. Those times are for `/MD` and `/MT`. Since 2026-12-07 only
   `-Profile cxx-mt` builds the `/MT` libraries; `/MD` alone took 1314 s instead of 1835 s on
-  the same loaded machine. A Boost built for both CRTs also serves the other profiles.
+  the same loaded machine. On the CI's Windows runner the saving is smaller, 1087 s against
+  1151 s. A Boost built for both CRTs also serves the other profiles.
 - **Odin.** The native Odin indexer (`src/odin_indexer`) is an Odin program, so building it
   needs the Odin compiler. Every Windows profile fetches the official release that the CI
   uses, and `deps.cmake` sets `SOURCETRAIL_ODIN_COMPILER`. The build then compiles the
