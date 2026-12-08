@@ -72,11 +72,11 @@ Notes:
   `-Profile cxx-mt` builds the `/MT` libraries; `/MD` alone took 1314 s instead of 1835 s on
   the same loaded machine. On the CI's Windows runner the saving is smaller, 1087 s against
   1151 s. A Boost built for both CRTs also serves the other profiles.
-- **Odin.** The native Odin indexer (`src/odin_indexer`) is an Odin program, so building it
+- **Odin.** The native Odin indexer (`plugins/odin/indexer`) is an Odin program, so building it
   needs the Odin compiler. Every Windows profile fetches the official release that the CI
   uses, and `deps.cmake` sets `SOURCETRAIL_ODIN_COMPILER`. The build then compiles the
   SourcetrailDB writer DLL (`src/writer`) and the indexer, and puts both into
-  `app/data/odin` (`cmake/odin_indexer.cmake`). Without it the CLI falls back to the Python
+  `app/data/odin` (`plugins/odin/cmake/indexer.cmake`). Without it the CLI falls back to the Python
   Odin indexer, which needs Python with the packages of `SourcetrailPythonIndexer/requirements.txt`.
   Outside the prebuilt profiles, pass `-DSOURCETRAIL_ODIN_COMPILER=<path to odin.exe>`. On
   Linux the native indexer is not built yet (it links the writer's import library).

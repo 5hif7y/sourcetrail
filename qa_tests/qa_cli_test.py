@@ -23,7 +23,7 @@ class TestSourcetrailCLI(unittest.TestCase):
         if not os.path.exists(cls.cli_exe):
             raise RuntimeError(f"CLI executable not found at {cls.cli_exe}")
 
-        os.environ['SourcetrailPythonIndexer'] = os.path.abspath(os.path.join(cls.base_dir, '..', 'SourcetrailPythonIndexer'))
+        os.environ['SourcetrailPythonIndexer'] = os.path.abspath(os.path.join(cls.base_dir, 'plugins', 'python', 'indexer'))
 
         cls.fixtures_dir = os.path.join(cls.base_dir, 'qa_tests', 'fixtures')
         os.makedirs(cls.fixtures_dir, exist_ok=True)

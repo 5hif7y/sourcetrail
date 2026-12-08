@@ -52,6 +52,11 @@ public:
 	void registerType(SourceGroupTypeDescriptor descriptor);
 	void unregisterType(SourceGroupType type);
 
+	// A language plugin brings the settings of its types: it sets the factory
+	// of a registered type and gets the previous one back, to restore it when
+	// it unloads. Returns an empty factory if the type is not registered.
+	SettingsFactory replaceSettingsFactory(SourceGroupType type, SettingsFactory factory);
+
 	// A SourceGroupType value outside the enum, for a type that a plugin adds.
 	SourceGroupType allocateType();
 

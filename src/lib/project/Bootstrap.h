@@ -4,6 +4,7 @@
 #include <functional>
 #include <memory>
 #include <string>
+#include <vector>
 
 #include "PluginHost.h"
 
@@ -37,6 +38,10 @@ struct BootstrapOptions
 	// plugins that a program links statically (the C/C++ plugin of the CLI).
 	std::function<void()> registerStaticPlugins;
 
+	// The plugins that the program links in (see src/builtin_plugins), loaded
+	// after the built-in source group plugins and before the proxy.
+	std::vector<PluginManifest> builtinPlugins;
+
 	// A named profile (see definePluginProfiles) that blocks plugins by id.
 	// Empty: every plugin loads. SOURCETRAIL_PROFILE overrides it, and
 	// SOURCETRAIL_DISABLE_PLUGINS=id,id overrides both.
@@ -66,7 +71,6 @@ PluginManifest makeSourceGroupModuleManifest(
 	std::function<std::shared_ptr<SourceGroupFactoryModule>()> createModule);
 
 PluginManifest makeCustomCommandPluginManifest();
-PluginManifest makePythonPluginManifest();
 PluginManifest makeProxyPluginManifest();
 }	 // namespace st::plugin
 

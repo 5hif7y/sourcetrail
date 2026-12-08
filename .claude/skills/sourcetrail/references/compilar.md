@@ -45,7 +45,7 @@ el LLVM de Windows tiene que ser `/MD`: `BUILD_PREBUILT.md` y `BUILD_WINDOWS.md`
   build: `-DSOURCETRAIL_ODIN_COMPILER=<odin.exe>`. Sin él el CLI usa el indexador de Odin en
   Python; en odin-sample los dos dan 32 nodos y 42 aristas.
 - Los indexadores de Python y de Odin en Python necesitan los paquetes de
-  `bin/app/data/python/SourcetrailPythonIndexer/requirements.txt` (numbat 0.1.x). Sin ellos cada
+  `plugins/python/indexer/requirements.txt` (numbat 0.1.x). Sin ellos cada
   archivo queda con un error fatal que lo dice.
 - Sin `sourcetrail_indexer.exe` junto al CLI, éste termina con `0/N source files indexed` y
   `Cannot start indexer process because executable is missing` en el log.

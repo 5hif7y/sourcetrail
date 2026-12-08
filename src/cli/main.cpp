@@ -14,6 +14,7 @@
 #include "ResourcePaths.h"
 #include "ScopedFunctor.h"
 #include "Bootstrap.h"
+#include "BuiltinPlugins.h"
 #if SOURCETRAIL_CXX_PLUGIN_STATIC
 #	include "CxxPluginStatic.h"
 #endif
@@ -167,6 +168,7 @@ int main(int argc, char* argv[])
 	
 	st::plugin::BootstrapOptions bootstrapOptions;
 	bootstrapOptions.host = st::plugin::BootstrapHost::Cli;
+	bootstrapOptions.builtinPlugins = st::plugin::builtinPluginManifests();
 	bootstrapOptions.pluginDirectory = FilePath(boost::dll::program_location().parent_path().string()).concatenate("plugins").str();
 #if SOURCETRAIL_CXX_PLUGIN_STATIC
 	bootstrapOptions.registerStaticPlugins = []() { registerCxxPluginStatic(); };

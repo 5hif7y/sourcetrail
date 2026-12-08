@@ -56,7 +56,7 @@ en C#. Los dos escriben un índice SCIP, y `scip2sourcetrail` lo convierte a la 
 - **Instalar:**
   - `rustup component add rust-analyzer`;
   - un .NET SDK y `dotnet tool install -g scip-dotnet`;
-  - `src/scip2sourcetrail/build.ps1 -AppDir <carpeta del CLI>`, que copia `scip2sourcetrail` a
+  - `plugins/scip/converter/build.ps1 -AppDir <carpeta del CLI>`, que copia `scip2sourcetrail` a
     `<app>/data/scip`.
 - **El índice se genera una vez por refresco**, junto al `.srctrlprj`, como `<nombre>_1.scip`, y se
   regenera cuando cambia una fuente. Tarda unos segundos en un crate chico y bastante más en un

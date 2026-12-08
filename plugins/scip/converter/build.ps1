@@ -2,7 +2,9 @@ param(
 	# Extra app directories (the folder of sourcetrail.exe / sourcetrail_cli.exe)
 	# to deploy into, besides the repository's own build folders.
 	[string[]]$AppDir = @(),
-	[string]$Configuration = "Release"
+	[string]$Configuration = "Release",
+	# The Sourcetrail checkout; found by walking up when this is its submodule.
+	[string]$Sourcetrail = ""
 )
 
 # Builds scip2sourcetrail and deploys it, with the writer shim it links, to
@@ -20,7 +22,8 @@ function Invoke-Native([string]$What, [scriptblock]$Command) {
 	if ($LASTEXITCODE -ne 0) { throw "$What failed ($LASTEXITCODE)" }
 }
 
-$repo = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
+. (Join-Path $PSScriptRoot "FindSourcetrail.ps1")
+$repo = Find-SourcetrailRoot $PSScriptRoot $Sourcetrail
 $writerBuild = Join-Path $repo "build\writer"
 $writerDll = Join-Path $writerBuild "bin\sourcetrail_writer.dll"
 if (-not (Test-Path $writerDll)) {

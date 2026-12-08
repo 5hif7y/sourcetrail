@@ -11,6 +11,7 @@ target_link_libraries(Sourcetrail
 		Sourcetrail_lib
 		Sourcetrail_lib_gui
 		sourcetrail_api
+		sourcetrail_builtin_plugins
 )
 
 if(BUILD_CXX_LANGUAGE_PACKAGE)

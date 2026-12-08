@@ -16,6 +16,7 @@ endif()
 target_link_libraries(sourcetrail_cli
 	PRIVATE
 		Sourcetrail_lib
+		sourcetrail_builtin_plugins
 		$<$<BOOL:${BUILD_CXX_LANGUAGE_PACKAGE}>:Sourcetrail_lib_cxx>
 		$<$<BOOL:${BUILD_JAVA_LANGUAGE_PACKAGE}>:Sourcetrail_lib_java>
 		External_lib_boost

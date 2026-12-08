@@ -21,9 +21,7 @@
 #include "QtResources.h"
 #include "UiPlugin.h"
 #include "SourceGroupSettingsCustomCommand.h"
-#include "SourceGroupSettingsPythonEmpty.h"
-#include "SourceGroupSettingsOdinEmpty.h"
-#include "SourceGroupSettingsScip.h"
+#include "SourceGroupTypeRegistry.h"
 #include "SourceGroupSettingsUnloadable.h"
 #include "ToolChain.h"
 #include "language_packages.h"
@@ -969,25 +967,20 @@ void QtProjectWizard::selectedProjectType(SourceGroupType sourceGroupType)
 		break;
 #endif	  // BUILD_JAVA_LANGUAGE_PACKAGE
 
-	case SourceGroupType::PYTHON_EMPTY:
-		settings = std::make_shared<SourceGroupSettingsPythonEmpty>(
-			sourceGroupId, m_projectSettings.get());
-		break;
-	case SourceGroupType::ODIN_EMPTY:
-		settings = std::make_shared<SourceGroupSettingsOdinEmpty>(
-			sourceGroupId, m_projectSettings.get());
-		break;
-	case SourceGroupType::RUST_SCIP:
-	case SourceGroupType::CSHARP_SCIP:
-		settings = std::make_shared<SourceGroupSettingsScip>(
-			sourceGroupType, sourceGroupId, m_projectSettings.get());
-		break;
-	case SourceGroupType::CUSTOM_COMMAND:
-		settings = std::make_shared<SourceGroupSettingsCustomCommand>(
-			sourceGroupId, m_projectSettings.get());
-		break;
-	case SourceGroupType::UNKNOWN:
-		break;
+	default:
+	{
+		// Every other type creates its settings through the factory that its
+		// plugin registered (SourceGroupTypeRegistry); none when the plugin is
+		// not loaded.
+		st::source_group::SourceGroupTypeDescriptor descriptor;
+		if (st::source_group::SourceGroupTypeRegistry::instance().find(
+				sourceGroupType, descriptor) &&
+			descriptor.createSettings)
+		{
+			settings = descriptor.createSettings(sourceGroupId, m_projectSettings.get());
+		}
+	}
+	break;
 	}
 
 	if (settings)

@@ -18,7 +18,7 @@ This tree turns Sourcetrail into a **modular indexing engine**:
   | C, C++ | Clang/LLVM 22 plugin (`cxx` feature) |
   | Java | Eclipse JDT through JNI |
   | Python | `SourcetrailPythonIndexer` (jedi, parso, numbat) |
-  | Odin | native indexer written in Odin (`src/odin_indexer`) |
+  | Odin | native indexer written in Odin (`plugins/odin/indexer`) |
   | Rust | `rust-analyzer scip` + `scip2sourcetrail` |
   | C# | `scip-dotnet` + `scip2sourcetrail` |
 
@@ -98,14 +98,14 @@ The Python indexer (and the Python fallback of the Odin indexer) runs on the `py
 `PATH` and needs its own packages, at the versions it was tested with:
 
 ```
-python -m pip install -r bin/app/data/python/SourcetrailPythonIndexer/requirements.txt
+python -m pip install -r plugins/python/indexer/requirements.txt
 ```
 
 Without them, or with numbat 0.2 or newer, every Python file gets a fatal error that says so.
 
 ### Odin indexer
 
-The native Odin indexer (`src/odin_indexer`) is an Odin program. On Windows, the prebuilt
+The native Odin indexer (`plugins/odin/indexer`) is an Odin program. On Windows, the prebuilt
 profiles fetch the official Odin compiler and the build puts the indexer into
 `app/data/odin`. Another build can pass `-DSOURCETRAIL_ODIN_COMPILER=<path to odin.exe>`.
 Without it, the CLI uses the Python fallback above. See

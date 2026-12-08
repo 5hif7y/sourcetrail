@@ -1,8 +1,10 @@
 //! Links the SourcetrailDB writer shim (src/writer, ABI v2).
 //!
-//! The shim is found in SODB_WRITER_DIR, or else in build/writer at the
-//! root of the repository: the directory that `cmake -S src/writer -B
-//! build/writer` (or src/odin_indexer/build.ps1) creates. On Windows the
+//! The shim is found in SODB_WRITER_DIR, or else in build/writer of the
+//! Sourcetrail checkout: SOURCETRAIL_ROOT, or the checkout this crate is a
+//! submodule of (plugins/scip/converter), found by walking up. That is the
+//! directory that `cmake -S src/writer -B build/writer` (or
+//! plugins/odin/indexer/build.ps1) creates. On Windows the
 //! DLL is copied next to the binaries and tests so they run from the target
 //! directory.
 
@@ -12,12 +14,32 @@ use std::path::{Path, PathBuf};
 
 const LIB: &str = "sourcetrail_writer";
 
+/// The Sourcetrail checkout: SOURCETRAIL_ROOT, or the first directory above
+/// the crate that has the writer (src/writer).
+fn sourcetrail_root(manifest: &Path) -> PathBuf {
+    if let Some(root) = env::var_os("SOURCETRAIL_ROOT") {
+        return PathBuf::from(root);
+    }
+    let mut dir = Some(manifest);
+    while let Some(current) = dir {
+        if current.join("src/writer/CMakeLists.txt").is_file() {
+            return current.to_path_buf();
+        }
+        dir = current.parent();
+    }
+    panic!(
+        "no Sourcetrail checkout above {}: set SOURCETRAIL_ROOT or SODB_WRITER_DIR",
+        manifest.display()
+    );
+}
+
 fn main() {
     println!("cargo:rerun-if-env-changed=SODB_WRITER_DIR");
+    println!("cargo:rerun-if-env-changed=SOURCETRAIL_ROOT");
     let manifest = PathBuf::from(env::var("CARGO_MANIFEST_DIR").unwrap());
     let dir = match env::var_os("SODB_WRITER_DIR") {
         Some(d) => PathBuf::from(d),
-        None => manifest.join("../../build/writer"),
+        None => sourcetrail_root(&manifest).join("build/writer"),
     };
 
     // CMake puts the import library in lib/ and the DLL in bin/ (see

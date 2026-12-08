@@ -13,6 +13,7 @@ target_include_directories(sourcetrail_api
 target_link_libraries(sourcetrail_api
 	PRIVATE
 		Sourcetrail_lib
+		sourcetrail_builtin_plugins
 )
 
 set_target_properties(sourcetrail_api PROPERTIES

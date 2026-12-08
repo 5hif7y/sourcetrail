@@ -5,7 +5,7 @@
 
 // A source group indexed by a SCIP indexer built on the language's compiler
 // (rust-analyzer for Rust, scip-dotnet on Roslyn for C#) and converted into
-// the database by scip2sourcetrail (src/scip2sourcetrail).
+// the database by scip2sourcetrail (plugins/scip/converter).
 //
 // The first source path is the project: the directory of Cargo.toml for
 // Rust, or the directory (or file) of the .sln/.csproj for C#. The SCIP index

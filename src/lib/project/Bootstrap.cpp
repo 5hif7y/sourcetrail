@@ -3,13 +3,10 @@
 #include <cstdlib>
 #include <utility>
 
-#include "OdinPlugin.h"
 #include "PluginManager.h"
-#include "ScipPlugin.h"
 #include "SourceGroupFactory.h"
 #include "SourceGroupFactoryModuleCustom.h"
 #include "SourceGroupFactoryModuleProxy.h"
-#include "SourceGroupFactoryModulePython.h"
 #include "logging.h"
 
 namespace st::plugin
@@ -42,13 +39,6 @@ PluginManifest makeCustomCommandPluginManifest()
 {
 	return makeSourceGroupModuleManifest("custom-command", "Custom command", true, []() {
 		return std::make_shared<SourceGroupFactoryModuleCustom>();
-	});
-}
-
-PluginManifest makePythonPluginManifest()
-{
-	return makeSourceGroupModuleManifest("python", "Python language", true, []() {
-		return std::make_shared<SourceGroupFactoryModulePython>();
 	});
 }
 
@@ -138,9 +128,10 @@ void bootstrap(const BootstrapOptions& options)
 	// plugin host tests.
 	PluginHost& host = globalHost();
 	host.load(makeCustomCommandPluginManifest());
-	host.load(makePythonPluginManifest());
-	host.load(makeOdinPluginManifest());
-	host.load(makeScipPluginManifest());
+	for (const PluginManifest& manifest: options.builtinPlugins)
+	{
+		host.load(manifest);
+	}
 
 	// The proxy goes last: the factory asks its modules in order, so it only
 	// takes the C/C++ and Java source groups that no language plugin took.

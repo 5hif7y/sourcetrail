@@ -1,17 +1,19 @@
 param(
 	[string]$Indexer = "",
 	[string]$Python = "",
-	[string]$WorkDir = ""
+	[string]$WorkDir = "",
+	[string]$Sourcetrail = ""
 )
 
 $ErrorActionPreference = "Stop"
 
-$repo = (Resolve-Path (Join-Path $PSScriptRoot "..\..\..")).Path
+. (Join-Path $PSScriptRoot "..\FindSourcetrail.ps1")
+$repo = Find-SourcetrailRoot $PSScriptRoot $Sourcetrail
 if (-not $Indexer) {
 	$Indexer = Join-Path $repo "build\odin_indexer\SourcetrailOdinIndexer.exe"
 }
 if (-not (Test-Path $Indexer)) {
-	throw "indexer not found: $Indexer (run src/odin_indexer/build.ps1 first)"
+	throw "indexer not found: $Indexer (run plugins/odin/indexer/build.ps1 first)"
 }
 $Indexer = (Resolve-Path $Indexer).Path
 

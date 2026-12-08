@@ -51,6 +51,22 @@ void SourceGroupTypeRegistry::unregisterType(SourceGroupType type)
 		m_types.end());
 }
 
+SettingsFactory SourceGroupTypeRegistry::replaceSettingsFactory(
+	SourceGroupType type, SettingsFactory factory)
+{
+	std::lock_guard<std::mutex> lock(m_mutex);
+	for (SourceGroupTypeDescriptor& current: m_types)
+	{
+		if (current.type == type)
+		{
+			SettingsFactory previous = std::move(current.createSettings);
+			current.createSettings = std::move(factory);
+			return previous;
+		}
+	}
+	return {};
+}
+
 SourceGroupType SourceGroupTypeRegistry::allocateType()
 {
 	std::lock_guard<std::mutex> lock(m_mutex);

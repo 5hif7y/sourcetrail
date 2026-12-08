@@ -2,6 +2,7 @@
 
 #include "Application.h"
 #include "Bootstrap.h"
+#include "BuiltinPlugins.h"
 #include "PresentationApplicationView.h"
 #include "ApplicationSettings.h"
 #include "ApplicationSettingsPrefiller.h"
@@ -130,6 +131,7 @@ void addLanguagePackages()
 	// left in the entry points.
 	st::plugin::BootstrapOptions bootstrapOptions;
 	bootstrapOptions.host = st::plugin::BootstrapHost::Desktop;
+	bootstrapOptions.builtinPlugins = st::plugin::builtinPluginManifests();
 	bootstrapOptions.pluginDirectory = FilePath(boost::dll::program_location().parent_path().string()).concatenate("plugins").str();
 	st::plugin::bootstrap(bootstrapOptions);
 }

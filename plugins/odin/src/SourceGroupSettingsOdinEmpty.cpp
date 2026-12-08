@@ -99,7 +99,7 @@ FilePath findPythonOdinIndexerFilePath()
 			return local;
 		}
 		const FilePath bin = directory.getConcatenated(
-			"bin/app/data/python/SourcetrailOdinIndexer/run.py");
+			"plugins/odin/fallback/run.py");
 		if (bin.exists())
 		{
 			return bin;

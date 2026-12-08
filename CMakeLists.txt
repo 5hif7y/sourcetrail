@@ -268,14 +268,14 @@ forEachBuildConfiguration(copyGenerateCoverageReportScript)
 function(copyAppData configDir)
 	set(appDir "${configDir}/app")
 
-	# Always needed: the Python indexer and the fallback settings.
-	copyDirectory("bin/app/data/python/" "${appDir}/data/python/")
+	# Always needed: the fallback settings. The Python indexers come from their
+	# plugins (plugins/python, plugins/odin).
 	copyDirectory("bin/app/data/fallback/" "${appDir}/data/fallback/")
 	copyDirectory("bin/app/data/license/" "${appDir}/data/license/")
 
-	# A native Odin indexer built by hand with src/odin_indexer/build.ps1 lands in
+	# A native Odin indexer built by hand with plugins/odin/indexer/build.ps1 lands in
 	# bin/app/data/odin: copy it when present. With SOURCETRAIL_ODIN_COMPILER,
-	# cmake/odin_indexer.cmake builds it straight into app/data/odin instead. The
+	# plugins/odin/cmake/indexer.cmake builds it straight into app/data/odin instead. The
 	# Python indexer remains the fallback.
 	if (EXISTS "${CMAKE_SOURCE_DIR}/bin/app/data/odin")
 		copyDirectory("bin/app/data/odin/" "${appDir}/data/odin/")
@@ -305,8 +305,6 @@ function(copyAppData configDir)
 endfunction()
 forEachBuildConfiguration(copyAppData)
 
-# The native Odin indexer, when an Odin compiler is available.
-include(cmake/odin_indexer.cmake)
 
 if (BUILD_UNIT_TESTS_PACKAGE)
 	# The test data contains symlinked files and directories which are used from 'FilePathTestSuite' 
@@ -382,6 +380,14 @@ if (UNIX)
 endif()
 
 add_subdirectory(src/lib)
+
+# Language plugins with their own repository, checked out as submodules under
+# plugins/. Each provides a sourcetrail_plugin_<id> library with its manifest;
+# src/builtin_plugins passes them to the Bootstrap of every program.
+add_subdirectory(plugins/odin)
+add_subdirectory(plugins/scip)
+add_subdirectory(plugins/python)
+add_subdirectory(src/builtin_plugins)
 if (BUILD_GUI)
 	add_subdirectory(src/lib_presentation)
 endif()

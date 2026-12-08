@@ -9,10 +9,9 @@
 namespace
 {
 // The Python indexer is shipped inside the app bundle at
-// <app>/data/python/SourcetrailPythonIndexer. In a development checkout it may also
-// live next to the neo-sourcetrail directory, so fall back to walking up from the
-// app directory (the Release build runs from <repo>/build/Release/app while the bin
-// layout runs from <repo>/bin/app).
+// <app>/data/python/SourcetrailPythonIndexer. In a development checkout, walk up
+// from the app directory to a SourcetrailPythonIndexer directory or to the
+// plugin's sources (plugins/python/indexer).
 FilePath findPythonIndexerFilePath()
 {
 	const char* envPath = std::getenv("SourcetrailPythonIndexer");
@@ -36,6 +35,12 @@ FilePath findPythonIndexerFilePath()
 		if (candidate.exists())
 		{
 			return candidate;
+		}
+		// A development checkout: the plugin's own sources.
+		const FilePath plugin = directory.getConcatenated("plugins/python/indexer/run.py");
+		if (plugin.exists())
+		{
+			return plugin;
 		}
 		const FilePath parent = directory.getParentDirectory();
 		if (parent.str().empty() || parent.str() == directory.str())

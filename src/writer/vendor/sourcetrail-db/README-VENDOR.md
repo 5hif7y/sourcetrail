@@ -40,7 +40,7 @@ from a newer `sourcetrail-db` release with minimal conflict resolution.
 To build against a standalone checkout instead:
 
 ```powershell
-.\src\odin_indexer\build.ps1 -SourcetrailDB <path-to-sourcetrail-db>
+.\plugins\odin\indexer\build.ps1 -SourcetrailDB <path-to-sourcetrail-db>
 # or
 cmake -S src/odin_writer -B build/odin_writer -DSOURCETRAILDB_DIR=<path>
 ```

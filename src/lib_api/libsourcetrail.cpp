@@ -13,6 +13,7 @@
 #include "PersistentStorage.h"
 #include "StorageStats.h"
 #include "Bootstrap.h"
+#include "BuiltinPlugins.h"
 
 #include <iostream>
 #include <string>
@@ -70,6 +71,7 @@ void srctrl_init(void)
 	
 	st::plugin::BootstrapOptions bootstrapOptions;
 	bootstrapOptions.host = st::plugin::BootstrapHost::Api;
+	bootstrapOptions.builtinPlugins = st::plugin::builtinPluginManifests();
 	st::plugin::bootstrap(bootstrapOptions);
 }
 

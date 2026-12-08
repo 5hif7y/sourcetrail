@@ -13,7 +13,7 @@
 #   srctrl-index src <python|odin|rust|csharp> <fuentes> <carpeta> <nombre> [--threads N]
 #       Python u Odin desde una carpeta de fuentes. Rust y C# por SCIP: <fuentes> es la carpeta
 #       de Cargo.toml o de la .sln/.csproj; hacen falta rust-analyzer o scip-dotnet en el PATH y
-#       scip2sourcetrail (src/scip2sourcetrail/build.ps1 lo copia junto al CLI).
+#       scip2sourcetrail (plugins/scip/converter/build.ps1 lo copia junto al CLI).
 # Escribe <carpeta>/<nombre>.srctrlprj; la base queda en <carpeta>/<nombre>.srctrldb.
 # El CLI sale de SOURCETRAIL_CLI o del PATH (sourcetrail_cli).
 set -euo pipefail

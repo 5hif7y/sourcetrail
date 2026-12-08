@@ -85,7 +85,7 @@ jobs:
           echo "${{ runner.temp }}/dotnet-tools" >> "$GITHUB_PATH"
 
       - name: Test
-        working-directory: src/scip2sourcetrail
+        working-directory: plugins/scip/converter
         run: cargo test --locked -- --nocapture
 
       - name: C# binding smoke test
@@ -93,7 +93,7 @@ jobs:
 
   odin-indexer:
     # The native Odin indexer links the writer's import library, so only
-    # Windows is built (src/odin_indexer/build.ps1).
+    # Windows is built (plugins/odin/indexer/build.ps1).
     runs-on: windows-latest
 
     steps:
@@ -115,11 +115,11 @@ jobs:
 
       - name: Build
         shell: pwsh
-        run: ./src/odin_indexer/build.ps1 -Odin $env:ODIN_EXE -Generator ""
+        run: ./plugins/odin/indexer/build.ps1 -Odin $env:ODIN_EXE -Generator ""
 
       - name: Test
         shell: pwsh
-        run: ./src/odin_indexer/tests/run_tests.ps1
+        run: ./plugins/odin/indexer/tests/run_tests.ps1
 
   language-registry:
     strategy:

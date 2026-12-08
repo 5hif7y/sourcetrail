@@ -115,9 +115,9 @@ FilePath SourceGroupSettingsScip::findConverterFilePath()
 	}
 
 	// A development build: cargo puts the binary, and build.rs the writer
-	// DLL, in src/scip2sourcetrail/target/<profile>.
+	// DLL, in plugins/scip/converter/target/<profile>.
 	const char* dirs[] = {
-		"src/scip2sourcetrail/target/release/", "src/scip2sourcetrail/target/debug/"};
+		"plugins/scip/converter/target/release/", "plugins/scip/converter/target/debug/"};
 	FilePath directory = appDirectory;
 	for (int i = 0; i < 8; ++i)
 	{
@@ -151,7 +151,7 @@ void SourceGroupSettingsScip::updateCommand()
 	{
 		LOG_ERROR(
 			"scip2sourcetrail not found (" + converter.str() +
-			"); build src/scip2sourcetrail or set SOURCETRAIL_SCIP2SOURCETRAIL");
+			"); build plugins/scip/converter or set SOURCETRAIL_SCIP2SOURCETRAIL");
 	}
 
 	const std::vector<FilePath> sourcePaths = getSourcePathsExpandedAndAbsolute();

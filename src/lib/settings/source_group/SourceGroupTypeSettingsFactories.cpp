@@ -7,9 +7,6 @@
 #include "SourceGroupSettingsCustomCommand.h"
 #include "SourceGroupSettingsCxxCdb.h"
 #include "SourceGroupSettingsCxxCodeblocks.h"
-#include "SourceGroupSettingsOdinEmpty.h"
-#include "SourceGroupSettingsPythonEmpty.h"
-#include "SourceGroupSettingsScip.h"
 
 #if BUILD_JAVA_LANGUAGE_PACKAGE
 #	include "SourceGroupSettingsJavaEmpty.h"
@@ -50,15 +47,6 @@ SettingsFactory builtinSettingsFactory(SourceGroupType type)
 	case SourceGroupType::JAVA_GRADLE:
 		return factoryOf<SourceGroupSettingsJavaGradle>();
 #endif
-	case SourceGroupType::PYTHON_EMPTY:
-		return factoryOf<SourceGroupSettingsPythonEmpty>();
-	case SourceGroupType::ODIN_EMPTY:
-		return factoryOf<SourceGroupSettingsOdinEmpty>();
-	case SourceGroupType::RUST_SCIP:
-	case SourceGroupType::CSHARP_SCIP:
-		return [type](const std::string& id, const ProjectSettings* projectSettings) {
-			return std::make_shared<SourceGroupSettingsScip>(type, id, projectSettings);
-		};
 	case SourceGroupType::CUSTOM_COMMAND:
 		return factoryOf<SourceGroupSettingsCustomCommand>();
 	default:

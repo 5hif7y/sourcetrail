@@ -1,4 +1,4 @@
-# Native Odin indexer (src/odin_indexer)
+# Native Odin indexer (plugins/odin/indexer)
 #
 # An Odin program that writes the database through the SourcetrailDB writer DLL
 # (src/writer). It is built when an Odin compiler is known:
@@ -10,7 +10,7 @@
 # duplicate edges of external indexers are merged, doc 46).
 #
 # Windows only: the indexer links the writer's import library
-# (sourcetrail_writer.lib), like src/odin_indexer/build.ps1.
+# (sourcetrail_writer.lib), like plugins/odin/indexer/build.ps1.
 
 set(SOURCETRAIL_ODIN_COMPILER "${SOURCETRAIL_ODIN_COMPILER}" CACHE FILEPATH
 	"Odin compiler for the native Odin indexer (empty: the indexer is not built)")
@@ -46,7 +46,7 @@ ExternalProject_Add(sourcetrail_writer_shim
 # nothing is written into the source tree.
 set(odinIndexerWorkDir "${CMAKE_BINARY_DIR}/odin_indexer")
 set(odinIndexerExe "${odinIndexerWorkDir}/SourcetrailOdinIndexer.exe")
-file(GLOB odinIndexerSources CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/src/odin_indexer/*.odin")
+file(GLOB odinIndexerSources CONFIGURE_DEPENDS "${CMAKE_CURRENT_LIST_DIR}/../indexer/*.odin")
 add_custom_command(
 	OUTPUT "${odinIndexerExe}"
 	COMMAND "${CMAKE_COMMAND}" -E make_directory "${odinIndexerWorkDir}/src"

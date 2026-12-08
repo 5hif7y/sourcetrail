@@ -4,12 +4,15 @@ param(
 	[string]$Configuration = "Release",
 	# An empty string lets CMake pick the newest Visual Studio installed
 	# (the CI runners do not always have the default one).
-	[string]$Generator = "Visual Studio 18 2026"
+	[string]$Generator = "Visual Studio 18 2026",
+	# The Sourcetrail checkout; found by walking up when this is its submodule.
+	[string]$Sourcetrail = ""
 )
 
 $ErrorActionPreference = "Stop"
 
-$repo = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
+. (Join-Path $PSScriptRoot "FindSourcetrail.ps1")
+$repo = Find-SourcetrailRoot $PSScriptRoot $Sourcetrail
 if (-not $SourcetrailDB) {
 	$SourcetrailDB = Join-Path $repo "src\writer\vendor\sourcetrail-db"
 }
