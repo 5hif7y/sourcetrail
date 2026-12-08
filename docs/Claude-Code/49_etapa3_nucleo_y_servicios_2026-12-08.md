@@ -189,3 +189,27 @@ El plan los listaba como pendientes, pero los dos se arreglaron el 03/12 (doc 46
   pendiente, con el chequeo del CI como red mientras tanto.
 - Verificado: ABI del writer 1/1, Odin 11/11, `scip2sourcetrail` 37/37 (24 + 11 + 2), gates
   381/819/0, 32/42/0 (1 y 4 hilos) y 103/177/0.
+
+### 3d. La presentación sale del core
+
+- **Inventario.** Fuera de `component/`, el core sólo usaba: `TabIds` (en 40 mensajes y en el
+  scheduler), `DialogView` (el puerto de diálogos del indexado), `CodeScrollParams` y
+  `CodeSnippetParams` (dos structs de un mensaje), y en `Application.cpp` la fábrica de
+  vistas, `MainView`, el estilo (`GraphViewStyle`, `ColorScheme`) y el controlador del IDE.
+- **Se quedan en el core**, movidos con `git mv`: `TabIds` a `utility/messaging`,
+  `DialogView` a `app/` (su implementación base es la de los programas sin GUI) y los dos
+  structs a `utility/messaging/type/code`.
+- **`ApplicationView`** (`app/ApplicationView.h`): la interfaz con los 13 métodos que
+  `Application` usaba de `MainView`, más `initialize` y `loadStyle` (estilo) y `setup` (vista
+  principal y comunicación con el IDE). `Application::createInstance(view)` recibe una o
+  ninguna; reemplaza a `createInstance(ViewFactory*, NetworkFactory*)`. Los llamados a la
+  vista se protegen con `if (m_view)`; antes, `MessageCloseProject` sin GUI desreferenciaba un
+  puntero nulo.
+- **`src/lib_presentation`** (target `Sourcetrail_presentation`, estático, sin Qt): todo
+  `component/` (controladores, interfaces de vistas, `ComponentManager`, fábricas),
+  `ColorScheme`, `GraphViewStyle` y `PresentationApplicationView`, que implementa
+  `ApplicationView` con `ViewFactory` y `NetworkFactory`. Lo linkean `lib_gui` y los recursos
+  Qt; sólo se compila con `BUILD_GUI`. La CLI, la API y el indexador ya no lo compilan ni lo
+  linkean.
+- `Application::loadSettings()` sigue pública (la usa la ventana de preferencias) y aplica el
+  estilo a la vista de la instancia, si hay.
