@@ -1,7 +1,7 @@
 #include "SourceGroupJavaMaven.h"
 
 #include "Application.h"
-#include "ApplicationSettings.h"
+#include "IndexingSettings.h"
 #include "DialogView.h"
 #include "FileSystem.h"
 #include "MessageStatus.h"
@@ -72,7 +72,7 @@ bool SourceGroupJavaMaven::prepareMavenData()
 {
 	if (m_settings && m_settings->getMavenProjectFilePathExpandedAndAbsolute().exists())
 	{
-		const FilePath mavenPath = ApplicationSettings::getInstance()->getMavenPath();
+		const FilePath mavenPath = st::services::indexingSettings()->getMavenPath();
 		const FilePath mavenSettingsPath = m_settings->getMavenSettingsFilePathExpandedAndAbsolute();
 		const FilePath projectRootPath =
 			m_settings->getMavenProjectFilePathExpandedAndAbsolute().getParentDirectory();
@@ -122,7 +122,7 @@ std::vector<FilePath> SourceGroupJavaMaven::doGetAllSourcePaths() const
 		dialogView->showUnknownProgressDialog(
 			"Preparing Project", "Maven\nFetching Source Directories");
 
-		const FilePath mavenPath(ApplicationSettings::getInstance()->getMavenPath());
+		const FilePath mavenPath(st::services::indexingSettings()->getMavenPath());
 		const FilePath mavenSettingsPath = m_settings->getMavenSettingsFilePathExpandedAndAbsolute();
 		const FilePath projectRootPath =
 			m_settings->getMavenProjectFilePathExpandedAndAbsolute().getParentDirectory();

@@ -8,7 +8,7 @@
 
 #include "FilePath.h"
 
-class ApplicationSettings;
+class IndexingSettings;
 class FilePath;
 class IndexerCommandCxx;
 class SourceGroupSettingsCxxCodeblocks;
@@ -34,7 +34,7 @@ public:
 
 	std::vector<std::shared_ptr<IndexerCommandCxx>> getIndexerCommands(
 		std::shared_ptr<const SourceGroupSettingsCxxCodeblocks> sourceGroupSettings,
-		std::shared_ptr<const ApplicationSettings> appSettings) const;
+		std::shared_ptr<const IndexingSettings> appSettings) const;
 
 private:
 	Project(const FilePath& projectFilePath);

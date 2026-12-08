@@ -1,6 +1,6 @@
 #include "JavaParser.h"
 
-#include "ApplicationSettings.h"
+#include "IndexingSettings.h"
 #include "IndexerStateInfo.h"
 #include "JavaEnvironmentFactory.h"
 #include "NameHierarchy.h"
@@ -116,8 +116,8 @@ void JavaParser::buildIndex(
 		// remove tabs because they screw with javaparser's location resolver
 		std::string fileContent = utility::replace(textAccess->getText(), "\t", " ");
 
-		int verbose = ApplicationSettings::getInstance()->getLoggingEnabled() &&
-				ApplicationSettings::getInstance()->getVerboseIndexerLoggingEnabled()
+		int verbose = st::services::indexingSettings()->getLoggingEnabled() &&
+				st::services::indexingSettings()->getVerboseIndexerLoggingEnabled()
 			? 1
 			: 0;
 

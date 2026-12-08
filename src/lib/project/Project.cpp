@@ -5,7 +5,7 @@
 #include <cstdlib>
 
 #include "Application.h"
-#include "ApplicationSettings.h"
+#include "IndexingSettings.h"
 #include "CombinedIndexerCommandProvider.h"
 #include "DialogView.h"
 #include "IndexerCommand.h"
@@ -317,8 +317,8 @@ void Project::refresh(std::shared_ptr<DialogView> dialogView, RefreshMode refres
 		}
 	}
 
-	if (ApplicationSettings::getInstance()->getLoggingEnabled() &&
-		ApplicationSettings::getInstance()->getVerboseIndexerLoggingEnabled() && m_hasGUI)
+	if (st::services::indexingSettings()->getLoggingEnabled() &&
+		st::services::indexingSettings()->getVerboseIndexerLoggingEnabled() && m_hasGUI)
 	{
 		if (dialogView->confirm(
 				"Warning: You are about to index your project with the \"verbose indexer "
@@ -564,7 +564,7 @@ void Project::buildIndex(RefreshInfo info, std::shared_ptr<DialogView> dialogVie
 	}
 	else
 	{
-		indexerThreadCount = ApplicationSettings::getInstance()->getIndexerThreadCount();
+		indexerThreadCount = st::services::indexingSettings()->getIndexerThreadCount();
 		if (indexerThreadCount <= 0)
 		{
 			// The GUI keeps one core free for itself; headless runs cap the number
@@ -620,7 +620,7 @@ void Project::buildIndex(RefreshInfo info, std::shared_ptr<DialogView> dialogVie
 			m_appUUID, std::move(indexerCommandProvider), 20));
 
 		// add task for indexing
-		bool multiProcess = ApplicationSettings::getInstance()->getMultiProcessIndexingEnabled() &&
+		bool multiProcess = st::services::indexingSettings()->getMultiProcessIndexingEnabled() &&
 			hasCxxSourceGroup();
 		taskParallelIndexing->addChildTasks(std::make_shared<TaskGroupSequence>()->addChildTasks(
 			// block until there are indexer commands to process

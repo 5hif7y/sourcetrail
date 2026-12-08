@@ -1,7 +1,7 @@
 #include "SourceGroupCxxCodeblocks.h"
 
 #include "Application.h"
-#include "ApplicationSettings.h"
+#include "IndexingSettings.h"
 #include "CodeblocksProject.h"
 #include "CxxIndexerCommandProvider.h"
 #include "IndexerCommandCxx.h"
@@ -72,7 +72,7 @@ std::shared_ptr<IndexerCommandProvider> SourceGroupCxxCodeblocks::getIndexerComm
 			m_settings->getCodeblocksProjectPathExpandedAndAbsolute()))
 	{
 		for (const std::shared_ptr<IndexerCommandCxx> &indexerCommand :
-			 project->getIndexerCommands(m_settings, ApplicationSettings::getInstance())) {
+			 project->getIndexerCommands(m_settings, st::services::indexingSettings())) {
 			if (info.filesToIndex.find(indexerCommand->getSourceFilePath()) != info.filesToIndex.end())
 			{
 				provider->addCommand(indexerCommand);

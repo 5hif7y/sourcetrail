@@ -1,7 +1,7 @@
 #include "utilityJava.h"
 
 #include "Application.h"
-#include "ApplicationSettings.h"
+#include "IndexingSettings.h"
 #include "DialogView.h"
 #include "JavaEnvironment.h"
 #include "JavaEnvironmentFactory.h"
@@ -155,7 +155,7 @@ std::vector<FilePath> getClassPath(
 	if (useJreSystemLibrary)
 	{
 		for (const FilePath& systemLibraryPath:
-			 ApplicationSettings::getInstance()->getJreSystemLibraryPathsExpanded())
+			 st::services::indexingSettings()->getJreSystemLibraryPathsExpanded())
 		{
 			LOG_INFO("Adding JRE system library path to classpath: " + systemLibraryPath.str());
 			classPath.push_back(systemLibraryPath);
@@ -178,7 +178,7 @@ void setJavaHomeVariableIfNotExists()
 {
 	if (std::getenv("JAVA_HOME") == nullptr)
 	{
-		const FilePath javaPath = ApplicationSettings::getInstance()->getJavaPath();
+		const FilePath javaPath = st::services::indexingSettings()->getJavaPath();
 		const FilePath javaHomePath = javaPath.getParentDirectory().getParentDirectory().getParentDirectory();
 
 		LOG_WARNING( "Environment variable \"JAVA_HOME\" not found on system. Setting value to \"" + javaHomePath.str() + "\" for this process.");

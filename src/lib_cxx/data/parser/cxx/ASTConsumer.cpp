@@ -1,6 +1,6 @@
 #include "ASTConsumer.h"
 
-#include "ApplicationSettings.h"
+#include "IndexingSettings.h"
 #include "CxxAstVisitor.h"
 #include "CxxVerboseAstVisitor.h"
 
@@ -11,7 +11,7 @@ ASTConsumer::ASTConsumer(
 	std::shared_ptr<CanonicalFilePathCache> canonicalFilePathCache,
 	std::shared_ptr<IndexerStateInfo> indexerStateInfo)
 {
-	ApplicationSettings* appSettings = ApplicationSettings::getInstance().get();
+	std::shared_ptr<const IndexingSettings> appSettings = st::services::indexingSettings();
 
 	if (appSettings->getLoggingEnabled() && appSettings->getVerboseIndexerLoggingEnabled())
 	{

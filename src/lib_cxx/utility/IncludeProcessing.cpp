@@ -4,7 +4,7 @@
 #include <set>
 #include <unordered_set>
 
-#include "ApplicationSettings.h"
+#include "IndexingSettings.h"
 #include "FilePath.h"
 #include "FileTree.h"
 #include "IncludeDirective.h"
@@ -160,7 +160,7 @@ std::vector<IncludeDirective> IncludeProcessing::getIncludeDirectives(
 {
 	std::vector<IncludeDirective> includeDirectives;
 
-	TextCodec codec(ApplicationSettings::getInstance()->getTextEncoding());
+	TextCodec codec(st::services::indexingSettings()->getTextEncoding());
 	const std::vector<std::string> lines = textAccess->getAllLines();
 	for (unsigned i = 0; i < lines.size(); i++)
 	{

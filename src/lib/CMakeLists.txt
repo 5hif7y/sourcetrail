@@ -404,6 +404,8 @@ if(SOURCETRAIL_SHARED_CORE)
 		settings/ToolChain.cpp
 		settings/ToolChain.h
 		settings/ApplicationSettings.cpp
+		settings/IndexingSettings.cpp
+		settings/IndexingSettings.h
 		settings/ApplicationSettings.h
 		settings/ApplicationSettingsPrefiller.cpp
 		settings/ApplicationSettingsPrefiller.h
@@ -1092,6 +1094,8 @@ else()
 		settings/ToolChain.cpp
 		settings/ToolChain.h
 		settings/ApplicationSettings.cpp
+		settings/IndexingSettings.cpp
+		settings/IndexingSettings.h
 		settings/ApplicationSettings.h
 		settings/ApplicationSettingsPrefiller.cpp
 		settings/ApplicationSettingsPrefiller.h

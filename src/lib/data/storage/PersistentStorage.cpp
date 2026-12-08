@@ -4,7 +4,7 @@
 #include <queue>
 
 #include "AccessKind.h"
-#include "ApplicationSettings.h"
+#include "IndexingSettings.h"
 #include "ElementComponentKind.h"
 #include "FileInfo.h"
 #include "FilePath.h"
@@ -620,7 +620,7 @@ std::shared_ptr<SourceLocationCollection> PersistentStorage::getFullTextSearchLo
 		return collection;
 	}
 
-	TextCodec codec(ApplicationSettings::getInstance()->getTextEncoding());
+	TextCodec codec(st::services::indexingSettings()->getTextEncoding());
 	{
 		std::lock_guard<std::mutex> lock(m_fullTextSearchMutex);
 
@@ -2388,7 +2388,7 @@ TooltipSnippet PersistentStorage::getTooltipSnippetForNode(const StorageNode& no
 			// format
 			code = utility::convertWhiteSpacesToSingleSpaces(code);
 			snippet.code = utility::breakSignature(
-				code, 50, ApplicationSettings::getInstance()->getCodeTabWidth());
+				code, 50, st::services::indexingSettings()->getCodeTabWidth());
 
 			// create source locations for annotations via stored texts
 			size_t pos = 0;
@@ -2421,7 +2421,7 @@ TooltipSnippet PersistentStorage::getTooltipSnippetForNode(const StorageNode& no
 			nameHierarchy.getQualifiedName(),
 			nameHierarchy.getSignature().getPostfix(),
 			50,
-			ApplicationSettings::getInstance()->getCodeTabWidth());
+			st::services::indexingSettings()->getCodeTabWidth());
 
 		std::vector<Id> typeNodeIds;
 		for (const auto& edge: m_sqliteIndexStorage.getEdgesBySourceId(node.id))
@@ -3340,7 +3340,7 @@ void PersistentStorage::buildFullTextSearchIndex() const
 {
 	TRACE();
 
-	TextCodec codec(ApplicationSettings::getInstance()->getTextEncoding());
+	TextCodec codec(st::services::indexingSettings()->getTextEncoding());
 
 	m_fullTextSearchCodec = codec.getName();
 

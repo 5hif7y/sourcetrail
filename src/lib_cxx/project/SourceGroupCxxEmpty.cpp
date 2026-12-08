@@ -1,6 +1,6 @@
 #include "SourceGroupCxxEmpty.h"
 
-#include "ApplicationSettings.h"
+#include "IndexingSettings.h"
 #include "CxxIndexerCommandProvider.h"
 #include "FileManager.h"
 #include "IndexerCommandCxx.h"
@@ -167,7 +167,7 @@ std::vector<std::string> SourceGroupCxxEmpty::getBaseCompilerFlags() const
 {
 	std::vector<std::string> compilerFlags;
 
-	std::shared_ptr<ApplicationSettings> appSettings = ApplicationSettings::getInstance();
+	std::shared_ptr<const IndexingSettings> appSettings = st::services::indexingSettings();
 	std::set<FilePath> indexedPaths;
 	std::string targetFlag;
 	std::string languageStandard;

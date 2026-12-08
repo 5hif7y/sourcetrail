@@ -4,11 +4,14 @@
 #include <memory>
 
 #include "GroupType.h"
+#include "IndexingSettings.h"
 #include "Settings.h"
 
 class TimeStamp;
 
-class ApplicationSettings: public Settings
+class ApplicationSettings
+	: public Settings
+	, public IndexingSettings
 {
 public:
 	static std::shared_ptr<ApplicationSettings> getInstance();
@@ -30,7 +33,7 @@ public:
 	int getFontSize() const;
 	void setFontSize(int fontSize);
 
-	std::string getTextEncoding() const;
+	std::string getTextEncoding() const override;
 	void setTextEncoding(const std::string& textEncoding);
 
 	std::string getColorSchemeName() const;
@@ -75,10 +78,10 @@ public:
 	void setScreenScaleFactor(float scaleFactor);
 
 	// logging
-	bool getLoggingEnabled() const;
+	bool getLoggingEnabled() const override;
 	void setLoggingEnabled(bool loggingEnabled);
 
-	bool getVerboseIndexerLoggingEnabled() const;
+	bool getVerboseIndexerLoggingEnabled() const override;
 	void setVerboseIndexerLoggingEnabled(bool loggingEnabled);
 
 	FilePath getLogDirectoryPath() const;
@@ -91,13 +94,13 @@ public:
 	void setStatusFilter(int mask);
 
 	// indexing
-	int getIndexerThreadCount() const;
+	int getIndexerThreadCount() const override;
 	void setIndexerThreadCount(const int count);
 
-	bool getMultiProcessIndexingEnabled() const;
+	bool getMultiProcessIndexingEnabled() const override;
 	void setMultiProcessIndexingEnabled(bool enabled);
 
-	FilePath getJavaPath() const;
+	FilePath getJavaPath() const override;
 	void setJavaPath(const FilePath& path);
 
 	bool getHasPrefilledJavaPath() const;
@@ -107,34 +110,34 @@ public:
 	void setJavaMaximumMemory(int size);
 
 	std::vector<FilePath> getJreSystemLibraryPaths() const;
-	std::vector<FilePath> getJreSystemLibraryPathsExpanded() const;
+	std::vector<FilePath> getJreSystemLibraryPathsExpanded() const override;
 	bool setJreSystemLibraryPaths(const std::vector<FilePath>& jreSystemLibraryPaths);
 
 	bool getHasPrefilledJreSystemLibraryPaths() const;
 	void setHasPrefilledJreSystemLibraryPaths(bool v);
 
-	FilePath getMavenPath() const;
+	FilePath getMavenPath() const override;
 	void setMavenPath(const FilePath& path);
 
 	bool getHasPrefilledMavenPath() const;
 	void setHasPrefilledMavenPath(bool v);
 
 	std::vector<FilePath> getHeaderSearchPaths() const;
-	std::vector<FilePath> getHeaderSearchPathsExpanded() const;
+	std::vector<FilePath> getHeaderSearchPathsExpanded() const override;
 	bool setHeaderSearchPaths(const std::vector<FilePath>& headerSearchPaths);
 
 	bool getHasPrefilledHeaderSearchPaths() const;
 	void setHasPrefilledHeaderSearchPaths(bool v);
 
 	std::vector<FilePath> getFrameworkSearchPaths() const;
-	std::vector<FilePath> getFrameworkSearchPathsExpanded() const;
+	std::vector<FilePath> getFrameworkSearchPathsExpanded() const override;
 	bool setFrameworkSearchPaths(const std::vector<FilePath>& frameworkSearchPaths);
 
 	bool getHasPrefilledFrameworkSearchPaths() const;
 	void setHasPrefilledFrameworkSearchPaths(bool v);
 
 	// code
-	int getCodeTabWidth() const;
+	int getCodeTabWidth() const override;
 	void setCodeTabWidth(int codeTabWidth);
 
 	int getCodeSnippetSnapRange() const;

@@ -1,6 +1,6 @@
 #include "JavaEnvironmentFactory.h"
 
-#include "ApplicationSettings.h"
+#include "IndexingSettings.h"
 #include "JavaEnvironment.h"
 #include "logging.h"
 #include "utilityApp.h"
@@ -57,7 +57,7 @@ void JavaEnvironmentFactory::createInstance(const std::string &classPath, std::s
 	}
 
 	std::function<jint(JavaVM**, void**, void*)> createInstanceFunction;
-	const FilePath javaPath = ApplicationSettings::getInstance()->getJavaPath();
+	const FilePath javaPath = st::services::indexingSettings()->getJavaPath();
 
 	if (javaPath.empty())
 	{

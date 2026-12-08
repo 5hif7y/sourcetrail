@@ -1,7 +1,7 @@
 #include "SourceGroupCxxCdb.h"
 
 #include "Application.h"
-#include "ApplicationSettings.h"
+#include "IndexingSettings.h"
 #include "ClangInvocationInfo.h"
 #include "CxxCompilationDatabaseSingle.h"
 #include "CxxIndexerCommandProvider.h"
@@ -217,7 +217,7 @@ std::vector<std::string> SourceGroupCxxCdb::getBaseCompilerFlags() const
 {
 	std::vector<std::string> compilerFlags;
 
-	std::shared_ptr<ApplicationSettings> appSettings = ApplicationSettings::getInstance();
+	std::shared_ptr<const IndexingSettings> appSettings = st::services::indexingSettings();
 
 	utility::append(
 		compilerFlags,

@@ -2,7 +2,7 @@
 
 #include "tinyxml.h"
 
-#include "ApplicationSettings.h"
+#include "IndexingSettings.h"
 #include "CodeblocksCompiler.h"
 #include "CodeblocksTarget.h"
 #include "CodeblocksUnit.h"
@@ -201,7 +201,7 @@ std::set<FilePath> Project::getAllCxxHeaderSearchPathsCanonical() const
 
 std::vector<std::shared_ptr<IndexerCommandCxx>> Project::getIndexerCommands(
 	std::shared_ptr<const SourceGroupSettingsCxxCodeblocks> sourceGroupSettings,
-	std::shared_ptr<const ApplicationSettings> appSettings) const
+	std::shared_ptr<const IndexingSettings> appSettings) const
 {
 	const std::set<std::string> lowerSourceExtensions = utility::toSet(
 		utility::convert<std::string, std::string>(

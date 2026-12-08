@@ -178,6 +178,20 @@ public:
 		throw std::runtime_error("missing service: " + key);
 	}
 
+	// Like require, but returns null instead of throwing when the service is
+	// missing or has another type, and shares ownership with the provider.
+	template <class T>
+	std::shared_ptr<T> find(const std::string& key) const
+	{
+		auto it = m_services.find(key);
+		if (it != m_services.end())
+		{
+			const std::shared_ptr<T>* service = std::any_cast<std::shared_ptr<T>>(&it->second);
+			return service ? *service : nullptr;
+		}
+		return m_parent ? m_parent->find<T>(key) : nullptr;
+	}
+
 	bool has_service(const std::string& key) const
 	{
 		if (m_services.find(key) != m_services.end())

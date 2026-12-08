@@ -1,7 +1,7 @@
 #include "CxxParser.h"
 
 #include "ASTAction.h"
-#include "ApplicationSettings.h"
+#include "IndexingSettings.h"
 #include "CanonicalFilePathCache.h"
 #include "ClangInvocationInfo.h"
 #include "CxxCompilationDatabaseSingle.h"
@@ -183,7 +183,7 @@ void CxxParser::runTool(clang::tooling::CompilationDatabase* compilationDatabase
 			"Clang Invocation: " +
 			info.invocation.substr(
 				0,
-				ApplicationSettings::getInstance()->getVerboseIndexerLoggingEnabled() ? std::string::npos
+				st::services::indexingSettings()->getVerboseIndexerLoggingEnabled() ? std::string::npos
 																					  : 20000));
 
 		if (!info.errors.empty())
