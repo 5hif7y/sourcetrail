@@ -249,6 +249,36 @@ así que puede abrir cualquier proyecto aunque el plugin pesado no esté cargado
   README, licencia y `.gitignore`); gates iguales (tictactoe 381/819/0, odin-sample 32/42/0,
   tutorial-py 103/177/0, ripgrep por SCIP 7.083/40.618/1); con Odin desactivado odin-sample da
   0; Odin 11/11 y `scip2sourcetrail` 37/37 desde sus rutas nuevas; unit tests sin cambios.
-- **Pendiente: C/C++ y Java.** Su configuración la usan 26 páginas del asistente de la GUI y los
-  detectores de rutas que llama `ApplicationSettingsPrefiller` en el core; además `lib_cxx` y
-  `lib_java` se cargan como DLL y la CLI embebida linkea `cxx` estático.
+- C/C++ y Java siguieron en la segunda parte (abajo).
+
+### 3e, segunda parte: C/C++ y Java
+
+Mismo patrón, con tres diferencias que obligaron a cambiar el core primero:
+
+- **Un registro de prefillers.** `ApplicationSettingsPrefiller` ya no nombra a Java ni a C/C++:
+  tiene `addPrefiller(id, función)` (devuelve el deshacer) y `prefillPaths` corre los
+  registrados. Los detectores de Java, JRE, Maven y headers/frameworks de C/C++ se van con sus
+  plugins, junto con `utilityPathDetection`, partido en `utilityCxxPathDetection` y
+  `utilityJavaPathDetection`. Por eso la CLI y `lib_api` llaman a `prefillPaths` **después** del
+  Bootstrap (la app ya lo hacía). Los campos de `ApplicationSettings` (ruta de Java, Maven,
+  headers) quedan en el core: son claves del archivo de configuración del usuario, y moverlas
+  cambiaría su formato.
+- **Una sola copia de la configuración.** La usan tres consumidores: el core al leer proyectos,
+  los plugins DLL (`sourcetrail_cxx_plugin`, `sourcetrail_java_plugin`) y las páginas del
+  asistente de la GUI. Con el core compartido (desktop), `sourcetrail_plugin_cxx` y
+  `sourcetrail_plugin_java` son DLLs propias (`sourcetrail_cxx_settings`,
+  `sourcetrail_java_settings`) en `app/`, al lado del core; con el core estático (embebido,
+  `cxx-mt`) son estáticas. Así un `dynamic_cast` entre módulos ve una sola clase.
+- **Configuración e indexador separados.** Cada plugin tiene dos partes:
+  - `settings/`: la configuración, los detectores y el manifiesto `cxx-settings` /
+    `java-settings`, que registra fábricas y prefillers con efectos reversibles. Lo cargan todos
+    los programas, también el perfil embebido, que desactiva los indexadores `cxx` y `java` pero
+    tiene que poder leer esos proyectos. Sin el paquete de Java, los tipos Java quedan sin
+    fábrica (descargables), igual que antes.
+  - `lib/`: el indexador de siempre (`Sourcetrail_lib_cxx`, `Sourcetrail_lib_java`), que ahora
+    linkea su `settings/`. Java trae además `java_indexer/` (el jar de Maven) y `data/` (el
+    script de Gradle, antes `bin/app/data/java`).
+
+Los tests (`Sourcetrail_test`) no tienen Bootstrap: `test_main` llama a `registerCxxSettings()` y
+`registerJavaSettings()`. Las suites de C++ y Java siguen en `src/test` porque comparten el
+`main` y los datos de `bin/test` con el resto.

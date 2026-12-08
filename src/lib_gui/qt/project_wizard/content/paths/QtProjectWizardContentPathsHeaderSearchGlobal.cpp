@@ -4,7 +4,7 @@
 #include "ApplicationSettings.h"
 #include "ResourcePaths.h"
 #include "utilityApp.h"
-#include "utilityPathDetection.h"
+#include "utilityCxxPathDetection.h"
 
 QtProjectWizardContentPathsHeaderSearchGlobal::QtProjectWizardContentPathsHeaderSearchGlobal(
 	QtProjectWizardWindow* window)

@@ -281,10 +281,6 @@ function(copyAppData configDir)
 		copyDirectory("bin/app/data/odin/" "${appDir}/data/odin/")
 	endif()
 
-	if (BUILD_JAVA_LANGUAGE_PACKAGE)
-		copyDirectory("bin/app/data/java/" "${appDir}/data/java/")
-	endif()
-
 	if (BUILD_GUI)
 		copyDirectory("bin/app/data/color_schemes/" "${appDir}/data/color_schemes/")
 		copyDirectory("bin/app/data/fonts/" "${appDir}/data/fonts/")
@@ -384,10 +380,15 @@ add_subdirectory(src/lib)
 # Language plugins with their own repository, checked out as submodules under
 # plugins/. Each provides a sourcetrail_plugin_<id> library with its manifest;
 # src/builtin_plugins passes them to the Bootstrap of every program.
-foreach(plugin odin scip python)
+#
+# The C/C++ plugin's indexer (plugins/cxx/lib) needs Clang/LLVM, found here.
+if (BUILD_CXX_LANGUAGE_PACKAGE)
+	include(cmake/deps/llvm.cmake)
+endif()
+foreach(plugin odin scip python cxx java)
 	if (NOT EXISTS "${CMAKE_SOURCE_DIR}/plugins/${plugin}/CMakeLists.txt")
 		message(FATAL_ERROR "The plugin submodule plugins/${plugin} is missing. Run: "
-			"git submodule update --init plugins/odin plugins/scip plugins/python")
+			"git submodule update --init plugins/odin plugins/scip plugins/python plugins/cxx plugins/java")
 	endif()
 	add_subdirectory(plugins/${plugin})
 endforeach()
@@ -396,48 +397,6 @@ if (BUILD_GUI)
 	add_subdirectory(src/lib_presentation)
 endif()
 add_subdirectory(src/lib_api)
-
-###############################################################################
-# Clang / External_lib_clang / Sourcetrail_lib_cxx
-###############################################################################
-
-if (BUILD_CXX_LANGUAGE_PACKAGE)
-	include(cmake/deps/llvm.cmake)
-
-	add_subdirectory(src/lib_cxx)
-endif()
-
-###############################################################################
-# Sourcetrail_lib_java / Sourcetrail_java_indexer
-###############################################################################
-
-# To set the `JAVA_HOME` environment variable automatically on Linux, you can use this line:
-# export JAVA_HOME=$(dirname $(dirname $(readlink -f $(which javac))))
-# See https://www.xmodulo.com/set-java_home-environment-variable-linux.html for further details
-
-if (BUILD_JAVA_LANGUAGE_PACKAGE)
-	# Java (Latest LTS version):
-	find_package(Java 21 REQUIRED)
-	message(STATUS "Found Java ${Java_VERSION}: ${Java_JAVAC_EXECUTABLE}")
-
-	# JNI:
-	find_package(JNI REQUIRED)
-	message(STATUS "Found JNI ${JNI_VERSION}: ${JNI_INCLUDE_DIRS}")
-
-	# Maven is needed to build the Java indexer JAR.
-	# If not found, only lib_java (JNI bridge) will be built.
-	find_program(MVN_COMMAND NAMES "mvn")
-	if (MVN_COMMAND)
-		message(STATUS "Found Maven: ${MVN_COMMAND}")
-		add_subdirectory(java_indexer)
-	else()
-		message(WARNING "Maven not found - java-indexer.jar will NOT be built. "
-			"Install Maven and add it to PATH to enable the Java indexer. "
-			"The JNI bridge plugin (sourcetrail_java_plugin) will still be compiled.")
-	endif()
-
-	add_subdirectory(src/lib_java)
-endif()
 
 ###############################################################################
 # Sourcetrail_indexer

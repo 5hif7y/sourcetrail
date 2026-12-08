@@ -71,6 +71,8 @@ target_link_libraries(Sourcetrail_test
 		Sourcetrail_lib_cxx
 
 		Sourcetrail_lib_java
+		sourcetrail_plugin_cxx
+		sourcetrail_plugin_java
 		Sourcetrail_res_gui
 		Catch2::Catch2
 )

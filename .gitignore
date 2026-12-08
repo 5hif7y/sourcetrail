@@ -2,7 +2,7 @@
 CMakeUserPresets.json
 
 # Maven, Vcpkg:
-/java_indexer/target/
+/plugins/java/java_indexer/target/
 vcpkg_installed/
 
 # IntelliJ, Eclipse, Qt Creator:

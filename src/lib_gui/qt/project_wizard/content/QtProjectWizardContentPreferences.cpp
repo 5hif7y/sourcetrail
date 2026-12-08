@@ -11,7 +11,7 @@
 #include "logging.h"
 #include "utility.h"
 #include "utilityApp.h"
-#include "utilityPathDetection.h"
+#include "utilityJavaPathDetection.h"
 #include "utilityQt.h"
 
 #include <QCheckBox>

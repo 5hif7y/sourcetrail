@@ -13,7 +13,7 @@ These fixtures need a build with `BUILD_CXX_LANGUAGE_PACKAGE=ON` (LLVM), which t
 not have, so they run by hand:
 
 ```powershell
-.\src\lib_cxx\tests\dtor_cfg\run.ps1 -Cli <build>\Release\app\sourcetrail_cli.exe
+.\plugins\cxx\lib\tests\dtor_cfg\run.ps1 -Cli <build>\Release\app\sourcetrail_cli.exe
 ```
 
 | Fixture | What it covers |

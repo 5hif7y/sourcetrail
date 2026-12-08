@@ -164,8 +164,6 @@ int main(int argc, char* argv[])
 		Application::destroyInstance();
 	});
 
-	ApplicationSettingsPrefiller::prefillPaths(appSettings.get());
-	
 	st::plugin::BootstrapOptions bootstrapOptions;
 	bootstrapOptions.host = st::plugin::BootstrapHost::Cli;
 	bootstrapOptions.builtinPlugins = st::plugin::builtinPluginManifests();
@@ -174,6 +172,9 @@ int main(int argc, char* argv[])
 	bootstrapOptions.registerStaticPlugins = []() { registerCxxPluginStatic(); };
 #endif
 	st::plugin::bootstrap(bootstrapOptions);
+
+	// After the Bootstrap: the language plugins register the prefillers.
+	ApplicationSettingsPrefiller::prefillPaths(appSettings.get());
 
 	signal(SIGINT, signalHandler);
 	signal(SIGTERM, signalHandler);

@@ -7,7 +7,7 @@
 #	include "FilePath.h"
 #	include "utility.h"
 #	include "utilityMaven.h"
-#	include "utilityPathDetection.h"
+#	include "utilityJavaPathDetection.h"
 
 static std::shared_ptr<PathDetector> getMavenPathDetector()
 {

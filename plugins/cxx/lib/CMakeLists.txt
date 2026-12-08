@@ -176,6 +176,7 @@ target_include_directories(Sourcetrail_lib_cxx
 target_link_libraries(Sourcetrail_lib_cxx
 	PUBLIC
 		Sourcetrail_lib
+		sourcetrail_plugin_cxx
 		External_lib_clang
 )
 

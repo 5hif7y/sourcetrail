@@ -13,6 +13,8 @@ target_link_libraries(sourcetrail_builtin_plugins
 		sourcetrail_plugin_odin
 		sourcetrail_plugin_scip
 		sourcetrail_plugin_python
+		sourcetrail_plugin_cxx
+		sourcetrail_plugin_java
 )
 setDefaultTargetOptions(sourcetrail_builtin_plugins)
 # Linked into the shared sourcetrail_api library too.

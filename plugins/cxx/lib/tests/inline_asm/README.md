@@ -27,7 +27,7 @@ target options:
 Run it with a `sourcetrail_cli` built with `BUILD_CXX_LANGUAGE_PACKAGE=ON`:
 
 ```
-python3 src/lib_cxx/tests/inline_asm/run.py <build>/app/sourcetrail_cli
+python3 plugins/cxx/lib/tests/inline_asm/run.py <build>/app/sourcetrail_cli
 ```
 
 The CI job `cxx-inline-asm` runs it on `ubuntu-24.04-arm` and `ubuntu-24.04`, with

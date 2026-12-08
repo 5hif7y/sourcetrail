@@ -2,7 +2,9 @@
 
 #include "ApplicationSettings.h"
 #include "language_packages.h"
-#include "utilityPathDetection.h"
+#include "CxxSettingsPlugin.h"
+#include "JavaSettingsPlugin.h"
+#include "utilityJavaPathDetection.h"
 #include "utilityString.h"
 #include <AppPath.h>
 #include <UserPaths.h>
@@ -37,6 +39,11 @@ struct EventListener : Catch2::EventListenerBase
 		FilePath settingsFilePath = UserPaths::getAppSettingsFilePath();
 		cout << "Loading settings from " << settingsFilePath.str() << endl;
 		ApplicationSettings::getInstance()->load(settingsFilePath, true);
+
+		// The suites read and write C/C++ and Java projects, whose settings come
+		// from those plugins; there is no Bootstrap here to load them.
+		st::plugin::registerCxxSettings();
+		st::plugin::registerJavaSettings();
 
 #if BUILD_JAVA_LANGUAGE_PACKAGE
 		if (ApplicationSettings::getInstance()->getJavaPath().empty())

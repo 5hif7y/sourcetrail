@@ -67,12 +67,13 @@ void srctrl_init(void)
 	std::shared_ptr<ApplicationSettings> appSettings = ApplicationSettings::getInstance();
 	setup_logging();
 
-	ApplicationSettingsPrefiller::prefillPaths(appSettings.get());
-	
 	st::plugin::BootstrapOptions bootstrapOptions;
 	bootstrapOptions.host = st::plugin::BootstrapHost::Api;
 	bootstrapOptions.builtinPlugins = st::plugin::builtinPluginManifests();
 	st::plugin::bootstrap(bootstrapOptions);
+
+	// After the Bootstrap: the language plugins register the prefillers.
+	ApplicationSettingsPrefiller::prefillPaths(appSettings.get());
 }
 
 void srctrl_shutdown(void)

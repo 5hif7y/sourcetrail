@@ -34,7 +34,7 @@
         <source_group_3a6e8447-75e7-4eac-8c06-ca19854c5631>
             <java_standard>21</java_standard>
             <maven>
-                <project_file_path>../java_indexer/pom.xml</project_file_path>
+                <project_file_path>../plugins/java/java_indexer/pom.xml</project_file_path>
                 <should_index_tests>0</should_index_tests>
             </maven>
             <name>Java Source Group from Maven</name>

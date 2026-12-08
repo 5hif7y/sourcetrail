@@ -2,7 +2,7 @@
 
 #include "ApplicationSettings.h"
 #include "utilityApp.h"
-#include "utilityPathDetection.h"
+#include "utilityCxxPathDetection.h"
 
 QtProjectWizardContentPathsFrameworkSearchGlobal::QtProjectWizardContentPathsFrameworkSearchGlobal(
 	QtProjectWizardWindow* window)

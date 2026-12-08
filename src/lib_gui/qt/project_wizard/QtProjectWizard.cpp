@@ -26,7 +26,7 @@
 #include "ToolChain.h"
 #include "language_packages.h"
 #include "utility.h"
-#include "utilityPathDetection.h"
+#include "utilityCxxPathDetection.h"
 #include "utilityUuid.h"
 
 #include <QFileDialog>

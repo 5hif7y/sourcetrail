@@ -382,12 +382,11 @@ if (BUILD_CXX_LANGUAGE_PACKAGE)
 		PUBLIC
 			qt/project_wizard/content/path
 			qt/project_wizard/content/paths
-			${CMAKE_CURRENT_SOURCE_DIR}/../lib_cxx/project
-			${CMAKE_CURRENT_SOURCE_DIR}/../lib_cxx/data/indexer
-			${CMAKE_CURRENT_SOURCE_DIR}/../lib_cxx/utility
-			${CMAKE_CURRENT_SOURCE_DIR}/../lib_cxx/utility/codeblocks
-			${CMAKE_CURRENT_SOURCE_DIR}/../lib_cxx
-			${CMAKE_CURRENT_SOURCE_DIR}/../lib_cxx/utility/codeblocks
+			${CMAKE_SOURCE_DIR}/plugins/cxx/lib/project
+			${CMAKE_SOURCE_DIR}/plugins/cxx/lib/data/indexer
+			${CMAKE_SOURCE_DIR}/plugins/cxx/lib/utility
+			${CMAKE_SOURCE_DIR}/plugins/cxx/lib/utility/codeblocks
+			${CMAKE_SOURCE_DIR}/plugins/cxx/lib
 	)
 
 	# The C++ wizard pages include lib_cxx headers that include Clang headers
@@ -427,9 +426,9 @@ if (BUILD_JAVA_LANGUAGE_PACKAGE)
 			qt/project_wizard/content/path
 			qt/project_wizard/content/paths
 			qt/project_wizard/content
-			${CMAKE_CURRENT_SOURCE_DIR}/../lib_java/project
-			${CMAKE_CURRENT_SOURCE_DIR}/../lib_java/utility
-			${CMAKE_CURRENT_SOURCE_DIR}/../lib_java
+			${CMAKE_SOURCE_DIR}/plugins/java/lib/project
+			${CMAKE_SOURCE_DIR}/plugins/java/lib/utility
+			${CMAKE_SOURCE_DIR}/plugins/java/lib
 	)
 endif()
 
@@ -454,6 +453,10 @@ target_link_libraries(Sourcetrail_lib_gui
 		AidKit_qt
 		External_lib_qt
 		Sourcetrail_res_gui
+		# The settings of the C/C++ and Java source groups, which the project
+		# wizard pages edit (plugins/cxx, plugins/java).
+		sourcetrail_plugin_cxx
+		sourcetrail_plugin_java
 )
 
 # Precompiled header. lib_gui is 161 translation units that all pull in Qt; without

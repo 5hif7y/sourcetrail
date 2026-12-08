@@ -1,56 +1,21 @@
 #include "SourceGroupTypeRegistry.h"
 
-#include "language_packages.h"
-
-#include "SourceGroupSettingsCEmpty.h"
-#include "SourceGroupSettingsCppEmpty.h"
 #include "SourceGroupSettingsCustomCommand.h"
-#include "SourceGroupSettingsCxxCdb.h"
-#include "SourceGroupSettingsCxxCodeblocks.h"
-
-#if BUILD_JAVA_LANGUAGE_PACKAGE
-#	include "SourceGroupSettingsJavaEmpty.h"
-#	include "SourceGroupSettingsJavaGradle.h"
-#	include "SourceGroupSettingsJavaMaven.h"
-#endif
 
 namespace st::source_group
 {
-namespace
-{
-template <class Settings>
-SettingsFactory factoryOf()
-{
-	return [](const std::string& id, const ProjectSettings* projectSettings) {
-		return std::make_shared<Settings>(id, projectSettings);
-	};
-}
-}	 // namespace
-
+// The core only creates the settings of custom command source groups. The
+// language plugins replace the factories of their types when they load
+// (replaceSettingsFactory): C/C++ in plugins/cxx, Java in plugins/java, Python,
+// Odin and SCIP in theirs.
 SettingsFactory builtinSettingsFactory(SourceGroupType type)
 {
-	switch (type)
+	if (type == SourceGroupType::CUSTOM_COMMAND)
 	{
-	case SourceGroupType::C_EMPTY:
-		return factoryOf<SourceGroupSettingsCEmpty>();
-	case SourceGroupType::CXX_EMPTY:
-		return factoryOf<SourceGroupSettingsCppEmpty>();
-	case SourceGroupType::CXX_CDB:
-		return factoryOf<SourceGroupSettingsCxxCdb>();
-	case SourceGroupType::CXX_CODEBLOCKS:
-		return factoryOf<SourceGroupSettingsCxxCodeblocks>();
-#if BUILD_JAVA_LANGUAGE_PACKAGE
-	case SourceGroupType::JAVA_EMPTY:
-		return factoryOf<SourceGroupSettingsJavaEmpty>();
-	case SourceGroupType::JAVA_MAVEN:
-		return factoryOf<SourceGroupSettingsJavaMaven>();
-	case SourceGroupType::JAVA_GRADLE:
-		return factoryOf<SourceGroupSettingsJavaGradle>();
-#endif
-	case SourceGroupType::CUSTOM_COMMAND:
-		return factoryOf<SourceGroupSettingsCustomCommand>();
-	default:
-		return {};
+		return [](const std::string& id, const ProjectSettings* projectSettings) {
+			return std::make_shared<SourceGroupSettingsCustomCommand>(id, projectSettings);
+		};
 	}
+	return {};
 }
 }	 // namespace st::source_group

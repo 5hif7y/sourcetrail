@@ -14,7 +14,7 @@
 #include "SourceGroupCustomCommand.h"
 #include "SourceGroupSettingsCustomCommand.h"
 #include "TextAccess.h"
-#include "utilityPathDetection.h"
+#include "utilityJavaPathDetection.h"
 #include "utilityString.h"
 
 #if BUILD_CXX_LANGUAGE_PACKAGE

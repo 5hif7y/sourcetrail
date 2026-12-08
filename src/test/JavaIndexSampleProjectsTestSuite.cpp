@@ -16,7 +16,7 @@
 #include "TimeStamp.h"
 #include "ToolChain.h"
 #include "utilityJava.h"
-#include "utilityPathDetection.h"
+#include "utilityJavaPathDetection.h"
 #include "utilityString.h"
 
 namespace

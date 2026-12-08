@@ -11,7 +11,7 @@
 #	include "TextAccess.h"
 #	include "utility.h"
 #	include "utilityJava.h"
-#	include "utilityPathDetection.h"
+#	include "utilityJavaPathDetection.h"
 
 #	include "TestStorage.h"
 

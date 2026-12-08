@@ -47,6 +47,7 @@ target_include_directories(Sourcetrail_lib_java
 target_link_libraries(Sourcetrail_lib_java
 	PUBLIC
 		Sourcetrail_lib
+		sourcetrail_plugin_java
 		JNI::JNI
 )
 

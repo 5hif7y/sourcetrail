@@ -1,24 +1,43 @@
 #include "ApplicationSettingsPrefiller.h"
 
+#include <mutex>
+#include <utility>
+#include <vector>
+
 #include "ApplicationSettings.h"
-#include "MessageStatus.h"
-#include "language_packages.h"
-#include "logging.h"
-#include "utilityPathDetection.h"
+
+namespace
+{
+struct Registry
+{
+	std::mutex mutex;
+	std::vector<std::pair<std::string, ApplicationSettingsPrefiller::Prefiller>> prefillers;
+};
+
+// Out of line, in the core: one registry per process even with a shared core.
+Registry& registry()
+{
+	static Registry instance;
+	return instance;
+}
+}	 // namespace
 
 void ApplicationSettingsPrefiller::prefillPaths(ApplicationSettings* settings)
 {
-	bool updated = false;
+	std::vector<Prefiller> prefillers;
+	{
+		std::lock_guard<std::mutex> lock(registry().mutex);
+		for (const auto& entry: registry().prefillers)
+		{
+			prefillers.push_back(entry.second);
+		}
+	}
 
-#if BUILD_JAVA_LANGUAGE_PACKAGE
-	updated |= prefillJavaRuntimePath(settings);
-	updated |= prefillMavenExecutablePath(settings);
-	updated |= prefillJreSystemLibraryPaths(settings);
-#endif
-#if BUILD_CXX_LANGUAGE_PACKAGE
-	updated |= prefillCxxHeaderPaths(settings);
-	updated |= prefillCxxFrameworkPaths(settings);
-#endif
+	bool updated = false;
+	for (const Prefiller& prefiller: prefillers)
+	{
+		updated |= prefiller(settings);
+	}
 
 	if (updated)
 	{
@@ -26,138 +45,33 @@ void ApplicationSettingsPrefiller::prefillPaths(ApplicationSettings* settings)
 	}
 }
 
-#if BUILD_JAVA_LANGUAGE_PACKAGE
-
-bool ApplicationSettingsPrefiller::prefillJavaRuntimePath(ApplicationSettings* settings)
+std::function<void()> ApplicationSettingsPrefiller::addPrefiller(const std::string& id, Prefiller prefiller)
 {
-	if (settings->getHasPrefilledJavaPath() && !settings->getJavaPath().empty())
+	std::lock_guard<std::mutex> lock(registry().mutex);
+	auto& prefillers = registry().prefillers;
+	bool replaced = false;
+	for (auto& entry: prefillers)
 	{
-		return false;
+		if (entry.first == id)
+		{
+			entry.second = std::move(prefiller);
+			replaced = true;
+		}
 	}
-
-	LOG_INFO("Prefilling Java path");
-
-	std::shared_ptr<CombinedPathDetector> javaPathDetector = utility::getJavaRuntimePathDetector();
-	std::vector<FilePath> paths = javaPathDetector->getPaths();
-	if (!paths.empty())
+	if (!replaced)
 	{
-		MessageStatus("Ran Java runtime path detection, found: " + paths.front().str()).dispatch();
-
-		settings->setJavaPath(paths.front());
+		prefillers.emplace_back(id, std::move(prefiller));
 	}
-	else
-	{
-		MessageStatus("Ran Java runtime path detection, no path found.").dispatch();
-	}
-
-	settings->setHasPrefilledJavaPath(true);
-	return true;
+	return [id]() {
+		std::lock_guard<std::mutex> lock(registry().mutex);
+		auto& entries = registry().prefillers;
+		for (auto it = entries.begin(); it != entries.end(); ++it)
+		{
+			if (it->first == id)
+			{
+				entries.erase(it);
+				break;
+			}
+		}
+	};
 }
-
-bool ApplicationSettingsPrefiller::prefillJreSystemLibraryPaths(ApplicationSettings* settings)
-{
-	if (settings->getHasPrefilledJreSystemLibraryPaths())	 // allow empty
-	{
-		return false;
-	}
-
-	LOG_INFO("Prefilling JRE system library path");
-	std::shared_ptr<CombinedPathDetector> jreSystemLibraryPathsDetector =
-		utility::getJreSystemLibraryPathsDetector();
-	std::vector<FilePath> paths = jreSystemLibraryPathsDetector->getPaths();
-	if (!paths.empty())
-	{
-		MessageStatus("Ran JRE system library path detection, found: " + paths.front().str())
-			.dispatch();
-
-		settings->setJreSystemLibraryPaths(paths);
-	}
-	else
-	{
-		MessageStatus("Ran JRE system library path detection, no path found.").dispatch();
-	}
-
-	settings->setHasPrefilledJreSystemLibraryPaths(true);
-	return true;
-}
-
-bool ApplicationSettingsPrefiller::prefillMavenExecutablePath(ApplicationSettings* settings)
-{
-	if (settings->getHasPrefilledMavenPath() && !settings->getMavenPath().empty())
-	{
-		return false;
-	}
-
-	LOG_INFO("Prefilling Maven path");
-	std::shared_ptr<CombinedPathDetector> mavenPathDetector =
-		utility::getMavenExecutablePathDetector();
-	std::vector<FilePath> paths = mavenPathDetector->getPaths();
-	if (!paths.empty())
-	{
-		MessageStatus("Ran Maven executable path detection, found: " + paths.front().str()).dispatch();
-
-		settings->setMavenPath(paths.front());
-	}
-	else
-	{
-		MessageStatus("Ran Maven executable path detection, no path found.").dispatch();
-	}
-
-	settings->setHasPrefilledMavenPath(true);
-	return true;
-}
-
-#endif	// BUILD_JAVA_LANGUAGE_PACKAGE
-
-#if BUILD_CXX_LANGUAGE_PACKAGE
-
-bool ApplicationSettingsPrefiller::prefillCxxHeaderPaths(ApplicationSettings* settings)
-{
-	if (settings->getHasPrefilledHeaderSearchPaths())	 // allow empty
-	{
-		return false;
-	}
-
-	LOG_INFO("Prefilling header search paths");
-	std::shared_ptr<CombinedPathDetector> cxxHeaderDetector = utility::getCxxHeaderPathDetector();
-	std::vector<FilePath> paths = cxxHeaderDetector->getPaths();
-	if (!paths.empty())
-	{
-		MessageStatus(
-			"Ran C/C++ header path detection, found " + std::to_string(paths.size()) + " path" +
-			(paths.size() == 1 ? "" : "s"))
-			.dispatch();
-
-		settings->setHeaderSearchPaths(paths);
-	}
-
-	settings->setHasPrefilledHeaderSearchPaths(true);
-	return true;
-}
-
-bool ApplicationSettingsPrefiller::prefillCxxFrameworkPaths(ApplicationSettings* settings)
-{
-	if (settings->getHasPrefilledFrameworkSearchPaths())	// allow empty
-	{
-		return false;
-	}
-
-	LOG_INFO("Prefilling framework search paths");
-	std::shared_ptr<CombinedPathDetector> cxxFrameworkDetector =
-		utility::getCxxFrameworkPathDetector();
-	std::vector<FilePath> paths = cxxFrameworkDetector->getPaths();
-	if (!paths.empty())
-	{
-		MessageStatus(
-			"Ran C/C++ framework path detection, found " + std::to_string(paths.size()) +
-			" path" + (paths.size() == 1 ? "" : "s"))
-			.dispatch();
-
-		settings->setFrameworkSearchPaths(paths);
-	}
-
-	settings->setHasPrefilledFrameworkSearchPaths(true);
-	return true;
-}
-
-#endif	// BUILD_CXX_LANGUAGE_PACKAGE

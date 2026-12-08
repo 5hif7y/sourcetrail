@@ -400,7 +400,7 @@ jobs:
       - name: Test
         run: ctest --test-dir build/prebuilt-desktop -C Release --output-on-failure
 
-  # The C++ indexer and inline assembly (src/lib_cxx/tests/inline_asm, issue #2):
+  # The C++ indexer and inline assembly (plugins/cxx/lib/tests/inline_asm, issue #2):
   # on an ARM64 host, x86 MS-style __asm blocks need LLVM's X86 target as well as
   # the host's. System libraries and LLVM 22 from apt.llvm.org (all targets).
   cxx-inline-asm:
@@ -440,7 +440,7 @@ jobs:
         run: cmake --build build/cxx --target sourcetrail_cli sourcetrail_indexer Sourcetrail_lib_cxx
 
       - name: Inline assembly fixtures
-        run: python3 src/lib_cxx/tests/inline_asm/run.py "$(find build/cxx -name sourcetrail_cli -type f | head -n1)"
+        run: python3 plugins/cxx/lib/tests/inline_asm/run.py "$(find build/cxx -name sourcetrail_cli -type f | head -n1)"
 
   # The Claude Code skill's helper scripts (compile_commands.json synthesis, issue #3).
   skill-scripts:
