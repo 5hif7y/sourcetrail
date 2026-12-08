@@ -15,6 +15,31 @@ using namespace utility;
 using namespace std;
 using namespace std::string_literals;
 
+namespace
+{
+// Removes "." and ".." components, but keeps what the paths said before this
+// normalization existed: a trailing separator ("include/" stays "include/", where
+// Boost would give "include/.") and Qt resource names (":/icon.png" stays as is).
+boost::filesystem::path normalized(const boost::filesystem::path& path)
+{
+	const std::string text = path.string();
+	if (text.empty() || text.front() == ':')
+	{
+		return path;
+	}
+
+	boost::filesystem::path result = path.lexically_normal();
+	const char last = text.back();
+	if ((last == '/' || last == '\\') && result.filename() == ".")
+	{
+		std::string resultText = result.string();
+		resultText.pop_back();
+		result = resultText;
+	}
+	return result;
+}
+}	 // namespace
+
 FilePath::FilePath()
 	: m_path(std::make_unique<boost::filesystem::path>(""))
 	, m_exists(false)
@@ -38,7 +63,7 @@ FilePath::FilePath(const std::string& filePath)
 	, m_checkedIsDirectory(false)
 	, m_canonicalized(false)
 {
-	*m_path = m_path->lexically_normal();
+	*m_path = normalized(*m_path);
 }
 
 FilePath::FilePath(const FilePath& other)
@@ -69,7 +94,7 @@ FilePath::FilePath(const std::string& filePath, const std::string& base)
 	, m_checkedIsDirectory(false)
 	, m_canonicalized(false)
 {
-	*m_path = m_path->lexically_normal();
+	*m_path = normalized(*m_path);
 }
 
 FilePath::~FilePath() = default;
@@ -292,7 +317,7 @@ FilePath FilePath::getRelativeTo(const FilePath& other) const
 FilePath& FilePath::concatenate(const FilePath& other)
 {
 	m_path->operator/=(other.getPath());
-	*m_path = m_path->lexically_normal();
+	*m_path = normalized(*m_path);
 	m_exists = false;
 	m_checkedExists = false;
 	m_isDirectory = false;
@@ -312,7 +337,7 @@ FilePath FilePath::getConcatenated(const FilePath& other) const
 FilePath& FilePath::concatenate(const char other[])
 {
 	m_path->operator/=(other);
-	*m_path = m_path->lexically_normal();
+	*m_path = normalized(*m_path);
 	m_exists = false;
 	m_checkedExists = false;
 	m_isDirectory = false;
