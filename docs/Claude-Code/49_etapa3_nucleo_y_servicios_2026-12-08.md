@@ -213,3 +213,42 @@ El plan los listaba como pendientes, pero los dos se arreglaron el 03/12 (doc 46
   linkean.
 - `Application::loadSettings()` sigue pública (la usa la ventana de preferencias) y aplica el
   estilo a la vista de la instancia, si hay.
+
+### 3e. Los lenguajes a repos propios, como submódulos (Odin, SCIP y Python)
+
+Decisión del usuario (08/12): la configuración de cada lenguaje se va al repo de su plugin, y
+Sourcetrail incluye esos repos como submódulos. La GUI la sigue compilando desde el submódulo,
+así que puede abrir cualquier proyecto aunque el plugin pesado no esté cargado.
+
+- **Repos** (públicos, como el fork), con la historia rescatada de sus rutas viejas
+  (`git filter-repo`):
+  - [`5hif7y/sourcetrail-plugin-odin`](https://github.com/5hif7y/sourcetrail-plugin-odin):
+    `src/` (configuración, módulo de fábrica, manifiesto), `indexer/` (el indexador nativo,
+    antes `src/odin_indexer`), `cmake/indexer.cmake` y `fallback/` (el indexador Python de
+    respaldo, antes `bin/app/data/python/SourcetrailOdinIndexer`).
+  - [`5hif7y/sourcetrail-plugin-scip`](https://github.com/5hif7y/sourcetrail-plugin-scip):
+    `src/` y `converter/` (`scip2sourcetrail`, antes `src/scip2sourcetrail`).
+  - [`5hif7y/sourcetrail-plugin-python`](https://github.com/5hif7y/sourcetrail-plugin-python):
+    `src/` (con un manifiesto nuevo; antes era parte del Bootstrap) e `indexer/`
+    (SourcetrailPythonIndexer, antes `bin/app/data/python/SourcetrailPythonIndexer`).
+- **Submódulos** en `plugins/<id>`, con URL https en `.gitmodules` (para clonar sin claves; por
+  SSH se usa `insteadOf` en el comando, como vcpkg, doc 48). CMake corta con un mensaje claro si
+  falta alguno. El CI inicializa los tres en cada job.
+- **El core ya no los nombra.** Cada plugin aporta la fábrica de configuración de sus tipos al
+  registro (`replaceSettingsFactory`, que se deshace al descargarse) y el asistente de la GUI la
+  usa en vez de un `switch`. `src/builtin_plugins` linkea las bibliotecas de los plugins y lista
+  sus manifiestos; la CLI, la app y la API se los pasan al Bootstrap
+  (`BootstrapOptions::builtinPlugins`).
+- **El SDK queda en el repo principal**: el core (`Sourcetrail_lib`) y el writer (`src/writer`).
+  Los scripts de los plugins y el `build.rs` encuentran el checkout de Sourcetrail subiendo de
+  carpeta, o con `-Sourcetrail` / `SOURCETRAIL_ROOT` cuando el plugin está suelto. Los tests de
+  cada plugin corren en el CI de Sourcetrail, con el core al que pertenecen.
+- **El deploy no cambia**: los indexadores Python siguen en `app/data/python/...` (el fallback de
+  Odin importa el `sourcetraildb.py` del plugin de Python desde ahí).
+- Verificado: el contenido de cada submódulo es idéntico al de la carpeta que reemplaza (salvo
+  README, licencia y `.gitignore`); gates iguales (tictactoe 381/819/0, odin-sample 32/42/0,
+  tutorial-py 103/177/0, ripgrep por SCIP 7.083/40.618/1); con Odin desactivado odin-sample da
+  0; Odin 11/11 y `scip2sourcetrail` 37/37 desde sus rutas nuevas; unit tests sin cambios.
+- **Pendiente: C/C++ y Java.** Su configuración la usan 26 páginas del asistente de la GUI y los
+  detectores de rutas que llama `ApplicationSettingsPrefiller` en el core; además `lib_cxx` y
+  `lib_java` se cargan como DLL y la CLI embebida linkea `cxx` estático.
