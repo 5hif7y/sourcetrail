@@ -2,11 +2,9 @@
 #define LANGUAGE_REGISTRY_H
 
 #include <string>
-#include <utility>
 #include <vector>
 
 #include "LanguageType.h"
-#include "SourceGroupType.h"
 
 namespace st::language
 {
@@ -34,16 +32,10 @@ public:
 	LanguageType typeForId(const std::string& id) const;
 	const std::vector<LanguageDescriptor>& all() const;
 
-	// Source group types keep their enum for compatibility, but the mapping to
-	// a language lives here instead of in a central switch.
-	void registerSourceGroupType(SourceGroupType type, LanguageType language);
-	LanguageType languageForSourceGroup(SourceGroupType type) const;
-
 private:
 	LanguageRegistry();
 
 	std::vector<LanguageDescriptor> m_languages;
-	std::vector<std::pair<SourceGroupType, LanguageType>> m_sourceGroups;
 };
 
 std::string languageId(LanguageType type);

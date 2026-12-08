@@ -1,27 +1,11 @@
 #include "ProjectSettings.h"
 
-#include "SourceGroupSettingsCustomCommand.h"
 #include "SourceGroupSettingsUnloadable.h"
+#include "SourceGroupTypeRegistry.h"
 #include "logging.h"
 #include "utilityFile.h"
 #include "utilityString.h"
 #include "utilityUuid.h"
-
-#	include "SourceGroupSettingsCEmpty.h"
-#	include "SourceGroupSettingsCppEmpty.h"
-#	include "SourceGroupSettingsCxxCdb.h"
-#	include "SourceGroupSettingsCxxCodeblocks.h"
-
-
-#if BUILD_JAVA_LANGUAGE_PACKAGE
-#	include "SourceGroupSettingsJavaEmpty.h"
-#	include "SourceGroupSettingsJavaGradle.h"
-#	include "SourceGroupSettingsJavaMaven.h"
-#endif	  // BUILD_JAVA_LANGUAGE_PACKAGE
-
-#include "SourceGroupSettingsPythonEmpty.h"
-#include "SourceGroupSettingsOdinEmpty.h"
-#include "SourceGroupSettingsScip.h"
 
 
 const std::string ProjectSettings::PROJECT_FILE_EXTENSION = ".srctrlprj";
@@ -159,51 +143,14 @@ std::vector<std::shared_ptr<SourceGroupSettings>> ProjectSettings::getAllSourceG
 			getValue<std::string>(key + "/type", ""));
 
 		std::shared_ptr<SourceGroupSettings> settings;
-
-		switch (type)
+		st::source_group::SourceGroupTypeDescriptor descriptor;
+		if (st::source_group::SourceGroupTypeRegistry::instance().find(type, descriptor) &&
+			descriptor.createSettings)
 		{
-		case SourceGroupType::C_EMPTY:
-			settings = std::make_shared<SourceGroupSettingsCEmpty>(id, this);
-			break;
-		case SourceGroupType::CXX_EMPTY:
-			settings = std::make_shared<SourceGroupSettingsCppEmpty>(id, this);
-			break;
-		case SourceGroupType::CXX_CDB:
-			settings = std::make_shared<SourceGroupSettingsCxxCdb>(id, this);
-			break;
-		case SourceGroupType::CXX_CODEBLOCKS:
-			settings = std::make_shared<SourceGroupSettingsCxxCodeblocks>(id, this);
-			break;
-
-#if BUILD_JAVA_LANGUAGE_PACKAGE
-		case SourceGroupType::JAVA_EMPTY:
-			settings = std::make_shared<SourceGroupSettingsJavaEmpty>(id, this);
-			break;
-		case SourceGroupType::JAVA_MAVEN:
-			settings = std::make_shared<SourceGroupSettingsJavaMaven>(id, this);
-			break;
-		case SourceGroupType::JAVA_GRADLE:
-			settings = std::make_shared<SourceGroupSettingsJavaGradle>(id, this);
-			break;
-#endif
-
-		case SourceGroupType::PYTHON_EMPTY:
-			settings = std::make_shared<SourceGroupSettingsPythonEmpty>(id, this);
-			break;
-
-		case SourceGroupType::ODIN_EMPTY:
-			settings = std::make_shared<SourceGroupSettingsOdinEmpty>(id, this);
-			break;
-
-		case SourceGroupType::RUST_SCIP:
-		case SourceGroupType::CSHARP_SCIP:
-			settings = std::make_shared<SourceGroupSettingsScip>(type, id, this);
-			break;
-
-		case SourceGroupType::CUSTOM_COMMAND:
-			settings = std::make_shared<SourceGroupSettingsCustomCommand>(id, this);
-			break;
-		default:
+			settings = descriptor.createSettings(id, this);
+		}
+		else
+		{
 			settings = std::make_shared<SourceGroupSettingsUnloadable>(id, this);
 		}
 

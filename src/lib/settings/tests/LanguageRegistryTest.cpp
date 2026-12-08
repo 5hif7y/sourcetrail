@@ -4,6 +4,7 @@
 #include "LanguageRegistry.h"
 #include "LanguageType.h"
 #include "SourceGroupType.h"
+#include "SourceGroupTypeRegistry.h"
 
 namespace
 {
@@ -107,6 +108,44 @@ int main()
 	check(
 		registry.findById("zig-test")->displayName == "Zig (test)",
 		"dynamic language metadata");
+
+	// Source group types: the switches became descriptors in a registry.
+	{
+		using namespace st::source_group;
+		SourceGroupTypeRegistry& types = SourceGroupTypeRegistry::instance();
+		check(types.all().size() == 13, "all built-in source group types are registered");
+
+		SourceGroupTypeDescriptor cdb;
+		check(types.find(SourceGroupType::CXX_CDB, cdb), "C/C++ compilation database descriptor");
+		check(cdb.delegatesToCli, "the proxy may index C/C++ through the CLI");
+		SourceGroupTypeDescriptor python;
+		check(types.find(SourceGroupType::PYTHON_EMPTY, python), "Python descriptor");
+		check(!python.delegatesToCli, "the proxy does not take Python");
+
+		check(
+			sourceGroupTypeToString(SourceGroupType::JAVA_MAVEN) == "Java Source Group from Maven",
+			"Java keeps its name without the Java package");
+		check(
+			stringToSourceGroupType("C/C++ from Compilation Database") == SourceGroupType::CXX_CDB,
+			"legacy C/C++ name parses");
+
+		// A plugin adds a type without an enum case, then removes it.
+		const SourceGroupType zig = types.allocateType();
+		SourceGroupTypeDescriptor zigDescriptor;
+		zigDescriptor.type = zig;
+		zigDescriptor.id = "zig_test";
+		zigDescriptor.name = "Zig Source Group";
+		zigDescriptor.setupName = "Empty Zig Source Group";
+		types.registerType(zigDescriptor);
+		check(stringToSourceGroupType("zig_test") == zig, "dynamic source group type by id");
+		check(
+			stringToSourceGroupType("Empty Zig Source Group") == zig,
+			"dynamic source group type by setup name");
+		check(sourceGroupTypeToString(zig) == "Zig Source Group", "dynamic source group name");
+		types.unregisterType(zig);
+		check(stringToSourceGroupType("zig_test") == SourceGroupType::UNKNOWN, "unregistered type");
+		check(sourceGroupTypeToString(zig) == "unknown", "unregistered type name");
+	}
 
 	if (s_failures != 0)
 	{

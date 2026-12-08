@@ -356,6 +356,10 @@ if(SOURCETRAIL_SHARED_CORE)
 		settings/source_group/SourceGroupStatusType.cpp
 		settings/source_group/SourceGroupStatusType.h
 		settings/source_group/SourceGroupType.cpp
+		settings/source_group/SourceGroupTypeBuiltins.cpp
+		settings/source_group/SourceGroupTypeRegistry.cpp
+		settings/source_group/SourceGroupTypeSettingsFactories.cpp
+		settings/source_group/SourceGroupTypeRegistry.h
 		settings/source_group/SourceGroupType.h
 
 		settings/source_group/component/cxx/SourceGroupSettingsWithCppStandard.cpp
@@ -1040,6 +1044,10 @@ else()
 		settings/source_group/SourceGroupStatusType.cpp
 		settings/source_group/SourceGroupStatusType.h
 		settings/source_group/SourceGroupType.cpp
+		settings/source_group/SourceGroupTypeBuiltins.cpp
+		settings/source_group/SourceGroupTypeRegistry.cpp
+		settings/source_group/SourceGroupTypeSettingsFactories.cpp
+		settings/source_group/SourceGroupTypeRegistry.h
 		settings/source_group/SourceGroupType.h
 
 		settings/source_group/component/cxx/SourceGroupSettingsWithCppStandard.cpp

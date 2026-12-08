@@ -20,7 +20,10 @@ add_executable(language_registry_test
 	LanguageRegistryTest.cpp
 	../LanguageRegistry.cpp
 	../LanguageType.cpp
-	../source_group/SourceGroupType.cpp)
+	../source_group/SourceGroupType.cpp
+	../source_group/SourceGroupTypeBuiltins.cpp
+	../source_group/SourceGroupTypeRegistry.cpp
+	NoSettingsFactories.cpp)
 
 target_include_directories(language_registry_test PRIVATE
 	..

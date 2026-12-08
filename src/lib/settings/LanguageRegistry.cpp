@@ -1,6 +1,7 @@
 #include "LanguageRegistry.h"
 
 #include <algorithm>
+#include <utility>
 
 namespace st::language
 {
@@ -24,24 +25,6 @@ LanguageRegistry::LanguageRegistry()
 	registerLanguage({"rust", LanguageType::RUST, "Rust", {".rs"}});
 	registerLanguage({"csharp", LanguageType::CSHARP, "C#", {".cs"}});
 	registerLanguage({"custom", LanguageType::CUSTOM, "Custom", {}});
-
-	registerSourceGroupType(SourceGroupType::C_EMPTY, LanguageType::C);
-
-	registerSourceGroupType(SourceGroupType::CXX_EMPTY, LanguageType::CXX);
-	registerSourceGroupType(SourceGroupType::CXX_CDB, LanguageType::CXX);
-	registerSourceGroupType(SourceGroupType::CXX_CODEBLOCKS, LanguageType::CXX);
-	registerSourceGroupType(SourceGroupType::CXX_VS, LanguageType::CXX);
-
-	registerSourceGroupType(SourceGroupType::JAVA_EMPTY, LanguageType::JAVA);
-	registerSourceGroupType(SourceGroupType::JAVA_MAVEN, LanguageType::JAVA);
-	registerSourceGroupType(SourceGroupType::JAVA_GRADLE, LanguageType::JAVA);
-
-	registerSourceGroupType(SourceGroupType::PYTHON_EMPTY, LanguageType::PYTHON);
-	registerSourceGroupType(SourceGroupType::ODIN_EMPTY, LanguageType::ODIN);
-	registerSourceGroupType(SourceGroupType::RUST_SCIP, LanguageType::RUST);
-	registerSourceGroupType(SourceGroupType::CSHARP_SCIP, LanguageType::CSHARP);
-
-	registerSourceGroupType(SourceGroupType::CUSTOM_COMMAND, LanguageType::CUSTOM);
 }
 
 void LanguageRegistry::registerLanguage(LanguageDescriptor descriptor)
@@ -94,36 +77,6 @@ LanguageType LanguageRegistry::typeForId(const std::string& id) const
 const std::vector<LanguageDescriptor>& LanguageRegistry::all() const
 {
 	return m_languages;
-}
-
-void LanguageRegistry::registerSourceGroupType(SourceGroupType type, LanguageType language)
-{
-	const auto it = std::find_if(
-		m_sourceGroups.begin(),
-		m_sourceGroups.end(),
-		[type](const std::pair<SourceGroupType, LanguageType>& current) {
-			return current.first == type;
-		});
-
-	if (it != m_sourceGroups.end())
-	{
-		it->second = language;
-	}
-	else
-	{
-		m_sourceGroups.emplace_back(type, language);
-	}
-}
-
-LanguageType LanguageRegistry::languageForSourceGroup(SourceGroupType type) const
-{
-	const auto it = std::find_if(
-		m_sourceGroups.begin(),
-		m_sourceGroups.end(),
-		[type](const std::pair<SourceGroupType, LanguageType>& current) {
-			return current.first == type;
-		});
-	return it != m_sourceGroups.end() ? it->second : LanguageType::UNKNOWN;
 }
 
 std::string languageId(LanguageType type)

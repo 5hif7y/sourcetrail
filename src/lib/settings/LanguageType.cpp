@@ -1,6 +1,7 @@
 #include "LanguageType.h"
 
 #include "LanguageRegistry.h"
+#include "SourceGroupTypeRegistry.h"
 
 std::string languageTypeToString(LanguageType t)
 {
@@ -21,5 +22,8 @@ LanguageType languageTypeFromId(const std::string& id)
 
 LanguageType getLanguageTypeForSourceGroupType(SourceGroupType t)
 {
-	return st::language::LanguageRegistry::instance().languageForSourceGroup(t);
+	st::source_group::SourceGroupTypeDescriptor descriptor;
+	return st::source_group::SourceGroupTypeRegistry::instance().find(t, descriptor)
+		? descriptor.language
+		: LanguageType::UNKNOWN;
 }
