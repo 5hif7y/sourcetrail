@@ -1,6 +1,7 @@
 #include "TaskFinishParsing.h"
 
 #include "Blackboard.h"
+#include "IndexingProgress.h"
 #include "DialogView.h"
 #include "MessageIndexingFinished.h"
 #include "MessageIndexingStatus.h"
@@ -19,6 +20,12 @@ void TaskFinishParsing::terminate()
 	m_dialogView->clearDialogs();
 
 	MessageStatus("An unknown exception was thrown during indexing.", true, false).dispatch();
+
+	IndexingSummary summary;
+	summary.outcome = IndexingSummary::Outcome::Failed;
+	summary.message = "An unknown exception was thrown during indexing.";
+	st::services::reportIndexingFinished(summary);
+
 	MessageIndexingFinished().dispatch();
 }
 
@@ -74,6 +81,15 @@ Task::TaskState TaskFinishParsing::doUpdate(std::shared_ptr<Blackboard> blackboa
 		status += " (" + std::to_string(errorInfo.fatal) + " fatal)";
 	}
 	MessageStatus(status, false, false).dispatch();
+
+	IndexingSummary summary;
+	summary.indexedSourceFileCount = indexedSourceFileCount;
+	summary.sourceFileCount = sourceFileCount;
+	summary.errors = errorInfo;
+	summary.interrupted = interruptedIndexing;
+	summary.seconds = time;
+	summary.message = status;
+	st::services::reportIndexingFinished(summary);
 
 	StorageStats stats = m_storage->getStorageStats();
 	DatabasePolicy policy = m_dialogView->finishedIndexingDialog(

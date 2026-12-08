@@ -416,14 +416,10 @@ private:
 	LogSink m_log;
 };
 
-// Process-wide host shared by the language loaders (PluginManager, Odin and
-// any future built-in manifests). Leaked on purpose: effects and libraries
-// must outlive static destruction of the registries they register into.
-inline PluginHost& globalHost()
-{
-	static PluginHost* host = new PluginHost();
-	return *host;
-}
+// Process-wide host shared by the executable, the core and the plugins. It is
+// defined in the core (PluginHost.cpp): an inline definition would give every
+// module its own host on Windows.
+SOURCETRAIL_PLUGIN_HOST_API PluginHost& globalHost();
 }	 // namespace plugin
 }	 // namespace st
 

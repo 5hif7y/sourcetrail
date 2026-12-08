@@ -7,6 +7,7 @@
 #include "FileSystem.h"
 #include "IndexerCommandCustom.h"
 #include "IndexerCommandProvider.h"
+#include "IndexingProgress.h"
 #include "MessageErrorCountClear.h"
 #include "MessageErrorCountUpdate.h"
 #include "MessageIndexingStatus.h"
@@ -249,7 +250,9 @@ void TaskExecuteCustomCommands::runIndexerCommand(
 
 		m_dialogView->updateCustomIndexingDialog(
 			indexedSourceFileCount + sourceFileCount, indexedSourceFileCount, m_indexerCommandCount, {sourcePath});
-		MessageIndexingStatus(true, indexedSourceFileCount * 100 / m_indexerCommandCount).dispatch();
+		const size_t percent = indexedSourceFileCount * 100 / m_indexerCommandCount;
+		MessageIndexingStatus(true, percent).dispatch();
+		st::services::reportIndexingProgress(percent);
 
 		const std::string command = indexerCommand->getCommand();
 		const std::vector<std::string> arguments = indexerCommand->getArguments();

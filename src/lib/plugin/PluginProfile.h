@@ -13,6 +13,8 @@
 #include <utility>
 #include <vector>
 
+#include "PluginExport.h"
+
 namespace st
 {
 namespace plugin
@@ -26,13 +28,8 @@ struct PluginProfile
 class PluginProfileRegistry
 {
 public:
-	static PluginProfileRegistry& instance()
-	{
-		// Leaked on purpose: plugin manifests may be loaded during static
-		// initialization and unloaded after static destruction.
-		static PluginProfileRegistry* registry = new PluginProfileRegistry();
-		return *registry;
-	}
+	// One per process, defined in the core (PluginHost.cpp).
+	SOURCETRAIL_PLUGIN_HOST_API static PluginProfileRegistry& instance();
 
 	PluginProfileRegistry(const PluginProfileRegistry&) = delete;
 	PluginProfileRegistry& operator=(const PluginProfileRegistry&) = delete;

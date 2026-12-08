@@ -4,6 +4,7 @@
 #include "Blackboard.h"
 #include "DialogView.h"
 #include "FileLogger.h"
+#include "IndexingProgress.h"
 #include "InterprocessIndexer.h"
 #include "MessageIndexingStatus.h"
 #include "ParserClientImpl.h"
@@ -281,4 +282,5 @@ void TaskBuildIndex::updateIndexingDialog(std::shared_ptr<Blackboard> blackboard
 		progress = indexedSourceFileCount * 100 / sourceFileCount;
 	}
 	MessageIndexingStatus(true, progress).dispatch();
+	st::services::reportIndexingProgress(static_cast<size_t>(progress));
 }

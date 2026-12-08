@@ -5,6 +5,7 @@
 #include <cstdlib>
 
 #include "Application.h"
+#include "IndexingProgress.h"
 #include "IndexingSettings.h"
 #include "CombinedIndexerCommandProvider.h"
 #include "DialogView.h"
@@ -418,6 +419,12 @@ void Project::buildIndex(RefreshInfo info, std::shared_ptr<DialogView> dialogVie
 
 		if (!message.empty())
 		{
+			IndexingSummary summary;
+			summary.outcome = m_sourceGroups.empty() ? IndexingSummary::Outcome::NoSourceGroups
+													 : IndexingSummary::Outcome::NothingToRefresh;
+			summary.message = message;
+			st::services::reportIndexingFinished(summary);
+
 			if (m_hasGUI)
 			{
 				dialogView->clearDialogs();
@@ -490,6 +497,7 @@ void Project::buildIndex(RefreshInfo info, std::shared_ptr<DialogView> dialogVie
 
 	dialogView->showUnknownProgressDialog("Preparing Indexing", "Setting up Indexers");
 	MessageIndexingStatus(true, 0).dispatch();
+	st::services::reportIndexingStarted();
 
 	m_storageCache->clear();
 	m_storageCache->setSubject(m_storage);

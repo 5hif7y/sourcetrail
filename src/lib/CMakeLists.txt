@@ -205,6 +205,8 @@ if(SOURCETRAIL_SHARED_CORE)
 		data/indexer/IndexerStateInfo.h
 		data/indexer/MemoryIndexerCommandProvider.cpp
 		data/indexer/MemoryIndexerCommandProvider.h
+		data/indexer/IndexingProgress.cpp
+		data/indexer/IndexingProgress.h
 		data/indexer/TaskBuildIndex.cpp
 		data/indexer/TaskBuildIndex.h
 		data/indexer/TaskExecuteCustomCommands.cpp
@@ -895,6 +897,8 @@ else()
 		data/indexer/IndexerStateInfo.h
 		data/indexer/MemoryIndexerCommandProvider.cpp
 		data/indexer/MemoryIndexerCommandProvider.h
+		data/indexer/IndexingProgress.cpp
+		data/indexer/IndexingProgress.h
 		data/indexer/TaskBuildIndex.cpp
 		data/indexer/TaskBuildIndex.h
 		data/indexer/TaskExecuteCustomCommands.cpp
@@ -1491,6 +1495,7 @@ target_include_directories(Sourcetrail_lib
 		project/CliPlugin.h
 		project/Bootstrap.cpp
 		project/Bootstrap.h
+		plugin/PluginHost.cpp
 		settings/source_group/type/SourceGroupSettingsPythonEmpty.cpp
 		settings/source_group/type/SourceGroupSettingsPythonEmpty.h
 		settings/source_group/type/SourceGroupSettingsOdinEmpty.cpp
