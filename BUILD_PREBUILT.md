@@ -75,7 +75,7 @@ Notes:
 - **Odin.** The native Odin indexer (`src/odin_indexer`) is an Odin program, so building it
   needs the Odin compiler. Every Windows profile fetches the official release that the CI
   uses, and `deps.cmake` sets `SOURCETRAIL_ODIN_COMPILER`. The build then compiles the
-  SourcetrailDB writer DLL (`src/odin_writer`) and the indexer, and puts both into
+  SourcetrailDB writer DLL (`src/writer`) and the indexer, and puts both into
   `app/data/odin` (`cmake/odin_indexer.cmake`). Without it the CLI falls back to the Python
   Odin indexer, which needs Python with the packages of `SourcetrailPythonIndexer/requirements.txt`.
   Outside the prebuilt profiles, pass `-DSOURCETRAIL_ODIN_COMPILER=<path to odin.exe>`. On

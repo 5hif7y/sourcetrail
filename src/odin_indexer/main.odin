@@ -7,7 +7,7 @@ import "core:path/filepath"
 import "core:strings"
 import "core:time"
 
-foreign import writer "sourcetrail_odin_writer.lib"
+foreign import writer "sourcetrail_writer.lib"
 
 @(default_calling_convention="c")
 foreign writer {

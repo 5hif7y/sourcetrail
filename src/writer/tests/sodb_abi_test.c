@@ -6,7 +6,7 @@
  * Usage: sodb_abi_test <scratch.srctrldb>
  */
 
-#include "sourcetrail_odin_writer.h"
+#include "sourcetrail_writer.h"
 
 #include "sqlite3.h"
 

@@ -1,5 +1,5 @@
-#ifndef SOURCETRAIL_ODIN_WRITER_H
-#define SOURCETRAIL_ODIN_WRITER_H
+#ifndef SOURCETRAIL_WRITER_H
+#define SOURCETRAIL_WRITER_H
 
 /*
  * Small C ABI around SourcetrailDBWriter, used by the native Odin indexer and
@@ -181,4 +181,4 @@ SODB_API int sodb_atomic_source_range(sodb_writer writer, int file_id,
 }
 #endif
 
-#endif	  // SOURCETRAIL_ODIN_WRITER_H
+#endif	  // SOURCETRAIL_WRITER_H

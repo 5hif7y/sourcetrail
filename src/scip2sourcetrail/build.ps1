@@ -21,11 +21,11 @@ function Invoke-Native([string]$What, [scriptblock]$Command) {
 }
 
 $repo = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
-$writerBuild = Join-Path $repo "build\odin_writer"
-$writerDll = Join-Path $writerBuild "bin\sourcetrail_odin_writer.dll"
+$writerBuild = Join-Path $repo "build\writer"
+$writerDll = Join-Path $writerBuild "bin\sourcetrail_writer.dll"
 if (-not (Test-Path $writerDll)) {
 	Write-Host "Building the SourcetrailDB writer shim in $writerBuild"
-	Invoke-Native "writer configure" { cmake -S (Join-Path $repo "src\odin_writer") -B $writerBuild }
+	Invoke-Native "writer configure" { cmake -S (Join-Path $repo "src\writer") -B $writerBuild }
 	Invoke-Native "writer build" { cmake --build $writerBuild --config $Configuration --parallel }
 }
 
@@ -51,7 +51,7 @@ foreach ($app in $dirs) {
 	$dir = Join-Path $app "data\scip"
 	New-Item -ItemType Directory -Force -Path $dir | Out-Null
 	Copy-Item $exe (Join-Path $dir "scip2sourcetrail.exe") -Force
-	Copy-Item $writerDll (Join-Path $dir "sourcetrail_odin_writer.dll") -Force
+	Copy-Item $writerDll (Join-Path $dir "sourcetrail_writer.dll") -Force
 	Write-Host "Deployed scip2sourcetrail to $dir"
 }
 Write-Host "Done."

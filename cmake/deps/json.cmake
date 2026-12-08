@@ -1,7 +1,7 @@
 # nlohmann-json / nlohmann_json::nlohmann_json
 #
 # The core does not include nlohmann/json today (the SourcetrailDB writer in
-# src/odin_writer vendors its own copy), but vcpkg.json lists it, so both paths
+# src/writer vendors its own copy), but vcpkg.json lists it, so both paths
 # offer the same target to code that wants it.
 #
 # vcpkg/system: nlohmann_jsonConfig.cmake, if present.

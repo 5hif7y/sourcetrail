@@ -1,8 +1,8 @@
-//! Links the SourcetrailDB writer shim (src/odin_writer, ABI v2).
+//! Links the SourcetrailDB writer shim (src/writer, ABI v2).
 //!
-//! The shim is found in SODB_WRITER_DIR, or else in build/odin_writer at the
-//! root of the repository: the directory that `cmake -S src/odin_writer -B
-//! build/odin_writer` (or src/odin_indexer/build.ps1) creates. On Windows the
+//! The shim is found in SODB_WRITER_DIR, or else in build/writer at the
+//! root of the repository: the directory that `cmake -S src/writer -B
+//! build/writer` (or src/odin_indexer/build.ps1) creates. On Windows the
 //! DLL is copied next to the binaries and tests so they run from the target
 //! directory.
 
@@ -10,18 +10,18 @@ use std::env;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-const LIB: &str = "sourcetrail_odin_writer";
+const LIB: &str = "sourcetrail_writer";
 
 fn main() {
     println!("cargo:rerun-if-env-changed=SODB_WRITER_DIR");
     let manifest = PathBuf::from(env::var("CARGO_MANIFEST_DIR").unwrap());
     let dir = match env::var_os("SODB_WRITER_DIR") {
         Some(d) => PathBuf::from(d),
-        None => manifest.join("../../build/odin_writer"),
+        None => manifest.join("../../build/writer"),
     };
 
     // CMake puts the import library in lib/ and the DLL in bin/ (see
-    // src/odin_writer/CMakeLists.txt); on Unix the shared library lands in the
+    // src/writer/CMakeLists.txt); on Unix the shared library lands in the
     // build directory itself or in a configuration subdirectory.
     let candidates = [
         dir.join("lib"),
@@ -42,8 +42,8 @@ fn main() {
     if !found {
         panic!(
             "{LIB} not found under {}. Build it first: \
-             cmake -S src/odin_writer -B build/odin_writer && \
-             cmake --build build/odin_writer --config Release, \
+             cmake -S src/writer -B build/writer && \
+             cmake --build build/writer --config Release, \
              or set SODB_WRITER_DIR.",
             dir.display()
         );

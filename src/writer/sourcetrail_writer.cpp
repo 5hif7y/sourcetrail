@@ -1,4 +1,4 @@
-#include "sourcetrail_odin_writer.h"
+#include "sourcetrail_writer.h"
 
 #include "DefinitionKind.h"
 #include "NameHierarchy.h"

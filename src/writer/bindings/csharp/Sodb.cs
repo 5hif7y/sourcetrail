@@ -1,9 +1,9 @@
 // P/Invoke binding of the SourcetrailDB writer shim, ABI v2
-// (src/odin_writer/sourcetrail_odin_writer.h).
+// (src/writer/sourcetrail_writer.h).
 //
 // A base for a C# indexer built on Roslyn that writes a Sourcetrail database
-// directly, without SCIP. The shim library (sourcetrail_odin_writer.dll, or
-// libsourcetrail_odin_writer.so/.dylib) must be next to the program or on
+// directly, without SCIP. The shim library (sourcetrail_writer.dll, or
+// libsourcetrail_writer.so/.dylib) must be next to the program or on
 // the library search path.
 
 using System;
@@ -56,7 +56,7 @@ namespace Sourcetrail.Writer
 
     internal static class Native
     {
-        const string Lib = "sourcetrail_odin_writer";
+        const string Lib = "sourcetrail_writer";
 
         [StructLayout(LayoutKind.Sequential)]
         internal struct NameElementC { public IntPtr Prefix, Name, Postfix; }

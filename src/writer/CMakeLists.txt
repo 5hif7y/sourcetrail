@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(sourcetrail_odin_writer C CXX)
+project(sourcetrail_writer C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -54,22 +54,25 @@ if(NOT WIN32)
 	target_link_libraries(sourcetrail_db PUBLIC Threads::Threads ${CMAKE_DL_LIBS})
 endif()
 
-add_library(sourcetrail_odin_writer SHARED
-	sourcetrail_odin_writer.cpp
+add_library(sourcetrail_writer SHARED
+	sourcetrail_writer.cpp
+	sourcetrail_writer.h
 	sourcetrail_odin_writer.h
 )
-target_include_directories(sourcetrail_odin_writer
+target_include_directories(sourcetrail_writer
 	PUBLIC
 		"${CMAKE_CURRENT_SOURCE_DIR}"
 	PRIVATE
 		"${SDB}/core/include"
 		"${GENERATED_INCLUDE_DIR}"
 )
-target_link_libraries(sourcetrail_odin_writer PRIVATE sourcetrail_db)
-target_compile_definitions(sourcetrail_odin_writer PRIVATE SODB_BUILDING)
+target_link_libraries(sourcetrail_writer PRIVATE sourcetrail_db)
+# The old name, for CMake projects that link the writer, for one release.
+add_library(sourcetrail_odin_writer ALIAS sourcetrail_writer)
+target_compile_definitions(sourcetrail_writer PRIVATE SODB_BUILDING)
 
-set_target_properties(sourcetrail_odin_writer PROPERTIES
-	OUTPUT_NAME "sourcetrail_odin_writer"
+set_target_properties(sourcetrail_writer PROPERTIES
+	OUTPUT_NAME "sourcetrail_writer"
 	RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin"
 	RUNTIME_OUTPUT_DIRECTORY_RELEASE "${CMAKE_BINARY_DIR}/bin"
 	ARCHIVE_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/lib"
@@ -84,7 +87,7 @@ if(SODB_WRITER_BUILD_TESTS)
 	add_executable(sodb_abi_test tests/sodb_abi_test.c)
 	# The test reads the database back through the SQLite bundled in
 	# sourcetrail_db, which is C++, so link with the C++ driver.
-	target_link_libraries(sodb_abi_test PRIVATE sourcetrail_odin_writer sourcetrail_db)
+	target_link_libraries(sodb_abi_test PRIVATE sourcetrail_writer sourcetrail_db)
 	set_target_properties(sodb_abi_test PROPERTIES
 		LINKER_LANGUAGE CXX
 		RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin"

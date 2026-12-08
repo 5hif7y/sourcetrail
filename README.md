@@ -23,7 +23,7 @@ This tree turns Sourcetrail into a **modular indexing engine**:
   | C# | `scip-dotnet` + `scip2sourcetrail` |
 
 * **Writer ABI.** External indexers write databases through a small C ABI
-  (`src/odin_writer`, ABI v2), with bindings for Odin, Rust and C#.
+  (`src/writer`, ABI v2), with bindings for Odin, Rust and C#.
 * **Agents.** The `.claude/skills/sourcetrail` skill queries an index for callers,
   callees, references and members, so coding agents can navigate large code bases
   without reading every file.

@@ -15,13 +15,13 @@ if (-not (Test-Path $Indexer)) {
 }
 $Indexer = (Resolve-Path $Indexer).Path
 
-$writerDll = Join-Path $repo "build\odin_writer\bin\sourcetrail_odin_writer.dll"
-$indexerDll = Join-Path (Split-Path $Indexer -Parent) "sourcetrail_odin_writer.dll"
+$writerDll = Join-Path $repo "build\writer\bin\sourcetrail_writer.dll"
+$indexerDll = Join-Path (Split-Path $Indexer -Parent) "sourcetrail_writer.dll"
 if (-not (Test-Path $indexerDll) -and (Test-Path $writerDll)) {
 	Copy-Item $writerDll $indexerDll -Force
 }
 if (-not (Test-Path $indexerDll)) {
-	throw "sourcetrail_odin_writer.dll not found next to the indexer"
+	throw "sourcetrail_writer.dll not found next to the indexer"
 }
 
 if ($Python) {

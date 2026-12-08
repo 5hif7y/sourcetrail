@@ -1,5 +1,5 @@
 //! Safe wrapper over the C ABI of the SourcetrailDB writer shim
-//! (src/odin_writer/sourcetrail_odin_writer.h, ABI v2).
+//! (src/writer/sourcetrail_writer.h, ABI v2).
 
 use std::ffi::{c_char, c_int, c_void, CStr, CString};
 use std::path::Path;
