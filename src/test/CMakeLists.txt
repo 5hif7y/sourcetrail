@@ -60,9 +60,16 @@ target_include_directories(Sourcetrail_test
 
 setTestOutputDirectory(Sourcetrail_test)
 
+# The suites test the GUI and the C/C++ and Java plugins too, which are their
+# own libraries since the plugin split (F1-F5). Of the C/C++ plugin they use
+# CxxParser and CxxTypeName, the two classes it exports (SOURCETRAIL_CXX_EXPORT).
 target_link_libraries(Sourcetrail_test
 	PRIVATE
 		Sourcetrail_lib
+		Sourcetrail_lib_gui
+		Sourcetrail_lib_cxx
+
+		Sourcetrail_lib_java
 		Sourcetrail_res_gui
 		Catch2::Catch2
 )
@@ -74,4 +81,11 @@ if (WIN32)
 	)
 endif ()
 
-catch_discover_tests(Sourcetrail_test)
+# The executable lands in <build>/test, apart from app/: put the DLLs it needs
+# next to it (the core, the plugins, Qt, and the ICU and zlib DLLs of the
+# prebuilt dependencies), or it does not start (0xc0000135).
+deploySourcetrailCore(Sourcetrail_test)
+sourcetrailDeployRuntimeDlls(Sourcetrail_test)
+
+# Discover the tests when ctest runs, not as part of the build.
+catch_discover_tests(Sourcetrail_test DISCOVERY_MODE PRE_TEST)

@@ -39,3 +39,13 @@ src/odin_writer/bindings/csharp/smoke/obj/
 
 # Prebuilt dependencies (scripts/deps/fetch-prebuilt)
 /.deps/
+
+# Files the unit tests write into their data directory
+/bin/test/data/*.sqlite
+/bin/test/data/*.sqlite-shm
+/bin/test/data/*.sqlite-wal
+/bin/test/data/SQLiteTestSuite/*.sqlite
+/bin/test/data/CommandlineTestSuite/settings.xml
+/bin/test/data/ConfigManagerTestSuite/temp.xml
+/bin/test/data/SourceGroupTestSuite/cxx_codeblocks/input/project.cbp
+/bin/test/data/UtilityMavenTestSuite/effective-pom.xml

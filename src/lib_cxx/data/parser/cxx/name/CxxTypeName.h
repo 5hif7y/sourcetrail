@@ -8,14 +8,16 @@
 #include "CxxName.h"
 #include "CxxQualifierFlags.h"
 #include "NameHierarchy.h"
+#include "SourcetrailCxxExport.h"
 
-class CxxTypeName: public CxxName
+// Exported for the unit tests (CxxTypeNameTestSuite).
+class SOURCETRAIL_CXX_EXPORT CxxTypeName: public CxxName
 {
 public:
 	static std::unique_ptr<CxxTypeName> getUnsolved();
 	static std::unique_ptr<CxxTypeName> makeUnsolvedIfNull(std::unique_ptr<CxxTypeName> name);
 
-	struct Modifier
+	struct SOURCETRAIL_CXX_EXPORT Modifier
 	{
 		Modifier(std::string symbol);
 

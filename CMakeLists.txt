@@ -460,8 +460,9 @@ endif()
 # Sourcetrail_test
 ###############################################################################
 
-if (BUILD_UNIT_TESTS_PACKAGE AND NOT BUILD_GUI)
-	message(FATAL_ERROR "BUILD_UNIT_TESTS_PACKAGE requires BUILD_GUI=ON: the test suite uses Qt test suites.")
+if (BUILD_UNIT_TESTS_PACKAGE AND NOT (BUILD_GUI AND BUILD_CXX_LANGUAGE_PACKAGE AND BUILD_JAVA_LANGUAGE_PACKAGE))
+	message(FATAL_ERROR "BUILD_UNIT_TESTS_PACKAGE requires BUILD_GUI, BUILD_CXX_LANGUAGE_PACKAGE and "
+		"BUILD_JAVA_LANGUAGE_PACKAGE (the desktop presets): the suites test the GUI and both plugins.")
 endif()
 
 if (BUILD_PLUGIN_CONTEXT_TESTS)

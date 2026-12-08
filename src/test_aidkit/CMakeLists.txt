@@ -13,6 +13,7 @@ setTestOutputDirectory(AidKit_test)
 target_link_libraries(AidKit_test
 	PRIVATE
 		AidKit_lib
+		AidKit_qt
 		GTest::gtest
 		GTest::gtest_main
 )
@@ -24,4 +25,14 @@ if (WIN32)
 	)
 endif ()
 
-gtest_discover_tests(AidKit_test)
+# The executable lands in <build>/test: put Qt's DLLs and the ICU DLLs they load
+# next to it, or it does not start (0xc0000135).
+if (WIN32)
+	add_custom_command(TARGET AidKit_test POST_BUILD
+		COMMAND ${CMAKE_COMMAND} -E copy_if_different $<TARGET_RUNTIME_DLLS:AidKit_test> $<TARGET_FILE_DIR:AidKit_test>
+		COMMAND_EXPAND_LISTS
+	)
+endif ()
+sourcetrailDeployRuntimeDlls(AidKit_test)
+
+gtest_discover_tests(AidKit_test DISCOVERY_MODE PRE_TEST)

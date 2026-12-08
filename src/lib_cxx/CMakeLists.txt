@@ -179,8 +179,13 @@ target_link_libraries(Sourcetrail_lib_cxx
 		External_lib_clang
 )
 
+# C++20, not the project's C++23: in C++23 std::unique_ptr is constexpr, and MSVC
+# 14.52 then instantiates its destructor where Clang's Diagnostic.h holds a
+# unique_ptr of the still incomplete DiagnosticConsumer (C2027 in the precompiled
+# header). LLVM itself is built as C++17, and this plugin uses nothing of C++23.
 set_target_properties(Sourcetrail_lib_cxx PROPERTIES
 	OUTPUT_NAME "sourcetrail_cxx_plugin"
+	CXX_STANDARD 20
 )
 # <build>/<config>/app with multi-config generators, <build>/app with Ninja or
 # Makefiles: next to the executables, which load it from app/plugins.

@@ -5,6 +5,7 @@
 #include <vector>
 
 #include "Parser.h"
+#include "SourcetrailCxxExport.h"
 
 class CanonicalFilePathCache;
 class CxxDiagnosticConsumer;
@@ -24,7 +25,8 @@ class FixedCompilationDatabase;
 
 struct IndexerStateInfo;
 
-class CxxParser: public Parser
+// Exported for the unit tests (CxxParserTestSuite).
+class SOURCETRAIL_CXX_EXPORT CxxParser: public Parser
 {
 public:
 	static std::vector<std::string> getCommandlineArgumentsEssential(
