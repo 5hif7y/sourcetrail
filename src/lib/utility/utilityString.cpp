@@ -241,12 +241,12 @@ std::string substrBetween(const std::string &str, const std::string &delimiter1,
 
 
 
-bool isPrefix(const string_view prefix, const string_view text)
+bool isPrefix(const std::string_view prefix, const std::string_view text)
 {
 	return text.starts_with(prefix);
 }
 
-bool isPostfix(const string_view postfix, const string_view text)
+bool isPostfix(const std::string_view postfix, const std::string_view text)
 {
 	return text.ends_with(postfix);
 }
