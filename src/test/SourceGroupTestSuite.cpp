@@ -85,6 +85,51 @@ std::string setupJavaEnvironmentFactory()
 {
 	return utility::prepareJavaEnvironment(FilePath("../app/data/java/"));
 }
+
+// The Java source groups ask the Application for a dialog view and run the Java indexer to
+// find the package roots. ctest runs every test case in its own process, so each Java test
+// sets both up itself instead of relying on the test cases that run before it in one process.
+class JavaSourceGroupTestEnvironment
+{
+public:
+	JavaSourceGroupTestEnvironment()
+	{
+		if (!Application::getInstance())
+		{
+			Application::createInstance(nullptr, nullptr);
+			m_ownsApplication = true;
+		}
+		// Creating the Application loads the settings again, without the Java path that
+		// test_main detected.
+		if (ApplicationSettings::getInstance()->getJavaPath().empty())
+		{
+			const std::vector<FilePath> javaPaths =
+				utility::getJavaRuntimePathDetector()->getPaths();
+			if (!javaPaths.empty())
+			{
+				ApplicationSettings::getInstance()->setJavaPath(javaPaths.front());
+			}
+		}
+		m_javaError = setupJavaEnvironmentFactory();
+	}
+
+	~JavaSourceGroupTestEnvironment()
+	{
+		if (m_ownsApplication)
+		{
+			Application::destroyInstance();
+		}
+	}
+
+	const std::string& getJavaError() const
+	{
+		return m_javaError;
+	}
+
+private:
+	bool m_ownsApplication = false;
+	std::string m_javaError;
+};
 #endif	  // BUILD_JAVA_LANGUAGE_PACKAGE
 
 #if BUILD_CXX_LANGUAGE_PACKAGE
@@ -278,6 +323,10 @@ TEST_CASE("can create application instance")
 	// should be refactored to pass dialog view to SourceGroup on creation.
 	Application::createInstance(nullptr, nullptr);
 	REQUIRE(Application::getInstance().use_count() >= 1);
+
+	// Each test case runs in its own process under ctest: leave no instance behind for the
+	// static destructors (it crashed the process at exit, 0xc0000409).
+	Application::destroyInstance();
 }
 
 #if BUILD_CXX_LANGUAGE_PACKAGE
@@ -469,6 +518,9 @@ TEST_CASE("source gropup cxx c correct default standard")
 
 TEST_CASE("sourcegroup java empty generates expected output", JAVA_TAG)
 {
+	const JavaSourceGroupTestEnvironment environment;
+	REQUIRE("" == environment.getJavaError());
+
 	const std::string projectName = "java_empty";
 
 	ProjectSettings projectSettings;
@@ -500,6 +552,9 @@ TEST_CASE("sourcegroup java empty generates expected output", JAVA_TAG)
 
 TEST_CASE("sourcegroup java gradle generates expected output", JAVA_TAG)
 {
+	const JavaSourceGroupTestEnvironment environment;
+	REQUIRE("" == environment.getJavaError());
+
 	const std::string projectName = "java_gradle";
 
 	ProjectSettings projectSettings;
@@ -532,6 +587,9 @@ TEST_CASE("sourcegroup java gradle generates expected output", JAVA_TAG)
 
 TEST_CASE("sourcegroup java maven generates expected output", JAVA_TAG)
 {
+	const JavaSourceGroupTestEnvironment environment;
+	REQUIRE("" == environment.getJavaError());
+
 	std::vector<FilePath> mavenPaths = utility::getMavenExecutablePathDetector()->getPaths();
 
 	REQUIRE(!mavenPaths.empty());
@@ -590,6 +648,7 @@ TEST_CASE("source group custom command generates expected output")
 
 TEST_CASE("can destroy application instance")
 {
+	Application::createInstance(nullptr, nullptr);
 	Application::destroyInstance();
 	REQUIRE(0 == Application::getInstance().use_count());
 }

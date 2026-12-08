@@ -158,7 +158,7 @@ TEST_CASE("message queue registered listener receives messages")
 	REQUIRE(0 == listener2.m_messageCount);
 }
 
-TEST_CASE("message queue dispatching within message handling") // FAIL
+TEST_CASE("message queue dispatching within message handling")
 {
 	MessageQueue::getInstance()->startLoopThread();
 
@@ -167,6 +167,13 @@ TEST_CASE("message queue dispatching within message handling") // FAIL
 
 	Test2Message().dispatch();
 
+	// The queue is already empty while Test2Message is handled, before its handler queues
+	// a TestMessage: wait for that one too, up to two seconds.
+	for (int i = 0; i < 100 && listener.m_messageCount == 0; i++)
+	{
+		waitForThread();
+		std::this_thread::sleep_for(std::chrono::milliseconds(20));
+	}
 	waitForThread();
 
 	MessageQueue::getInstance()->stopLoopThread();
