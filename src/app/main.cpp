@@ -1,6 +1,7 @@
 #include "setupApp.h"
 
 #include "Application.h"
+#include "Bootstrap.h"
 #include "ApplicationSettings.h"
 #include "ApplicationSettingsPrefiller.h"
 #include "CommandLineParser.h"
@@ -17,13 +18,6 @@
 #include "QtViewFactory.h"
 #include "ResourcePaths.h"
 #include "ScopedFunctor.h"
-#include "SourceGroupFactory.h"
-#include "SourceGroupFactoryModuleCustom.h"
-#include "SourceGroupFactoryModuleProxy.h"
-#include "SourceGroupFactoryModulePython.h"
-#include "OdinPlugin.h"
-#include "ScipPlugin.h"
-#include "PluginManager.h"
 #include <boost/dll.hpp>
 #include "utilityQt.h"
 #include "Version.h"
@@ -133,12 +127,10 @@ void addLanguagePackages()
 	// plugin manager registers them (and their language packages) through
 	// reversible effects, so there are no direct addModule/addPackage calls
 	// left in the entry points.
-	PluginManager::getInstance()->loadPlugins(FilePath(boost::dll::program_location().parent_path().string()).concatenate("plugins").str());
-	SourceGroupFactory::getInstance()->addModule(std::make_shared<SourceGroupFactoryModuleCustom>());
-	SourceGroupFactory::getInstance()->addModule(std::make_shared<SourceGroupFactoryModulePython>());
-	st::plugin::ensureOdinPluginLoaded();
-	st::plugin::ensureScipPluginLoaded();
-	SourceGroupFactory::getInstance()->addModule(std::make_shared<SourceGroupFactoryModuleProxy>());
+	st::plugin::BootstrapOptions bootstrapOptions;
+	bootstrapOptions.host = st::plugin::BootstrapHost::Desktop;
+	bootstrapOptions.pluginDirectory = FilePath(boost::dll::program_location().parent_path().string()).concatenate("plugins").str();
+	st::plugin::bootstrap(bootstrapOptions);
 }
 
 int main(int argc, char* argv[])

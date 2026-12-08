@@ -1477,6 +1477,8 @@ target_include_directories(Sourcetrail_lib
 		project/CorePlugin.h
 		project/CliPlugin.cpp
 		project/CliPlugin.h
+		project/Bootstrap.cpp
+		project/Bootstrap.h
 		settings/source_group/type/SourceGroupSettingsPythonEmpty.cpp
 		settings/source_group/type/SourceGroupSettingsPythonEmpty.h
 		settings/source_group/type/SourceGroupSettingsOdinEmpty.cpp

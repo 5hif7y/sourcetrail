@@ -12,13 +12,7 @@
 #include "ProjectSettings.h"
 #include "PersistentStorage.h"
 #include "StorageStats.h"
-#include "SourceGroupFactory.h"
-#include "SourceGroupFactoryModuleCustom.h"
-#include "SourceGroupFactoryModulePython.h"
-#include "OdinPlugin.h"
-#include "ScipPlugin.h"
-#include "SourceGroupFactoryModuleProxy.h"
-#include "PluginManager.h"
+#include "Bootstrap.h"
 
 #include <iostream>
 #include <string>
@@ -74,12 +68,9 @@ void srctrl_init(void)
 
 	ApplicationSettingsPrefiller::prefillPaths(appSettings.get());
 	
-	PluginManager::getInstance()->loadPluginsBesideModule();
-	SourceGroupFactory::getInstance()->addModule(std::make_shared<SourceGroupFactoryModuleCustom>());
-	SourceGroupFactory::getInstance()->addModule(std::make_shared<SourceGroupFactoryModulePython>());
-	st::plugin::ensureOdinPluginLoaded();
-	st::plugin::ensureScipPluginLoaded();
-	SourceGroupFactory::getInstance()->addModule(std::make_shared<SourceGroupFactoryModuleProxy>());
+	st::plugin::BootstrapOptions bootstrapOptions;
+	bootstrapOptions.host = st::plugin::BootstrapHost::Api;
+	st::plugin::bootstrap(bootstrapOptions);
 }
 
 void srctrl_shutdown(void)

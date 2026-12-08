@@ -13,12 +13,7 @@
 #include "Platform.h"
 #include "ResourcePaths.h"
 #include "ScopedFunctor.h"
-#include "SourceGroupFactory.h"
-#include "SourceGroupFactoryModuleCustom.h"
-#include "SourceGroupFactoryModulePython.h"
-#include "OdinPlugin.h"
-#include "ScipPlugin.h"
-#include "PluginManager.h"
+#include "Bootstrap.h"
 #if SOURCETRAIL_CXX_PLUGIN_STATIC
 #	include "CxxPluginStatic.h"
 #endif
@@ -170,17 +165,13 @@ int main(int argc, char* argv[])
 
 	ApplicationSettingsPrefiller::prefillPaths(appSettings.get());
 	
-	PluginManager::getInstance()->loadPlugins(FilePath(boost::dll::program_location().parent_path().string()).concatenate("plugins").str());
-
+	st::plugin::BootstrapOptions bootstrapOptions;
+	bootstrapOptions.host = st::plugin::BootstrapHost::Cli;
+	bootstrapOptions.pluginDirectory = FilePath(boost::dll::program_location().parent_path().string()).concatenate("plugins").str();
 #if SOURCETRAIL_CXX_PLUGIN_STATIC
-	registerCxxPluginStatic();
+	bootstrapOptions.registerStaticPlugins = []() { registerCxxPluginStatic(); };
 #endif
-	
-	// Add default custom source group (others were CXX/Java, can add them later)
-	SourceGroupFactory::getInstance()->addModule(std::make_shared<SourceGroupFactoryModuleCustom>());
-	SourceGroupFactory::getInstance()->addModule(std::make_shared<SourceGroupFactoryModulePython>());
-	st::plugin::ensureOdinPluginLoaded();
-	st::plugin::ensureScipPluginLoaded();
+	st::plugin::bootstrap(bootstrapOptions);
 
 	signal(SIGINT, signalHandler);
 	signal(SIGTERM, signalHandler);
