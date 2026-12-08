@@ -382,6 +382,9 @@ if (UNIX)
 endif()
 
 add_subdirectory(src/lib)
+if (BUILD_GUI)
+	add_subdirectory(src/lib_presentation)
+endif()
 add_subdirectory(src/lib_api)
 
 ###############################################################################

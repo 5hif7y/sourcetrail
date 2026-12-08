@@ -2,6 +2,7 @@
 
 #include "Application.h"
 #include "Bootstrap.h"
+#include "PresentationApplicationView.h"
 #include "ApplicationSettings.h"
 #include "ApplicationSettingsPrefiller.h"
 #include "CommandLineParser.h"
@@ -171,7 +172,7 @@ int main(int argc, char* argv[])
 		[[maybe_unused]]
 		QtCoreApplication qtApp(argc, argv);
 
-		Application::createInstance(nullptr, nullptr);
+		Application::createInstance();
 		shared_ptr<ApplicationSettings> appSettings = ApplicationSettings::getInstance();
 
 		setupLogging(appSettings.get());
@@ -215,7 +216,8 @@ int main(int argc, char* argv[])
 		QtViewFactory viewFactory;
 		QtNetworkFactory networkFactory;
 
-		Application::createInstance(&viewFactory, &networkFactory);
+		Application::createInstance(
+			std::make_shared<PresentationApplicationView>(&viewFactory, &networkFactory));
 		shared_ptr<ApplicationSettings> appSettings = ApplicationSettings::getInstance();
 
 		if (appSettings->getLoggingEnabled())

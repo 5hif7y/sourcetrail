@@ -12,121 +12,23 @@ if(SOURCETRAIL_SHARED_CORE)
 
 		app/Application.cpp
 		app/Application.h
+		app/ApplicationView.cpp
+		app/ApplicationView.h
 		app/LanguagePackage.h
 		app/LanguagePackageManager.cpp
 		app/LanguagePackageManager.h
 
-		component/controller/helper/ActivationListener.cpp
-		component/controller/helper/ActivationListener.h
-		component/controller/helper/BucketLayouter.cpp
-		component/controller/helper/BucketLayouter.h
-		component/controller/helper/DummyEdge.h
-		component/controller/helper/DummyNode.h
-		component/controller/helper/ListLayouter.cpp
-		component/controller/helper/ListLayouter.h
-		component/controller/helper/NetworkProtocolHelper.cpp
-		component/controller/helper/NetworkProtocolHelper.h
-		component/controller/helper/ScreenSearchInterfaces.h
-		component/controller/helper/SnippetMerger.cpp
-		component/controller/helper/SnippetMerger.h
-		component/controller/helper/TrailLayouter.cpp
-		component/controller/helper/TrailLayouter.h
 
-		component/controller/ActivationController.cpp
-		component/controller/ActivationController.h
-		component/controller/BookmarkController.cpp
-		component/controller/BookmarkController.h
-		component/controller/CodeController.cpp
-		component/controller/CodeController.h
-		component/controller/Controller.cpp
-		component/controller/Controller.h
-		component/controller/CustomTrailController.cpp
-		component/controller/CustomTrailController.h
-		component/controller/ErrorController.cpp
-		component/controller/ErrorController.h
-		component/controller/GraphController.cpp
-		component/controller/GraphController.h
-		component/controller/IDECommunicationController.cpp
-		component/controller/IDECommunicationController.h
-		component/controller/RefreshController.cpp
-		component/controller/RefreshController.h
-		component/controller/ScreenSearchController.cpp
-		component/controller/ScreenSearchController.h
-		component/controller/SearchController.cpp
-		component/controller/SearchController.h
-		component/controller/StatusBarController.cpp
-		component/controller/StatusBarController.h
-		component/controller/StatusController.cpp
-		component/controller/StatusController.h
-		component/controller/TabsController.cpp
-		component/controller/TabsController.h
-		component/controller/TooltipController.cpp
-		component/controller/TooltipController.h
-		component/controller/UndoRedoController.cpp
-		component/controller/UndoRedoController.h
 
-		component/view/helper/CodeScrollParams.h
-		component/view/helper/CodeSnippetParams.cpp
-		component/view/helper/CodeSnippetParams.h
+		utility/messaging/type/code/CodeScrollParams.h
+		utility/messaging/type/code/CodeSnippetParams.cpp
+		utility/messaging/type/code/CodeSnippetParams.h
 
-		component/view/BookmarkButtonsView.cpp
-		component/view/BookmarkButtonsView.h
-		component/view/BookmarkView.cpp
-		component/view/BookmarkView.h
-		component/view/CodeView.cpp
-		component/view/CodeView.h
-		component/view/CompositeView.cpp
-		component/view/CompositeView.h
-		component/view/CustomTrailView.h
-		component/view/DialogView.cpp
-		component/view/DialogView.h
-		component/view/ErrorView.cpp
-		component/view/ErrorView.h
-		component/view/GraphView.cpp
-		component/view/GraphView.h
-		component/view/GraphViewStyle.cpp
-		component/view/GraphViewStyle.h
-		component/view/GraphViewStyleImpl.h
-		component/view/MainView.cpp
-		component/view/MainView.h
-		component/view/RefreshView.cpp
-		component/view/RefreshView.h
-		component/view/ScreenSearchView.cpp
-		component/view/ScreenSearchView.h
-		component/view/SearchView.cpp
-		component/view/SearchView.h
-		component/view/StatusBarView.cpp
-		component/view/StatusBarView.h
-		component/view/StatusView.cpp
-		component/view/StatusView.h
-		component/view/TabbedView.cpp
-		component/view/TabbedView.h
-		component/view/TabsView.cpp
-		component/view/TabsView.h
-		component/view/TooltipView.cpp
-		component/view/TooltipView.h
-		component/view/UndoRedoView.cpp
-		component/view/UndoRedoView.h
-		component/view/View.cpp
-		component/view/View.h
-		component/view/ViewFactory.h
-		component/view/ViewLayout.cpp
-		component/view/ViewLayout.h
-		component/view/ViewWidgetWrapper.cpp
-		component/view/ViewWidgetWrapper.h
+		app/DialogView.cpp
+		app/DialogView.h
 
-		component/Component.cpp
-		component/Component.h
-		component/ComponentFactory.cpp
-		component/ComponentFactory.h
-		component/ComponentManager.cpp
-		component/ComponentManager.h
-		component/NetworkFactory.cpp
-		component/NetworkFactory.h
-		component/Tab.cpp
-		component/Tab.h
-		component/TabIds.cpp
-		component/TabIds.h
+		utility/messaging/TabIds.cpp
+		utility/messaging/TabIds.h
 
 		data/bookmark/Bookmark.cpp
 		data/bookmark/Bookmark.h
@@ -411,8 +313,6 @@ if(SOURCETRAIL_SHARED_CORE)
 		settings/ApplicationSettings.h
 		settings/ApplicationSettingsPrefiller.cpp
 		settings/ApplicationSettingsPrefiller.h
-		settings/ColorScheme.cpp
-		settings/ColorScheme.h
 		settings/LanguageType.cpp
 		settings/LanguageType.h
 		settings/LanguageRegistry.cpp
@@ -704,121 +604,23 @@ else()
 
 		app/Application.cpp
 		app/Application.h
+		app/ApplicationView.cpp
+		app/ApplicationView.h
 		app/LanguagePackage.h
 		app/LanguagePackageManager.cpp
 		app/LanguagePackageManager.h
 
-		component/controller/helper/ActivationListener.cpp
-		component/controller/helper/ActivationListener.h
-		component/controller/helper/BucketLayouter.cpp
-		component/controller/helper/BucketLayouter.h
-		component/controller/helper/DummyEdge.h
-		component/controller/helper/DummyNode.h
-		component/controller/helper/ListLayouter.cpp
-		component/controller/helper/ListLayouter.h
-		component/controller/helper/NetworkProtocolHelper.cpp
-		component/controller/helper/NetworkProtocolHelper.h
-		component/controller/helper/ScreenSearchInterfaces.h
-		component/controller/helper/SnippetMerger.cpp
-		component/controller/helper/SnippetMerger.h
-		component/controller/helper/TrailLayouter.cpp
-		component/controller/helper/TrailLayouter.h
 
-		component/controller/ActivationController.cpp
-		component/controller/ActivationController.h
-		component/controller/BookmarkController.cpp
-		component/controller/BookmarkController.h
-		component/controller/CodeController.cpp
-		component/controller/CodeController.h
-		component/controller/Controller.cpp
-		component/controller/Controller.h
-		component/controller/CustomTrailController.cpp
-		component/controller/CustomTrailController.h
-		component/controller/ErrorController.cpp
-		component/controller/ErrorController.h
-		component/controller/GraphController.cpp
-		component/controller/GraphController.h
-		component/controller/IDECommunicationController.cpp
-		component/controller/IDECommunicationController.h
-		component/controller/RefreshController.cpp
-		component/controller/RefreshController.h
-		component/controller/ScreenSearchController.cpp
-		component/controller/ScreenSearchController.h
-		component/controller/SearchController.cpp
-		component/controller/SearchController.h
-		component/controller/StatusBarController.cpp
-		component/controller/StatusBarController.h
-		component/controller/StatusController.cpp
-		component/controller/StatusController.h
-		component/controller/TabsController.cpp
-		component/controller/TabsController.h
-		component/controller/TooltipController.cpp
-		component/controller/TooltipController.h
-		component/controller/UndoRedoController.cpp
-		component/controller/UndoRedoController.h
 
-		component/view/helper/CodeScrollParams.h
-		component/view/helper/CodeSnippetParams.cpp
-		component/view/helper/CodeSnippetParams.h
+		utility/messaging/type/code/CodeScrollParams.h
+		utility/messaging/type/code/CodeSnippetParams.cpp
+		utility/messaging/type/code/CodeSnippetParams.h
 
-		component/view/BookmarkButtonsView.cpp
-		component/view/BookmarkButtonsView.h
-		component/view/BookmarkView.cpp
-		component/view/BookmarkView.h
-		component/view/CodeView.cpp
-		component/view/CodeView.h
-		component/view/CompositeView.cpp
-		component/view/CompositeView.h
-		component/view/CustomTrailView.h
-		component/view/DialogView.cpp
-		component/view/DialogView.h
-		component/view/ErrorView.cpp
-		component/view/ErrorView.h
-		component/view/GraphView.cpp
-		component/view/GraphView.h
-		component/view/GraphViewStyle.cpp
-		component/view/GraphViewStyle.h
-		component/view/GraphViewStyleImpl.h
-		component/view/MainView.cpp
-		component/view/MainView.h
-		component/view/RefreshView.cpp
-		component/view/RefreshView.h
-		component/view/ScreenSearchView.cpp
-		component/view/ScreenSearchView.h
-		component/view/SearchView.cpp
-		component/view/SearchView.h
-		component/view/StatusBarView.cpp
-		component/view/StatusBarView.h
-		component/view/StatusView.cpp
-		component/view/StatusView.h
-		component/view/TabbedView.cpp
-		component/view/TabbedView.h
-		component/view/TabsView.cpp
-		component/view/TabsView.h
-		component/view/TooltipView.cpp
-		component/view/TooltipView.h
-		component/view/UndoRedoView.cpp
-		component/view/UndoRedoView.h
-		component/view/View.cpp
-		component/view/View.h
-		component/view/ViewFactory.h
-		component/view/ViewLayout.cpp
-		component/view/ViewLayout.h
-		component/view/ViewWidgetWrapper.cpp
-		component/view/ViewWidgetWrapper.h
+		app/DialogView.cpp
+		app/DialogView.h
 
-		component/Component.cpp
-		component/Component.h
-		component/ComponentFactory.cpp
-		component/ComponentFactory.h
-		component/ComponentManager.cpp
-		component/ComponentManager.h
-		component/NetworkFactory.cpp
-		component/NetworkFactory.h
-		component/Tab.cpp
-		component/Tab.h
-		component/TabIds.cpp
-		component/TabIds.h
+		utility/messaging/TabIds.cpp
+		utility/messaging/TabIds.h
 
 		data/bookmark/Bookmark.cpp
 		data/bookmark/Bookmark.h
@@ -1103,8 +905,6 @@ else()
 		settings/ApplicationSettings.h
 		settings/ApplicationSettingsPrefiller.cpp
 		settings/ApplicationSettingsPrefiller.h
-		settings/ColorScheme.cpp
-		settings/ColorScheme.h
 		settings/LanguageType.cpp
 		settings/LanguageType.h
 		settings/LanguageRegistry.cpp
@@ -1422,11 +1222,6 @@ target_include_directories(Sourcetrail_lib
 	PUBLIC
 		app/paths
 		app
-		component/controller/helper
-		component/controller
-		component/view/helper
-		component/view
-		component
 		data/bookmark
 		data/fulltextsearch
 		data/graph/token_component

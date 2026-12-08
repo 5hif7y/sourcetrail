@@ -152,7 +152,7 @@ int main(int argc, char* argv[])
 	// No GUI environment setup needed for CLI
 
 	// Initialize headless core
-	Application::createInstance(nullptr, nullptr);
+	Application::createInstance();
 	
 	std::shared_ptr<ApplicationSettings> appSettings = ApplicationSettings::getInstance();
 	setupLogging(appSettings.get());

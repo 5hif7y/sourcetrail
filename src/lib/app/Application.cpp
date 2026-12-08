@@ -3,24 +3,19 @@
 #include "CppSQLite3.h"
 
 #include "ApplicationSettings.h"
-#include "ColorScheme.h"
+#include "ApplicationView.h"
 #include "CorePlugin.h"
 #include "DialogView.h"
-#include "GraphViewStyle.h"
-#include "IDECommunicationController.h"
-#include "MainView.h"
 #include "MessageQueue.h"
 #include "MessageQuitApplication.h"
 #include "MessageStatus.h"
 #include "MessageTextEncodingChanged.h"
-#include "NetworkFactory.h"
 #include "ProjectSettings.h"
 #include "SharedMemoryGarbageCollector.h"
 #include "StorageCache.h"
 #include "TabIds.h"
 #include "TaskManager.h"
 #include "UserPaths.h"
-#include "ViewFactory.h"
 #include "logging.h"
 #include "tracing.h"
 #include "utilityUuid.h"
@@ -29,16 +24,14 @@ std::shared_ptr<Application> Application::s_instance;
 std::string Application::s_uuid;
 bool Application::s_previousSendMessagesAsTasks = false;
 
-void Application::createInstance(ViewFactory* viewFactory, NetworkFactory* networkFactory)
+void Application::createInstance(std::shared_ptr<ApplicationView> view)
 {
-	bool hasGui = (viewFactory != nullptr);
-
-	if (hasGui)
+	if (view)
 	{
-		GraphViewStyle::setImpl(viewFactory->createGraphStyleImpl());
+		view->initialize();
 	}
 
-	loadSettings();
+	loadSettings(view.get());
 
 	SharedMemoryGarbageCollector* collector = SharedMemoryGarbageCollector::createInstance();
 	if (collector != nullptr)
@@ -50,20 +43,13 @@ void Application::createInstance(ViewFactory* viewFactory, NetworkFactory* netwo
 	TaskManager::createScheduler(TabIds::background());
 	MessageQueue::getInstance();
 
-	s_instance = std::shared_ptr<Application>(new Application(hasGui));
+	s_instance = std::shared_ptr<Application>(new Application(view));
 
 	s_instance->m_storageCache = std::make_shared<StorageCache>();
 
-	if (hasGui)
+	if (view)
 	{
-		s_instance->m_mainView = viewFactory->createMainView(s_instance->m_storageCache.get());
-		s_instance->m_mainView->setup();
-	}
-
-	if (networkFactory != nullptr)
-	{
-		s_instance->m_ideCommunicationController = networkFactory->createIDECommunicationController(s_instance->m_storageCache.get());
-		s_instance->m_ideCommunicationController->startListening();
+		view->setup(s_instance->m_storageCache.get());
 	}
 
 	s_instance->startMessagingAndScheduling();
@@ -111,28 +97,41 @@ std::string Application::getUUID()
 
 void Application::loadSettings()
 {
+	loadSettings(s_instance ? s_instance->m_view.get() : nullptr);
+}
+
+void Application::loadSettings(ApplicationView* view)
+{
 	MessageStatus("Load settings: " + UserPaths::getAppSettingsFilePath().str()).dispatch();
 
 	std::shared_ptr<ApplicationSettings> settings = ApplicationSettings::getInstance();
 	settings->load(UserPaths::getAppSettingsFilePath());
 	MessageTextEncodingChanged(settings->getTextEncoding()).dispatch();
 
-	loadStyle(settings->getColorSchemePath());
+	if (view)
+	{
+		view->loadStyle(settings->getColorSchemePath());
+	}
 }
 
 void Application::loadStyle(const FilePath& colorSchemePath)
 {
-	ColorScheme::getInstance()->load(colorSchemePath);
-	GraphViewStyle::loadStyleSettings();
+	if (m_view)
+	{
+		m_view->loadStyle(colorSchemePath);
+	}
 }
 
-Application::Application(bool withGUI): m_hasGUI(withGUI) {}
+Application::Application(std::shared_ptr<ApplicationView> view)
+	: m_hasGUI(view != nullptr), m_view(std::move(view))
+{
+}
 
 Application::~Application()
 {
-	if (m_hasGUI)
+	if (m_view)
 	{
-		m_mainView->saveLayout();
+		m_view->saveLayout();
 	}
 
 	SharedMemoryGarbageCollector* collector = SharedMemoryGarbageCollector::getInstance();
@@ -183,9 +182,9 @@ int Application::handleDialog(const std::string& message, const std::vector<std:
 
 std::shared_ptr<DialogView> Application::getDialogView(DialogView::UseCase useCase)
 {
-	if (m_mainView)
+	if (m_view)
 	{
-		return m_mainView->getDialogView(useCase);
+		return m_view->getDialogView(useCase);
 	}
 
 	return std::make_shared<DialogView>(useCase, nullptr);
@@ -193,19 +192,25 @@ std::shared_ptr<DialogView> Application::getDialogView(DialogView::UseCase useCa
 
 void Application::updateHistoryMenu(std::shared_ptr<MessageBase> message)
 {
-	m_mainView->updateHistoryMenu(message);
+	if (m_view)
+	{
+		m_view->updateHistoryMenu(message);
+	}
 }
 
 void Application::updateBookmarks(const std::vector<std::shared_ptr<Bookmark>>& bookmarks)
 {
-	m_mainView->updateBookmarksMenu(bookmarks);
+	if (m_view)
+	{
+		m_view->updateBookmarksMenu(bookmarks);
+	}
 }
 
 void Application::handleMessage(MessageActivateWindow*  /*message*/)
 {
 	if (m_hasGUI)
 	{
-		m_mainView->activateWindow();
+		m_view->activateWindow();
 	}
 }
 
@@ -219,7 +224,10 @@ void Application::handleMessage(MessageCloseProject*  /*message*/)
 
 	m_project.reset();
 	updateTitle();
-	m_mainView->clear();
+	if (m_view)
+	{
+		m_view->clear();
+	}
 }
 
 void Application::handleMessage(MessageIndexingFinished*  /*message*/)
@@ -270,7 +278,7 @@ void Application::handleMessage(MessageLoadProject* message)
 
 		if (m_hasGUI)
 		{
-			m_mainView->clear();
+			m_view->clear();
 		}
 
 		try
@@ -351,9 +359,9 @@ void Application::handleMessage(MessageRefreshUI* message)
 			loadStyle(ApplicationSettings::getInstance()->getColorSchemePath());
 		}
 
-		m_mainView->refreshViews();
+		m_view->refreshViews();
 
-		m_mainView->refreshUIState(message->isAfterIndexing);
+		m_view->refreshUIState(message->isAfterIndexing);
 	}
 }
 
@@ -377,12 +385,12 @@ void Application::loadWindow(bool showStartWindow)
 	{
 		updateTitle();
 
-		m_mainView->loadWindow(showStartWindow);
+		m_view->loadWindow(showStartWindow);
 		m_loadedWindow = true;
 	}
 	else if (!showStartWindow)
 	{
-		m_mainView->hideStartScreen();
+		m_view->hideStartScreen();
 	}
 }
 
@@ -424,7 +432,7 @@ void Application::updateRecentProjects(const FilePath& projectSettingsFilePath)
 		appSettings->setRecentProjects(recentProjects);
 		appSettings->save(UserPaths::getAppSettingsFilePath());
 
-		m_mainView->updateRecentProjectMenu();
+		m_view->updateRecentProjectMenu();
 	}
 }
 
@@ -472,7 +480,7 @@ void Application::updateTitle()
 			}
 		}
 
-		m_mainView->setTitle(title);
+		m_view->setTitle(title);
 	}
 }
 

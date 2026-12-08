@@ -61,7 +61,7 @@ void srctrl_init(void)
 		FileSystem::createDirectories(UserPaths::getUserDataDirectoryPath());
 	}
 
-	Application::createInstance(nullptr, nullptr);
+	Application::createInstance();
 	
 	std::shared_ptr<ApplicationSettings> appSettings = ApplicationSettings::getInstance();
 	setup_logging();

@@ -174,5 +174,6 @@ target_include_directories(Sourcetrail_res_gui
 target_link_libraries(Sourcetrail_res_gui
 	PUBLIC
 		Sourcetrail_lib
+		Sourcetrail_presentation
 		External_lib_qt
 )

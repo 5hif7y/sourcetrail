@@ -96,7 +96,7 @@ public:
 	{
 		if (!Application::getInstance())
 		{
-			Application::createInstance(nullptr, nullptr);
+			Application::createInstance();
 			m_ownsApplication = true;
 		}
 		// Creating the Application loads the settings again, without the Java path that
@@ -321,7 +321,7 @@ TEST_CASE("can create application instance")
 {
 	// required to query in SourceGroup for dialog view... this is not a very elegant solution.
 	// should be refactored to pass dialog view to SourceGroup on creation.
-	Application::createInstance(nullptr, nullptr);
+	Application::createInstance();
 	REQUIRE(Application::getInstance().use_count() >= 1);
 
 	// Each test case runs in its own process under ctest: leave no instance behind for the
@@ -648,7 +648,7 @@ TEST_CASE("source group custom command generates expected output")
 
 TEST_CASE("can destroy application instance")
 {
-	Application::createInstance(nullptr, nullptr);
+	Application::createInstance();
 	Application::destroyInstance();
 	REQUIRE(0 == Application::getInstance().use_count());
 }

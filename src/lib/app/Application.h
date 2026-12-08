@@ -14,13 +14,9 @@
 #include "MessageSwitchColorScheme.h"
 #include "Project.h"
 
+class ApplicationView;
 class Bookmark;
-class IDECommunicationController;
-class MainView;
-class NetworkFactory;
 class StorageCache;
-class UpdateChecker;
-class ViewFactory;
 
 class Application
 	: public MessageListener<MessageActivateWindow>
@@ -32,14 +28,17 @@ class Application
 	, public MessageListener<MessageSwitchColorScheme>
 {
 public:
-	static void createInstance(ViewFactory* viewFactory, NetworkFactory* networkFactory);
+	// view: the graphical front end, or null for a headless program.
+	static void createInstance(std::shared_ptr<ApplicationView> view = nullptr);
 	static std::shared_ptr<Application> getInstance();
 	static void destroyInstance();
 
 	static std::string getUUID();
 
+	// Reloads the application settings and applies the color scheme to the
+	// views, if there are any.
 	static void loadSettings();
-	static void loadStyle(const FilePath& colorSchemePath);
+
 
 	~Application() override;
 
@@ -61,7 +60,10 @@ private:
 	static std::string s_uuid;
 	static bool s_previousSendMessagesAsTasks;
 
-	Application(bool withGUI = true);
+	explicit Application(std::shared_ptr<ApplicationView> view);
+
+	static void loadSettings(ApplicationView* view);
+	void loadStyle(const FilePath& colorSchemePath);
 
 	void handleMessage(MessageActivateWindow* message) override;
 	void handleMessage(MessageCloseProject* message) override;
@@ -90,9 +92,7 @@ private:
 	std::shared_ptr<Project> m_project;
 	std::shared_ptr<StorageCache> m_storageCache;
 
-	std::shared_ptr<MainView> m_mainView;
-
-	std::shared_ptr<IDECommunicationController> m_ideCommunicationController;
+	std::shared_ptr<ApplicationView> m_view;
 };
 
 #endif	  // APPLICATION_H
