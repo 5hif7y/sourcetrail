@@ -35,7 +35,10 @@ std::vector<std::shared_ptr<IndexerCommand>> SourceGroupProxy::getIndexerCommand
 #if defined(_WIN32)
 		cliPath = FilePath(cliPath.str() + ".exe");
 #endif
-		std::string customCommand = "\"" + cliPath.str() + "\" \"" + m_settings->getProjectSettings()->getProjectFilePath().str() + "\"";
+		// The errors of the run are in the database; a non-zero exit would add a fatal
+		// "command failed" error on top (TaskExecuteCustomCommands).
+		std::string customCommand = "\"" + cliPath.str() + "\" index --exit-zero-on-errors \"" +
+			m_settings->getProjectSettings()->getProjectFilePath().str() + "\"";
 
 		indexerCommands.push_back(std::make_shared<IndexerCommandCustom>(
 			customCommand,

@@ -114,13 +114,26 @@ PluginManifest makeCliPluginManifest()
 					return true;
 				});
 
+			// A caller that reads the indexer errors from the database itself (the GUI's
+			// proxy) wants exit code 0 for an index built with errors, not 3.
+			CliOptionPtr exitZero = makeOption(
+				"--exit-zero-on-errors",
+				"Exit with 0, not 3, when the indexers report errors",
+				[](const std::string& argument) { return isExact(argument, "--exit-zero-on-errors"); },
+				[](const std::string&, CliParseResult& result, std::string&) {
+					result.environment["SOURCETRAIL_CLI_EXIT_ZERO_ON_ERRORS"] = "1";
+					return true;
+				});
+
 			registry->addOption(help);
 			registry->addOption(refresh);
 			registry->addOption(threads);
 			registry->addOption(javaHeap);
 			registry->addOption(pythonShallow);
+			registry->addOption(exitZero);
 
-			return [registry, help, refresh, threads, javaHeap, pythonShallow]() {
+			return [registry, help, refresh, threads, javaHeap, pythonShallow, exitZero]() {
+				registry->removeOption(exitZero);
 				registry->removeOption(pythonShallow);
 				registry->removeOption(javaHeap);
 				registry->removeOption(threads);

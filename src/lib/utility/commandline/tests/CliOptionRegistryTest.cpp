@@ -91,7 +91,7 @@ int main()
 	manifest.unloadable = true;
 	st::plugin::PluginHost host;
 	check(host.load(manifest), "load CLI plugin: " + host.lastError());
-	check(cliOptionRegistry().options().size() == 5, "CLI plugin registers five options");
+	check(cliOptionRegistry().options().size() == 6, "CLI plugin registers six options");
 	check(host.unload("cli-options"), "unload CLI plugin: " + host.lastError());
 	check(cliOptionRegistry().options().empty(), "CLI plugin unload removes its options");
 

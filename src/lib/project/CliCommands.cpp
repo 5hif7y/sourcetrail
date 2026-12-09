@@ -249,7 +249,7 @@ int runIndex(CommandContext& context)
 		std::cerr << "Indexing failed: " << summary->message << std::endl;
 		return commandline::EXIT_FAILURE_OR_EMPTY;
 	}
-	if (summary->errors.total > 0)
+	if (summary->errors.total > 0 && std::getenv("SOURCETRAIL_CLI_EXIT_ZERO_ON_ERRORS") == nullptr)
 	{
 		std::cerr << "Indexed with " << summary->errors.total << " errors ("
 				  << summary->errors.fatal << " fatal)." << std::endl;

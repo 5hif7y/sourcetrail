@@ -38,7 +38,8 @@ filas que un programa lee, y códigos de salida reales.
 - **Fin de línea LF también en Windows**: `main` pone `stdout` en modo binario. En modo texto el
   CLI escribía `
 `, y un script que compara filas (`test "$(srctrl ...)" = ...`) fallaba por
-  el ``, cosa que la prueba del CI detectó.
+  el `
+`, cosa que la prueba del CI detectó.
 - **Códigos de salida** (`commandline::ExitCode`), iguales en todos los comandos: 0 ok, 1 falló o
   no hubo filas, 2 uso, 3 indexado con errores del indexador.
 - **`index`**: el flujo de antes, con un `IndexingProgress` provisto que guarda el resumen. Sin
@@ -46,10 +47,21 @@ filas que un programa lee, y códigos de salida reales.
   errores del indexador: 3. Un proyecto inexistente sale con 1 antes de arrancar el core. La forma
   vieja (`sourcetrail_cli [opciones] <proyecto>`) sigue siendo `index`.
 
+- **El Proxy de la GUI** (`SourceGroupProxy`, C/C++ y Java a través del CLI cuando la GUI no
+  tiene esos plugins) corre `sourcetrail_cli index --exit-zero-on-errors <proyecto>`. Lo corre
+  como comando externo, y `TaskExecuteCustomCommands` toma un código distinto de 0 como un error
+  fatal "the indexer command failed": con el 3, un proyecto con errores comunes de C++ sumaba ese
+  error falso. Los errores ya están en la base. Una falla real (1) sí cuenta como error, cosa que
+  antes no pasaba porque el CLI salía siempre con 0.
+- **Quien esperaba 0 siempre**: el CI de `cxx-inline-asm` (`plugins/cxx/lib/tests/inline_asm/run.py`)
+  indexa fixtures con un error esperado; ahora espera 3 en esos y 0 en los demás (commit en
+  `sourcetrail-plugin-cxx`). `dtor_cfg/run.ps1` sólo muestra el código.
+
 ## 3. Comandos
 
 ```
-sourcetrail_cli index [--refresh=all|updated] [--threads=N] [--java-heap=MB] [--python-shallow] <proyecto>
+sourcetrail_cli index [--refresh=all|updated] [--threads=N] [--java-heap=MB] [--python-shallow]
+                [--exit-zero-on-errors] <proyecto>
 sourcetrail_cli query <base> stats|find|show|callers|callees|refs|members|outline|sql [nombre]
                 [--limit N] [--depth N] [--in <ruta>] [--json]
 sourcetrail_cli project new <proyecto> --lang python|odin|rust|csharp --source <dir>... [--ext .x...] [--name N]
