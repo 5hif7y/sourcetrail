@@ -349,8 +349,7 @@ jobs:
           expect() { local want=$1; shift; local got=0; "$@" > /dev/null 2>&1 || got=$?; echo "exit $got: $*"; test "$got" = "$want"; }
           test "$("$cli" query "$db" callers greet --json)" = "$("$skill/srctrl" "$db" callers greet --json)"
           "$cli" query "$db" callers greet --json | python -c "import json, sys; rows = [json.loads(l) for l in sys.stdin]; assert [r['symbol'] for r in rows] == ['main.main'], rows; assert rows[0]['line'] == 10, rows"
-          test "$("$skill/srctrl" "$db" members mathx)" = "$(printf 'function | mathx.add
-function | mathx.mul')"
+          test "$("$skill/srctrl" "$db" members mathx)" = "$(printf 'function | mathx.add\nfunction | mathx.mul')"
           "$cli" query "$db" stats | grep -qx 'nodes | 32'
           expect 1 "$cli" query "$db" callers no_such_symbol
           expect 1 "$cli" query build/missing.srctrldb stats
