@@ -127,8 +127,4 @@ guardó el indexador (absolutas), no relativas a una raíz.
 
 ## 6. Pendiente
 
-- Las opciones `--java-heap` y `--python-shallow` siguen en `cli-options` (el plan las movía a
-  sus plugins en la etapa 3 y quedaron).
-- `query` sobre la base de Unreal (`D:\RE-estudiar\ue-index`) y ripgrep, para medir el tiempo de
-  armar `sym` en C++ contra el SQL de `srctrl`.
-- Conectar el code-indexer de Mirai como plugin de Sourcetrail (verbos ya alineados).
+Juntado con el resto en el doc 51 (`51_pendientes_2026-12-09.md`).
