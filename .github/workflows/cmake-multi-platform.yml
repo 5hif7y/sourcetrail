@@ -29,7 +29,7 @@ jobs:
 
       # The language plugins live in their own repositories (plugins/<id>).
       - name: Plugin submodules
-        run: git submodule update --init --depth 1 plugins/odin plugins/scip plugins/python
+        run: git submodule update --init --depth 1 plugins/odin plugins/scip plugins/python plugins/cxx plugins/java
 
       - name: Configure
         run: cmake -S src/lib/plugin/tests -B build/plugin-context -DCMAKE_BUILD_TYPE=Release
@@ -53,7 +53,7 @@ jobs:
 
       # The language plugins live in their own repositories (plugins/<id>).
       - name: Plugin submodules
-        run: git submodule update --init --depth 1 plugins/odin plugins/scip plugins/python
+        run: git submodule update --init --depth 1 plugins/odin plugins/scip plugins/python plugins/cxx plugins/java
 
       - name: Configure
         run: cmake -S src/writer -B build/writer-abi -DCMAKE_BUILD_TYPE=Release -DSODB_WRITER_BUILD_TESTS=ON
@@ -77,7 +77,7 @@ jobs:
 
       # The language plugins live in their own repositories (plugins/<id>).
       - name: Plugin submodules
-        run: git submodule update --init --depth 1 plugins/odin plugins/scip plugins/python
+        run: git submodule update --init --depth 1 plugins/odin plugins/scip plugins/python plugins/cxx plugins/java
 
       - name: Build the writer shim
         run: |
@@ -113,7 +113,7 @@ jobs:
 
       # The language plugins live in their own repositories (plugins/<id>).
       - name: Plugin submodules
-        run: git submodule update --init --depth 1 plugins/odin plugins/scip plugins/python
+        run: git submodule update --init --depth 1 plugins/odin plugins/scip plugins/python plugins/cxx plugins/java
 
       # The release closest to the compiler the indexer was developed with
       # (dev-2026-10 nightly).
@@ -150,7 +150,7 @@ jobs:
 
       # The language plugins live in their own repositories (plugins/<id>).
       - name: Plugin submodules
-        run: git submodule update --init --depth 1 plugins/odin plugins/scip plugins/python
+        run: git submodule update --init --depth 1 plugins/odin plugins/scip plugins/python plugins/cxx plugins/java
 
       - name: Configure
         run: cmake -S src/lib/settings/tests -B build/language-registry -DCMAKE_BUILD_TYPE=Release
@@ -174,7 +174,7 @@ jobs:
 
       # The language plugins live in their own repositories (plugins/<id>).
       - name: Plugin submodules
-        run: git submodule update --init --depth 1 plugins/odin plugins/scip plugins/python
+        run: git submodule update --init --depth 1 plugins/odin plugins/scip plugins/python plugins/cxx plugins/java
 
       - name: Configure
         run: cmake -S src/lib/utility/commandline/tests -B build/cli-options -DCMAKE_BUILD_TYPE=Release
@@ -198,7 +198,7 @@ jobs:
 
       # The language plugins live in their own repositories (plugins/<id>).
       - name: Plugin submodules
-        run: git submodule update --init --depth 1 plugins/odin plugins/scip plugins/python
+        run: git submodule update --init --depth 1 plugins/odin plugins/scip plugins/python plugins/cxx plugins/java
 
       - name: Configure
         run: cmake -S src/lib_gui/tests -B build/ui-registry -DCMAKE_BUILD_TYPE=Release
@@ -279,7 +279,7 @@ jobs:
 
       # The language plugins live in their own repositories (plugins/<id>).
       - name: Plugin submodules
-        run: git submodule update --init --depth 1 plugins/odin plugins/scip plugins/python
+        run: git submodule update --init --depth 1 plugins/odin plugins/scip plugins/python plugins/cxx plugins/java
 
       # The unpacked dependencies, not the downloaded archives. The key changes
       # with the manifest and the scripts, so a new version refetches.
@@ -364,7 +364,7 @@ jobs:
 
       # The language plugins live in their own repositories (plugins/<id>).
       - name: Plugin submodules
-        run: git submodule update --init --depth 1 plugins/odin plugins/scip plugins/python
+        run: git submodule update --init --depth 1 plugins/odin plugins/scip plugins/python plugins/cxx plugins/java
 
       - uses: actions/setup-java@v4
         with:
@@ -417,7 +417,7 @@ jobs:
 
       # The language plugins live in their own repositories (plugins/<id>).
       - name: Plugin submodules
-        run: git submodule update --init --depth 1 plugins/odin plugins/scip plugins/python
+        run: git submodule update --init --depth 1 plugins/odin plugins/scip plugins/python plugins/cxx plugins/java
 
       - name: Install LLVM 22 and the system libraries
         run: |
@@ -457,7 +457,7 @@ jobs:
 
       # The language plugins live in their own repositories (plugins/<id>).
       - name: Plugin submodules
-        run: git submodule update --init --depth 1 plugins/odin plugins/scip plugins/python
+        run: git submodule update --init --depth 1 plugins/odin plugins/scip plugins/python plugins/cxx plugins/java
 
       - name: Unit tests
         run: python -m unittest discover -v -s .claude/skills/sourcetrail/scripts -p "test_*.py"

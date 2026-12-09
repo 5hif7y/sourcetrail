@@ -249,7 +249,8 @@ así que puede abrir cualquier proyecto aunque el plugin pesado no esté cargado
   README, licencia y `.gitignore`); gates iguales (tictactoe 381/819/0, odin-sample 32/42/0,
   tutorial-py 103/177/0, ripgrep por SCIP 7.083/40.618/1); con Odin desactivado odin-sample da
   0; Odin 11/11 y `scip2sourcetrail` 37/37 desde sus rutas nuevas; unit tests sin cambios.
-- C/C++ y Java siguieron en la segunda parte (abajo).
+- C/C++ y Java siguieron en la segunda parte (abajo). Con ellos, el repo principal no tiene
+  código de ningún lenguaje.
 
 ### 3e, segunda parte: C/C++ y Java
 
@@ -282,3 +283,22 @@ Mismo patrón, con tres diferencias que obligaron a cambiar el core primero:
 Los tests (`Sourcetrail_test`) no tienen Bootstrap: `test_main` llama a `registerCxxSettings()` y
 `registerJavaSettings()`. Las suites de C++ y Java siguen en `src/test` porque comparten el
 `main` y los datos de `bin/test` con el resto.
+
+- **Repos y submódulos:**
+  - [`5hif7y/sourcetrail-plugin-cxx`](https://github.com/5hif7y/sourcetrail-plugin-cxx) (293
+    commits rescatados): `settings/`, `lib/` (antes `src/lib_cxx`).
+  - [`5hif7y/sourcetrail-plugin-java`](https://github.com/5hif7y/sourcetrail-plugin-java) (195
+    commits): `settings/`, `lib/` (antes `src/lib_java`), `java_indexer/` y `data/gradle`.
+  - Entran como `plugins/cxx` y `plugins/java`, con el mismo `.gitmodules` https que los otros
+    tres; el CI los inicializa en cada job. Esto contradice el plan original, que dejaba `cxx` y
+    `java` en el repo principal porque dependen de la ABI C++ del core. Siguen dependiendo de
+    ella: el submódulo fija el commit, y un cambio del core que los rompa se ve en el CI de
+    Sourcetrail, que los compila juntos.
+- **Verificado:**
+  - El contenido de cada submódulo es idéntico al de la carpeta que reemplaza (salvo README,
+    licencia y `.gitignore`).
+  - El build `tests-desktop` compila, y `app/` trae `sourcetrail_cxx_settings.dll` y
+    `sourcetrail_java_settings.dll`.
+  - Los gates no cambian: tictactoe 381/819/0, odin-sample 32/42/0 y tutorial-py 103/177/0.
+  - `ctest`: 782/787. Las 5 fallas son las de Gradle con el JDK 25 local, que ya fallaban
+    antes del cambio.

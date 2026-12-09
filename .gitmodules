@@ -10,3 +10,9 @@
 [submodule "plugins/python"]
 	path = plugins/python
 	url = https://github.com/5hif7y/sourcetrail-plugin-python.git
+[submodule "plugins/cxx"]
+	path = plugins/cxx
+	url = https://github.com/5hif7y/sourcetrail-plugin-cxx.git
+[submodule "plugins/java"]
+	path = plugins/java
+	url = https://github.com/5hif7y/sourcetrail-plugin-java.git

@@ -48,9 +48,11 @@ git clone https://github.com/5hif7y/sourcetrail.git --recurse-submodules --confi
 The submodules are vcpkg and the language plugins, each in its own repository:
 `plugins/odin` ([sourcetrail-plugin-odin](https://github.com/5hif7y/sourcetrail-plugin-odin)),
 `plugins/scip` ([sourcetrail-plugin-scip](https://github.com/5hif7y/sourcetrail-plugin-scip), Rust
-and C#) and `plugins/python` ([sourcetrail-plugin-python](https://github.com/5hif7y/sourcetrail-plugin-python)).
+and C#), `plugins/python` ([sourcetrail-plugin-python](https://github.com/5hif7y/sourcetrail-plugin-python)),
+`plugins/cxx` ([sourcetrail-plugin-cxx](https://github.com/5hif7y/sourcetrail-plugin-cxx)) and
+`plugins/java` ([sourcetrail-plugin-java](https://github.com/5hif7y/sourcetrail-plugin-java)).
 The build needs the plugins; a clone made without `--recurse-submodules` gets them with
-`git submodule update --init plugins/odin plugins/scip plugins/python`.
+`git submodule update --init plugins/odin plugins/scip plugins/python plugins/cxx plugins/java`.
 
 On Windows, creating symlinks needs Developer Mode (or an elevated shell); without it this
 command aborts the checkout. The symlinks are only test data

@@ -29,8 +29,9 @@ cd sourcetrail
 ```
 
 A clone made without `--recurse-submodules` gets vcpkg with `git submodule update --init vcpkg`,
-and the language plugins (`plugins/odin`, `plugins/scip`, `plugins/python`, each in its own
-repository) with `git submodule update --init plugins/odin plugins/scip plugins/python`.
+and the language plugins (`plugins/odin`, `plugins/scip`, `plugins/python`, `plugins/cxx`,
+`plugins/java`, each in its own repository) with
+`git submodule update --init plugins/odin plugins/scip plugins/python plugins/cxx plugins/java`.
 The vcpkg toolchain bootstraps `vcpkg.exe` by itself on the first configure.
 
 `--config core.symlinks=true` also checks out the symlinks of the test data
