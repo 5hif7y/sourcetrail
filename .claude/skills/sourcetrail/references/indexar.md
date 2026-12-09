@@ -75,10 +75,8 @@ en C#. Los dos escriben un índice SCIP, y `scip2sourcetrail` lo convierte a la 
 ## WSL
 
 Los scripts aceptan rutas de WSL y de Windows: `/mnt/c/...` se traduce a `C:/...` cuando el
-programa es un `.exe`, y una base pedida como `C:/...` se busca en `/mnt/c/...`. No hace falta
-`cygpath` (no viene en WSL); sí hace falta un `sqlite3` (el de la distribución sirve) o
-`SRCTRL_SQLITE` apuntando a un `sqlite3.exe`. Si la copia de la skill no trae el `.exe` al lado de
-`scripts/` (no se versiona), apuntarlo a mano.
+CLI es un `.exe`. No hace falta `cygpath` (no viene en WSL) ni `sqlite3`: las consultas las
+responde el CLI.
 
 - **El CLI puede no salir.** A veces queda vivo después de escribir la base. La base está completa
   cuando `srctrl <base> stats` responde con archivos indexados; ahí se puede terminar el proceso.
@@ -100,8 +98,10 @@ programa es un `.exe`, y una base pedida como `C:/...` se busca en `/mnt/c/...`.
 <skill>/scripts/srctrl <carpeta>/<nombre>.srctrldb sql "SELECT message, translation_unit FROM error WHERE fatal = 1 LIMIT 20"
 ```
 
-- `srctrl-index` falla con "la base no tiene archivos indexados" si el CLI dejó una base vacía
-  (necesita `sqlite3` para contarlos). Con `0/N source files indexed` y "Cannot start indexer
+- `srctrl-index` sale con el código del CLI: 1 si no pudo indexar (el proyecto no se leyó,
+  ningún source group cargó) y 0 o 3 si indexó (3: el indexador reportó errores, que lista
+  `srctrl <base> sql "SELECT message FROM error"`). También falla con "la base no tiene archivos
+  indexados" si el CLI dejó una base vacía. Con `0/N source files indexed` y "Cannot start indexer
   process because executable is missing" en el log, falta `sourcetrail_indexer.exe` junto al CLI
   ([compilar](compilar.md)). Con `0/0`, el proyecto no tenía fuentes o no se pudo leer.
 - Errores fatales de includes en C/C++: falta un `-I` o un encabezado generado. Las relaciones de

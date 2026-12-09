@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Arma una base .srctrldb con el indexador de Sourcetrail. El lenguaje lo resuelve el indexador;
-# este script solo escribe el .srctrlprj y lo corre.
+# el proyecto lo escribe `sourcetrail_cli project new` y lo indexa `sourcetrail_cli index`.
 # Uso:
 #   srctrl-index cdb <compile_commands.json> <carpeta> <nombre> --headers <ruta>... [--threads N]
 #       C y C++ con los flags de su compilación. --headers (obligatorio, repetible): las carpetas
@@ -57,9 +57,6 @@ win() {
 		*) printf '%s\n' "$1" ;;
 	esac
 }
-# Texto dentro del XML: & < > escapados (TinyXML los decodifica al leer el proyecto). Los
-# reemplazos van entre comillas: sin ellas, bash 5.2 lee el & como el texto encontrado.
-xml() { local s="${1//&/"&amp;"}"; s="${s//</"&lt;"}"; printf '%s' "${s//>/"&gt;"}"; }
 abs() { if [ -d "$1" ]; then (cd "$1" && pwd); else echo "$(cd "$(dirname "$1")" && pwd)/$(basename "$1")"; fi; }
 mkdir -p "$out"
 
@@ -86,61 +83,29 @@ if [ "$mode" = synth ]; then
 	exit 0
 fi
 
+# El .srctrlprj lo escribe el CLI (project new); el lenguaje y el tipo los valida él.
+project="$out/$name.srctrlprj"
 case "$mode" in
 	cdb)
-		paths=""
-		for h in "${headers[@]}"; do paths+="                <indexed_header_path>$(xml "$(win "$(abs "$h")")")</indexed_header_path>"$'\n'; done
-		group="            <build_file_path>
-                <compilation_db_path>$(xml "$(win "$(abs "$input")")")</compilation_db_path>
-            </build_file_path>
-            <indexed_header_paths>
-$paths            </indexed_header_paths>
-            <pch_flags>
-                <use_compiler_flags>0</use_compiler_flags>
-            </pch_flags>
-            <type>C/C++ from Compilation Database</type>" ;;
+		args=(--cdb "$(win "$(abs "$input")")")
+		for h in "${headers[@]}"; do args+=(--header "$(win "$(abs "$h")")"); done ;;
 	src)
-		case "$lang" in
-			python) extension=.py; type="Python Source Group" ;;
-			odin) extension=.odin; type="Empty Odin Source Group" ;;
-			rust) extension=.rs; type="rust_scip" ;;
-			csharp) extension=.cs; type="csharp_scip" ;;
-			*) echo "lenguaje sin modo src: $lang (python, odin, rust, csharp; Java: proyecto Maven desde la interfaz)" >&2; exit 2 ;;
-		esac
-		group="            <source_extensions>
-                <source_extension>$extension</source_extension>
-            </source_extensions>
-            <source_paths>
-                <source_path>$(xml "$(win "$(abs "$input")")")</source_path>
-            </source_paths>
-            <type>$type</type>" ;;
+		args=(--lang "$lang" --source "$(win "$(abs "$input")")") ;;
 esac
-
-project="$out/$name.srctrlprj"
-cat > "$project" <<EOF
-<?xml version="1.0" encoding="utf-8" ?>
-<config>
-    <source_groups>
-        <source_group_1>
-            <name>$(xml "$name")</name>
-$group
-            <status>enabled</status>
-        </source_group_1>
-    </source_groups>
-    <version>8</version>
-</config>
-EOF
+"$cli" project new "$(win "$(abs "$out")")/$name.srctrlprj" --name "$name" "${args[@]}"
 
 echo "proyecto: $project"
-"$cli" --refresh=all --threads="$threads" "$(win "$(abs "$project")")"
+# Códigos de salida del CLI: 0 indexado, 1 falló, 2 uso, 3 indexado con errores del indexador.
+status=0
+"$cli" index --refresh=all --threads="$threads" "$(win "$(abs "$project")")" || status=$?
 db="$out/$name.srctrldb"
+case "$status" in
+	0) ;;
+	3) echo "el indexador reportó errores: srctrl $db sql \"SELECT message FROM error\"" >&2 ;;
+	*) echo "el CLI no pudo indexar (código $status; ver su salida)" >&2; exit "$status" ;;
+esac
 [ -f "$db" ] || { echo "el CLI no dejó la base" >&2; exit 1; }
-# El CLI deja una base vacía y sale bien si no pudo indexar (falta Sourcetrail_indexer, el
-# proyecto no se leyó, no hay fuentes): contar los archivos indexados con srctrl, si hay sqlite3.
-here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-if indexed=$("$here/srctrl" "$db" sql "SELECT count(*) FROM file WHERE indexed = 1" 2> /dev/null); then
-	[ "$indexed" -gt 0 ] || { echo "la base no tiene archivos indexados: $db (ver el log del CLI)" >&2; exit 1; }
-	echo "base: $db ($indexed archivos indexados)"
-else
-	echo "base: $db (sin sqlite3 para contar los archivos indexados)"
-fi
+# Un proyecto sin fuentes deja una base vacía: contar los archivos indexados.
+indexed=$("$cli" query "$(win "$(abs "$db")")" sql "SELECT count(*) FROM file WHERE indexed = 1")
+[ "$indexed" -gt 0 ] || { echo "la base no tiene archivos indexados: $db (ver el log del CLI)" >&2; exit 1; }
+echo "base: $db ($indexed archivos indexados)"

@@ -23,14 +23,16 @@ Dos responsabilidades separadas:
 `<skill>` abajo es la carpeta de esta skill: `.claude/skills/sourcetrail` en el repo de
 Sourcetrail, o `~/.claude/skills/sourcetrail` si se copió para usarla en otros proyectos. Los
 scripts buscan lo que necesitan junto a ellos o en el PATH, así que funcionan desde las dos.
-Scripts en Git Bash:
+Todo pasa por el CLI de Sourcetrail, que sale de `SOURCETRAIL_CLI` o del PATH
+(`<build>/app/sourcetrail_cli.exe` con los presets de este repo, `<build>/Release/app` con el
+generador de Visual Studio). Los scripts de Git Bash son envoltorios finos:
 
-- `scripts/srctrl <base> <consulta> [nombre]`: las consultas de relación, con los nombres
-  decodificados. Usa `SRCTRL_SQLITE`, un `sqlite3.exe` copiado al lado o el `sqlite3` del PATH.
-- `scripts/srctrl-index`: un atajo para correr el indexador sin la interfaz; escribe el
-  `.srctrlprj` y llama al CLI, que sale de `SOURCETRAIL_CLI` o del PATH
-  (`<build>/app/sourcetrail_cli.exe` con los presets de este repo, `<build>/Release/app` con el
-  generador de Visual Studio; [armar la base](references/indexar.md)).
+- `scripts/srctrl <base> <consulta> [nombre]` = `sourcetrail_cli query <base> <consulta> [nombre]`:
+  las consultas de relación, con los nombres decodificados.
+- `scripts/srctrl-index`: escribe el `.srctrlprj` con `sourcetrail_cli project new` y lo indexa
+  con `sourcetrail_cli index` ([armar la base](references/indexar.md)).
+
+Sin Git Bash, el CLI se llama directo con los mismos argumentos (`sourcetrail_cli --help`).
 
 ## Flujo
 
@@ -52,6 +54,8 @@ Scripts en Git Bash:
 <skill>/scripts/srctrl <base> callees <nombre> [--limit N] [--in <ruta>]
 <skill>/scripts/srctrl <base> refs <nombre> [--limit N] [--in <ruta>]
 <skill>/scripts/srctrl <base> members <nombre> [--limit N]
+<skill>/scripts/srctrl <base> show <nombre>
+<skill>/scripts/srctrl <base> outline <archivo>
 <skill>/scripts/srctrl <base> sql "<SQL>"
 ```
 
@@ -61,16 +65,25 @@ Scripts en Git Bash:
   final `...::<nombre>` o `....<nombre>`; un final corto trae homónimos, que la columna del nombre
   calificado separa.
 - `find`: por subcadena; da la definición (el cuerpo si existe, si no el token).
+- `show`: los símbolos con ese nombre y su definición, como `find` pero exacto.
 - `callers` / `callees`: una fila por sitio de llamada, con el `archivo:línea` de la llamada.
+  `--depth N` (hasta 5) sigue N niveles; cada símbolo aparece una vez, en el primer nivel que lo
+  alcanza, y la fila suma una columna con su nivel.
+- `outline <archivo>`: lo que define un archivo (la ruta o su final, con `/`), por línea.
 - `refs`: toda arista que apunta al símbolo menos `member`, `include` e `import`: llamadas, usos,
   uso como tipo, herencia y override, y también argumento de plantilla, especialización de
   plantilla, uso de macro y de anotación. La primera columna dice el tipo de cada fila.
 - `members`: campos y métodos de una clase, struct, módulo o namespace.
 - `--in <ruta>`: solo el otro extremo definido en un archivo cuya ruta contiene `<ruta>`. Saca la
   biblioteca estándar, las funciones inline y las macros de los `callees`.
-- `sql`: SQL libre con la tabla `sym(id, kind, qname, sig)` y las vistas `edge_kind` y `site`
-  ([esquema](references/esquema.md)).
-- Salida con columnas separadas por ` | `, cortada en 50 filas sin `--limit`.
+- `sql`: una sentencia que lee, con la tabla `sym(id, kind, qname, sig)` y las vistas `edge_kind`
+  y `site` ([esquema](references/esquema.md)); una que escribe falla.
+- Salida con columnas separadas por ` | `, cortada en 50 filas sin `--limit` (`sql`: 100.000).
+  `--json` da un objeto por fila (`symbol`, `kind`, `file`, `line`, `depth`), para leerla con
+  un programa.
+- Código de salida: 0 con filas, 1 sin filas o si falló (base inexistente, archivo ambiguo en
+  `outline`), 2 si el uso está mal. `stats` usa etiquetas en inglés (`files`, `nodes`,
+  `edge call`, `errors`, `fatal errors`).
 
 ## Cómo leer los resultados
 
