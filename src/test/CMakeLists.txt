@@ -8,6 +8,7 @@ add_executable(Sourcetrail_test
 	Catch2.cpp
 	test_main.cpp
 
+	CliCommandsTestSuite.cpp
 	CommandlineTestSuite.cpp
 	ConfigManagerTestSuite.cpp
 	CxxIncludeProcessingTestSuite.cpp

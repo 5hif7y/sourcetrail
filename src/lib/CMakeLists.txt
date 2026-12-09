@@ -109,6 +109,8 @@ if(SOURCETRAIL_SHARED_CORE)
 		data/indexer/MemoryIndexerCommandProvider.h
 		data/indexer/IndexingProgress.cpp
 		data/indexer/IndexingProgress.h
+		data/query/QueryService.cpp
+		data/query/QueryService.h
 		data/indexer/TaskBuildIndex.cpp
 		data/indexer/TaskBuildIndex.h
 		data/indexer/TaskExecuteCustomCommands.cpp
@@ -291,6 +293,8 @@ if(SOURCETRAIL_SHARED_CORE)
 		utility/commandline/CommandLineParser.h
 		utility/commandline/CliOptionRegistry.cpp
 		utility/commandline/CliOptionRegistry.h
+		utility/commandline/CommandRegistry.cpp
+		utility/commandline/CommandRegistry.h
 
 		utility/commandline/commands/CommandlineCommand.cpp
 		utility/commandline/commands/CommandlineCommand.h
@@ -662,6 +666,8 @@ else()
 		data/indexer/MemoryIndexerCommandProvider.h
 		data/indexer/IndexingProgress.cpp
 		data/indexer/IndexingProgress.h
+		data/query/QueryService.cpp
+		data/query/QueryService.h
 		data/indexer/TaskBuildIndex.cpp
 		data/indexer/TaskBuildIndex.h
 		data/indexer/TaskExecuteCustomCommands.cpp
@@ -844,6 +850,8 @@ else()
 		utility/commandline/CommandLineParser.h
 		utility/commandline/CliOptionRegistry.cpp
 		utility/commandline/CliOptionRegistry.h
+		utility/commandline/CommandRegistry.cpp
+		utility/commandline/CommandRegistry.h
 
 		utility/commandline/commands/CommandlineCommand.cpp
 		utility/commandline/commands/CommandlineCommand.h
@@ -1154,6 +1162,7 @@ target_include_directories(Sourcetrail_lib
 		data/location
 		data/name
 		data/parser
+		data/query
 		data/search
 		data/storage/sqlite
 		data/storage/type
@@ -1198,6 +1207,8 @@ target_include_directories(Sourcetrail_lib
 		project/CorePlugin.h
 		project/CliPlugin.cpp
 		project/CliPlugin.h
+		project/CliCommands.cpp
+		project/CliCommands.h
 		project/Bootstrap.cpp
 		project/Bootstrap.h
 		plugin/PluginHost.cpp
