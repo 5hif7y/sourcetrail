@@ -7,7 +7,7 @@ Design notes for each change are in `docs/Claude-Code` (in Spanish).
   the `vcpkg.json` baseline) or on their official releases (`SOURCETRAIL_DEPS=prebuilt`,
   `scripts/deps/fetch-prebuilt`, presets `prebuilt-*`); the `/MD` LLVM for Windows comes from
   conda-forge and Boost is built from its official sources
-- C/C++: LLVM/Clang 22 is the minimum; only the host target of LLVM is linked, plus X86 on
+- C/C++: LLVM/Clang 22 is the minimum and 23 is accepted (Arch Linux); only the host target of LLVM is linked, plus X86 on
   other hosts for MS-style inline assembly; fixed a lifetime bug in the diagnostics consumer
 - Odin: the build compiles the native indexer when an Odin compiler is available; inclusive
   end columns
