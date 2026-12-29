@@ -25,13 +25,15 @@ if (WIN32 AND SOURCETRAIL_STATIC_CRT AND SOURCETRAIL_LLVM_CRT STREQUAL "MD")
 endif()
 
 # Map non-standard build configurations to Release for LLVM/Clang imported targets.
-# With the LLVM-overlay-port in place, we can use the exact same LLVM version 
-# for system- and vcpkg-build, so we don't accept a range anymore, but only a
-# single version.
+# The vcpkg overlay port and the prebuilt manifest provide LLVM 22. LLVM 23 is
+# accepted as well for system builds on rolling distributions such as Arch Linux.
 
-# Use a minimum version to prevent picking up newer LLVM/Clang versions:
+# Supported range (minimum inclusive, maximum exclusive):
 set(CLANG_MIN_VERSION 22.1)
-set(CLANG_MAX_VERSION 23)
+set(CLANG_MAX_VERSION 24)
+# ClangConfigVersion.cmake only accepts a request for its own major.minor version,
+# so each supported release series is requested separately, in order of preference:
+set(CLANG_RELEASE_SERIES 22.1 23.1)
 
 # An explicit -DClang_DIR (e.g. a system LLVM installed outside vcpkg) wins over the vcpkg path.
 # A Clang_DIR this block set itself is recomputed, so a new triplet or installed tree in an
@@ -60,7 +62,16 @@ if (DEFINED CMAKE_MSVC_RUNTIME_LIBRARY)
 	set(sourcetrailMsvcRuntimeWasDefined TRUE)
 endif()
 set(sourcetrailMsvcRuntimeBeforeLlvm "${CMAKE_MSVC_RUNTIME_LIBRARY}")
-find_package(Clang ${CLANG_MIN_VERSION} CONFIG REQUIRED) # Version range xx...<yy doesn't work.
+foreach (clangSeries IN LISTS CLANG_RELEASE_SERIES)
+	find_package(Clang ${clangSeries} CONFIG QUIET)
+	if (Clang_FOUND)
+		break()
+	endif()
+endforeach()
+if (NOT Clang_FOUND)
+	# Not found: repeat the search without QUIET to report the rejected candidates.
+	find_package(Clang ${CLANG_MIN_VERSION} CONFIG REQUIRED)
+endif()
 if (WIN32 AND NOT "${CMAKE_MSVC_RUNTIME_LIBRARY}" STREQUAL "${sourcetrailMsvcRuntimeBeforeLlvm}")
 	set(sourcetrailLlvmRuntime "${CMAKE_MSVC_RUNTIME_LIBRARY}")
 	if (sourcetrailMsvcRuntimeWasDefined)
